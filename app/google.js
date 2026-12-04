@@ -94,7 +94,7 @@ export function makeDrive(auth) {
     if (!r.ok) { const e = new Error('Google Drive said ' + r.status + ': ' + (await r.text()).slice(0, 200)); e.status = r.status; throw e; }
     return r;
   }
-  const FIELDS = 'id,name,modifiedTime,mimeType,parents,trashed';
+  const FIELDS = 'id,name,modifiedTime,mimeType,parents,trashed,appProperties';
   const q = (s) => encodeURIComponent(s);
   const lit = (s) => "'" + String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'") + "'";
   async function find(name, parent, mime) {
@@ -134,14 +134,22 @@ export function makeDrive(auth) {
     form.append('file', new Blob([body], { type }));
     return (await call(UPLOAD + 'files?uploadType=multipart&fields=id,modifiedTime', { method: 'POST', body: form })).json();
   }
-  async function copy(id, name, parent) {
+  // A copy takes the original's appProperties; props replaces the ones named (a backup of a
+  // CV must not look like a CV).
+  async function copy(id, name, parent, props) {
     return (await call(DRIVE + 'files/' + id + '/copy?fields=id', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, parents: [parent] }),
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, parents: [parent], ...(props ? { appProperties: props } : {}) }),
     })).json();
+  }
+  async function rename(id, name) {
+    await call(DRIVE + 'files/' + id + '?fields=id', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }) });
+  }
+  async function untrash(id) {
+    await call(DRIVE + 'files/' + id, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ trashed: false }) });
   }
   async function list(parent, nameContains) {
     const s = lit(parent) + ' in parents and trashed = false' + (nameContains ? ' and name contains ' + lit(nameContains) : '');
-    const j = await (await call(DRIVE + 'files?pageSize=200&fields=files(id,name,modifiedTime)&orderBy=name&q=' + q(s))).json();
+    const j = await (await call(DRIVE + 'files?pageSize=200&fields=files(id,name,modifiedTime,appProperties)&orderBy=name&q=' + q(s))).json();
     return j.files || [];
   }
   async function trash(id) {
@@ -195,5 +203,5 @@ export function makeDrive(auth) {
         .build().setVisible(true);
     });
   }
-  return { find, findMarked, mark, folder, meta, readText, readBytes, update, create, copy, list, trash, settle, pick };
+  return { find, findMarked, mark, folder, meta, readText, readBytes, update, create, copy, rename, list, trash, untrash, settle, pick };
 }

@@ -480,3 +480,52 @@ body.moving, body.moving * { -webkit-user-select: none !important; user-select: 
 @media (max-width: 1180px) and (min-width: 900px) { .ws.snapview { grid-template-columns: 220px minmax(0, 1fr); } }
 @media (max-width: 899px) { .ws.snapview { grid-template-columns: minmax(0, 1fr); } .snapbar [data-sn] span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } }
 @media print { .snapbar { display: none !important; } }
+
+/* ---- several CVs: the list at the top of the sidebar, its menu, the New CV sheet ---- */
+.secs.cvs { margin-bottom: 8px; }
+.cvrow .nv .ic { color: var(--accent); }
+.ic-sp { width: 16px; flex: none; }
+.cvmore { flex: none; width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; border: 0; background: none; color: var(--faint);
+  border-radius: 6px; cursor: pointer; padding: 0; opacity: 0; position: static; }
+.cvrow:hover .cvmore, .cvrow.on .cvmore, .cvmore:focus-visible, .cvmore[aria-expanded="true"] { opacity: 1; }
+@media (hover: hover) { .cvmore:hover { background: var(--side-hover); color: var(--text); } }
+@media (hover: none) { .cvmore { opacity: 1; } }
+.cvrow.edit { padding: 2px 4px; }
+.cvrow.edit input { width: 100%; height: 30px; border: 1px solid var(--accent); border-radius: 7px; padding: 0 8px; font-size: 13.5px; background: var(--bg); color: var(--text); outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+.nv.addcv, .nv.addcv .t { color: var(--muted); }
+.nv.addcv .ic { color: var(--accent); }
+.cvmenuwrap { position: static; }
+.cvmenu { position: fixed; right: auto; min-width: 200px; }
+.cvmenu button { display: block; width: 100%; }
+.cvmenu hr { border: 0; border-top: 1px solid var(--line); margin: 4px 2px; }
+/* sheets, as Linden's: × · title · the primary action */
+.scrim { position: fixed; inset: 0; z-index: 40; background: rgba(22, 16, 32, .32); display: grid; place-items: center; padding: 24px; }
+.sheet { background: var(--bg); color: var(--text); border-radius: 14px; box-shadow: var(--shadow); width: min(600px, 100%); max-height: 100%; display: flex; flex-direction: column; overflow: hidden; }
+.shd { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+.shd h2 { flex: 1; margin: 0; font-size: 15px; font-weight: 600; }
+.sbody { padding: 16px 20px 20px; overflow: auto; display: flex; flex-direction: column; gap: 14px; }
+.sbody input[type=text] { width: 100%; font-size: 14px; padding: 7px 10px; border: 1px solid var(--line2); border-radius: 8px; background: var(--bg); color: var(--text); }
+.sbody input[type=text]:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+.ncfrom { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; }
+.ncfrom legend { font-size: 12px; font-weight: 500; color: var(--muted); padding: 0; margin-bottom: 6px; }
+.opt { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; cursor: pointer; }
+.opt.on { border-color: var(--accent); background: var(--accent-soft); }
+@media (hover: hover) { .opt:not(.on):hover { background: var(--side-hover); } }
+.opt .oh { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.opt .oh input { accent-color: var(--accent); width: 16px; height: 16px; margin: 0; }
+.opt .oh b { font-size: 13.5px; }
+.opt p { margin: 4px 0 0 24px; color: var(--muted); font-size: 12.5px; }
+.opt .tmpl, .opt .acts { margin: 8px 0 0 24px; }
+.tmpl { display: flex; flex-wrap: wrap; gap: 6px; }
+.tmpl label { position: relative; }
+.tmpl input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.tmpl span { display: inline-flex; align-items: center; height: 28px; padding: 0 11px; border: 1px solid var(--line); border-radius: 999px; background: var(--bg); font-size: 12.5px; }
+.tmpl input:checked + span { border-color: var(--accent); background: var(--accent-soft); font-weight: 600; }
+.tmpl input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 1px; }
+.opt .secprev { font-size: 12px; color: var(--muted); }
+.ncfile { font-size: 12.5px; color: var(--text); font-weight: 600; }
+.ncother input { accent-color: var(--accent); }
+#ncOtherHint { margin: -8px 0 0 24px; }
+@media (pointer: coarse) { .cvmore { width: 40px; height: 40px; } .tmpl span { height: 40px; } }
+@media (max-width: 600px) { .scrim { padding: 0; place-items: end stretch; } .sheet { border-radius: 14px 14px 0 0; width: 100%; max-height: 92%; } }

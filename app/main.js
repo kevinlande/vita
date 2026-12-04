@@ -1,17 +1,17 @@
 // Vita: open the CV (Drive, or ?local for a test copy in this browser), edit it,
 // preview it, save it, and export it.
-import { renderCv, printCss } from './render.js?v=2026-12-04.08';
-import { toTexFile } from './tex.js?v=2026-12-04.08';
-import { importTex } from './importtex.js?v=2026-12-04.08';
-import { today, upgrade, rangePresets, isLit } from './model.js?v=2026-12-04.08';
-import { makeAuth, makeDrive, store } from './google.js?v=2026-12-04.08';
-import { makeDriveStorage, makeLocalStorage, decode, TEX_OUT, DOCX_OUT } from './storage.js?v=2026-12-04.08';
-import { toDocx } from './docx.js?v=2026-12-04.08';
-import { defaultStyle } from './importtex.js?v=2026-12-04.08';
-import { makeEditor } from './editor.js?v=2026-12-04.08';
-import { makeStylePanel } from './stylepanel.js?v=2026-12-04.08';
-import { ensureVersions, syncIn, currentVersion, isFirst, addVersion, removeVersion, setMode, forSave, exportName, versionFromSnapshot, snapshotOf } from './versions.js?v=2026-12-04.08';
-import { icon } from './icons.js?v=2026-12-04.08';
+import { renderCv, printCss } from './render.js?v=2026-12-04.09';
+import { toTexFile } from './tex.js?v=2026-12-04.09';
+import { importTex } from './importtex.js?v=2026-12-04.09';
+import { today, upgrade, rangePresets, isLit } from './model.js?v=2026-12-04.09';
+import { makeAuth, makeDrive, store } from './google.js?v=2026-12-04.09';
+import { makeDriveStorage, makeLocalStorage, decode, FIRST_TITLE } from './storage.js?v=2026-12-04.09';
+import { toDocx } from './docx.js?v=2026-12-04.09';
+import { defaultStyle } from './importtex.js?v=2026-12-04.09';
+import { makeEditor } from './editor.js?v=2026-12-04.09';
+import { makeStylePanel } from './stylepanel.js?v=2026-12-04.09';
+import { ensureVersions, syncIn, currentVersion, isFirst, addVersion, removeVersion, setMode, forSave, exportName, versionFromSnapshot, snapshotOf } from './versions.js?v=2026-12-04.09';
+import { icon } from './icons.js?v=2026-12-04.09';
 
 const $ = (id) => document.getElementById(id);
 const local = new URLSearchParams(location.search).has('local');
@@ -138,7 +138,7 @@ function change(kind) {
   if (!$('hlpop').hidden) hlFill();
 }
 function announce(t) { $('sr').textContent = ''; setTimeout(() => { $('sr').textContent = t; }, 30); }
-const editor = makeEditor($('ws'), { getCv: () => cv, change, announce, onSelect: () => requestAnimationFrame(markSel), sideExtra: () => snapsHtml() });
+const editor = makeEditor($('ws'), { getCv: () => cv, change, announce, onSelect: () => requestAnimationFrame(markSel), sideExtra: () => snapsHtml(), sideTop: () => cvsHtml() });
 
 // ⌘Z in a field you've typed in undoes the typing (the browser's own undo); elsewhere it
 // undoes the last change to the CV.
@@ -285,11 +285,12 @@ $('vtablist').addEventListener('dblclick', (e) => { const b = e.target.closest('
 $('vnName').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('vnAdd').click(); } });
 // Files saved to Drive: one per version ("Curriculum Vitae (Vita).tex", "… (Vita, Job market).tex").
 const safe = (t) => t.replace(/[\\/:*?"<>|]/g, '-');
-const driveName = (base) => (viewing ? base.replace('(Vita)', '(Vita, ' + safe(viewing.snapshot.name) + ')')
-  : isFirst(cv) ? base : base.replace('(Vita)', '(Vita, ' + safe(currentVersion(cv).name) + ')'));
+// "Curriculum Vitae (Vita).tex", "… (Vita, Job market).tex", "… (Vita, Sent to Toronto).tex"
+const cvBase = () => safe(cv.title || FIRST_TITLE);
+const driveName = (ext) => cvBase() + ' (Vita' + (viewing ? ', ' + safe(viewing.snapshot.name) : isFirst(cv) ? '' : ', ' + safe(currentVersion(cv).name)) + ').' + ext;
 // What the page shows: the CV's open version, or a snapshot.
 const shownCv = () => (viewing ? viewing.cv : cv);
-const shownName = () => (viewing ? 'Curriculum Vitae (' + safe(viewing.snapshot.name) + ')' : exportName(cv));
+const shownName = () => (viewing ? cvBase() + ' (' + safe(viewing.snapshot.name) + ')' : exportName(cv, cvBase()));
 
 /* ---------------------------------------------------------------- snapshots */
 // Frozen copies of the CV (as sent, as of a date): listed in the sidebar, opened read-only.
@@ -405,7 +406,7 @@ function download(name, text, type) {
   a.download = name; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
-const POPS = () => [[$('more'), $('moreBtn')], [$('hlpop'), $('hlBtn')], [$('vmenu'), $('vmoreBtn') || $('vaddBtn')], [$('vnew'), $('vaddBtn')], [$('snapnew'), snapFrom || $('moreBtn')]];
+const POPS = () => [[$('cvmenu'), document.querySelector('[data-cvmore][aria-expanded="true"]') || $('moreBtn')], [$('more'), $('moreBtn')], [$('hlpop'), $('hlBtn')], [$('vmenu'), $('vmoreBtn') || $('vaddBtn')], [$('vnew'), $('vaddBtn')], [$('snapnew'), snapFrom || $('moreBtn')]];
 // Close the popovers; returns the button of the one that was open.
 function closePops() {
   let was = null;
@@ -517,7 +518,7 @@ $('more').addEventListener('click', async (e) => {
     case 'texDrive': case 'docxDrive': {
       const tex = b.dataset.do === 'texDrive';
       status('Saving to Drive…');
-      try { toast('Saved to ' + await storage.saveOut(driveName(tex ? TEX_OUT : DOCX_OUT), tex ? toTexFile(shownCv()) : toDocx(shownCv()), tex ? 'application/x-tex' : DOCX), 5000); }
+      try { toast('Saved to ' + await storage.saveOut(driveName(tex ? 'tex' : 'docx'), tex ? toTexFile(shownCv()) : toDocx(shownCv()), tex ? 'application/x-tex' : DOCX), 5000); }
       catch (err) { toast(err.message, 6000); }
       status(dirty ? 'Edited' : 'Saved', dirty ? '' : 'ok');
       break;
@@ -565,13 +566,208 @@ $('open').addEventListener('change', async (e) => {
   pushUndo(); cv = ensureVersions(upgrade(next)); change('Imported ' + f.name); editor.render(); renderTabs();
 });
 
+/* ---------------------------------------------------------------- several CVs */
+// The CVs at the top of the sidebar: the open one ticked; ⋯ for rename, duplicate, delete.
+let cvList = [], cvId = null, renamingCv = null, cvMenuFor = null;
+async function loadCvs() {
+  try { cvList = storage.cvs ? await storage.cvs() : []; } catch (e) { console.warn('CVs:', e.message); cvList = []; }
+  const me = cvList.find((x) => x.id === cvId);
+  if (me && cv && cv.title !== me.title && !(me.first && !cv.title && me.title === FIRST_TITLE)) cv.title = me.title;
+  editor.render();
+}
+const titleOf = () => (cv && cv.title) || FIRST_TITLE;
+function cvsHtml() {
+  const list = cvList.length ? cvList : (cv ? [{ id: cvId, title: titleOf(), first: true }] : []);
+  return '<div class="sidelbl"><span>CVs</span></div><ul class="secs cvs">' + list.map((x) => {
+    const on = x.id === cvId;
+    if (renamingCv === x.id) return '<li class="nvrow cvrow edit"><input type="text" id="cvrename" value="' + escH(x.title) + '" aria-label="Name of the CV"></li>';
+    return '<li class="nvrow cvrow' + (on ? ' on' : '') + '"><button type="button" class="nv" data-cv="' + escH(x.id) + '"' + (on ? ' aria-current="true"' : '') + '>' +
+      (on ? icon('check') : '<span class="ic-sp"></span>') + '<span class="t">' + escH(x.title) + '</span></button>' +
+      '<button type="button" class="cvmore menu" data-cvmore="' + escH(x.id) + '" aria-label="More for ' + escH(x.title) + '" aria-expanded="false" aria-controls="cvmenu">' + icon('more') + '</button></li>';
+  }).join('') + '<li><button type="button" class="nv addcv" id="newCvBtn">' + icon('plus') + '<span class="t">New CV</span></button></li></ul>';
+}
+function uniqueTitle(t) { let n = t, i = 2; while (cvList.some((x) => x.title === n)) n = t + ' ' + i++; return n; }
+async function switchCv(id, quiet) {
+  if (!cv || id === cvId) return;
+  if (dirty) await save();
+  if (dirty) return;     // not saved: stay
+  if (styling()) closeStyle();
+  closePops(); editor.deselect();
+  status('Opening…');
+  try {
+    const r = await storage.openCv(id);
+    show(r.cv, r.where);
+    status(local ? 'Local test copy' : 'Saved', local ? '' : 'ok');
+    if (!quiet) announce('Opened ' + titleOf());
+    requestAnimationFrame(() => { const b = document.querySelector('#side [data-cv="' + CSS.escape(id) + '"]'); if (b) b.focus(); });
+  } catch (e) { status('Couldn’t open it: ' + e.message, 'bad'); }
+}
+function cvMenuFill(id) {
+  const x = cvList.find((c) => c.id === id) || { id, title: titleOf(), first: true };
+  $('cvmenu').innerHTML = '<button type="button" data-cvdo="rename">Rename…</button><button type="button" data-cvdo="dup">Duplicate</button>' +
+    (!x.first && cvList.length > 1 ? '<hr><button type="button" class="danger" data-cvdo="del">Delete “' + escH(x.title) + '”</button>' : '');
+}
+function openCvMenu(btn) {
+  const id = btn.dataset.cvmore, pop = $('cvmenu');
+  if (!pop.hidden && cvMenuFor === id) { closePops(); return; }
+  closePops(); cvMenuFor = id; cvMenuFill(id);
+  const r = btn.getBoundingClientRect();
+  pop.hidden = false; btn.setAttribute('aria-expanded', 'true');
+  pop.style.left = Math.min(r.left, innerWidth - pop.offsetWidth - 8) + 'px'; pop.style.top = (r.bottom + 4) + 'px';
+}
+$('side').addEventListener('click', (e) => {
+  const go = e.target.closest('[data-cv]'); if (go) { switchCv(go.dataset.cv); return; }
+  const m = e.target.closest('[data-cvmore]'); if (m) { openCvMenu(m); return; }
+  if (e.target.closest('#newCvBtn')) openNewCv();
+});
+$('side').addEventListener('keydown', (e) => {
+  if (e.target.id !== 'cvrename') return;
+  if (e.key === 'Enter') { e.preventDefault(); endCvRename(true); } else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); endCvRename(false); }
+});
+$('side').addEventListener('focusout', (e) => { if (e.target.id === 'cvrename') endCvRename(true); });
+async function endCvRename(keep) {
+  if (!renamingCv) return;
+  const id = renamingCv, input = $('cvrename'), title = input ? input.value.trim() : '';
+  renamingCv = null;
+  const x = cvList.find((c) => c.id === id);
+  if (keep && title && x && title !== x.title) {
+    const t = uniqueTitle(title);
+    try { await storage.renameCv(id, t); x.title = t; if (id === cvId) { cv.title = t; change('Renamed the CV'); } else toast('Renamed.', 3000); }
+    catch (err) { toast('Couldn’t rename it: ' + err.message, 7000); }
+  }
+  editor.render();
+  const b = document.querySelector('#side [data-cvmore="' + CSS.escape(id) + '"]'); if (b) b.focus();
+}
+$('cvmenu').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-cvdo]'); if (!b) return;
+  const id = cvMenuFor; closePops();
+  const x = cvList.find((c) => c.id === id) || { id, title: titleOf(), first: true };
+  switch (b.dataset.cvdo) {
+    case 'rename': renamingCv = id; editor.render(); { const i = $('cvrename'); if (i) { i.focus(); i.select(); } } break;
+    case 'dup': {
+      try {
+        if (dirty) await save();
+        const body = id === cvId ? forSave(cv) : ensureVersions(upgrade(await storage.readCv(id)));
+        const t = uniqueTitle(x.title + ' copy');
+        const r = await storage.createCv(t, { ...body, title: t });
+        await loadCvs(); toast('Made “' + t + '”.', 4000); switchCv(r.id, true);
+      } catch (err) { toast('Couldn’t duplicate it: ' + err.message, 7000); }
+      break;
+    }
+    case 'del': {
+      try {
+        if (id === cvId) { const other = cvList.find((c) => c.id !== id); await switchCv(other.id, true); if (cvId === id) return; }
+        await storage.trashCv(id); await loadCvs();
+        toast('Deleted “' + x.title + '”' + (local ? '' : ' (in Drive’s trash)') + '.', 8000, async () => {
+          try { await storage.untrashCv(id); await loadCvs(); toast('“' + x.title + '” is back.', 3000); } catch (err) { toast('Couldn’t bring it back: ' + err.message, 7000); }
+        });
+      } catch (err) { toast('Couldn’t delete it: ' + err.message, 7000); }
+      break;
+    }
+  }
+});
+
+// New CV: a sheet (× · New CV · Create CV). Sections ready to fill, a copy, or an import.
+const TEMPLATES = {
+  faculty: [['Areas of Specialization', 'text'], ['Areas of Competence', 'text'], ['Employment', 'entries'], ['Education', 'entries'], ['Publications', 'publications'],
+    ['Talks', 'talks'], ['Grants & Awards', 'entries'], ['Teaching', 'list'], ['Service', 'list'], ['Refereeing', 'list'], ['References', 'text']],
+  grad: [['Areas of Specialization', 'text'], ['Areas of Competence', 'text'], ['Education', 'entries'], ['Dissertation', 'text'], ['Publications', 'publications'],
+    ['Works in Progress', 'publications'], ['Talks', 'talks'], ['Teaching', 'list'], ['Awards', 'entries'], ['References', 'text']],
+  short: [['Employment', 'entries'], ['Education', 'entries'], ['Selected Publications', 'publications'], ['Grants', 'entries']],
+  empty: [],
+};
+const slugify = (t) => t.toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+let ncFileCv = null, ncBack = null;
+function ncPrev() {
+  const t = document.querySelector('input[name="ncTmpl"]:checked').value;
+  $('ncPrev').textContent = TEMPLATES[t].length ? TEMPLATES[t].map((x) => x[0]).join(' · ') : 'No sections: add your own.';
+}
+function ncSync() {
+  const from = document.querySelector('input[name="ncFrom"]:checked').value;
+  for (const o of document.querySelectorAll('#newcv .opt')) o.classList.toggle('on', o.dataset.opt === from);
+  $('ncOtherHint').textContent = $('ncOther').checked ? 'Name, address, e-mail and website start empty.' : from === 'file' ? 'The name and contact details come from the file.' : 'Your name, address, e-mail and website are copied from ' + titleOf() + '.';
+}
+function openNewCv() {
+  if (!cv) return;
+  closePops(); ncBack = document.activeElement; ncFileCv = null;
+  $('ncName').value = ''; $('ncFileName').textContent = ''; $('ncOther').checked = false;
+  $('ncCopyName').textContent = titleOf();
+  document.querySelector('input[name="ncFrom"][value="sections"]').checked = true;
+  ncPrev(); ncSync();
+  $('newcv').hidden = false; $('ncName').focus();
+}
+function closeNewCv() { $('newcv').hidden = true; if (ncBack && ncBack.isConnected) ncBack.focus(); else { const b = $('newCvBtn'); if (b) b.focus(); } }
+$('newcv').addEventListener('change', (e) => {
+  if (e.target.name === 'ncTmpl') { document.querySelector('input[name="ncFrom"][value="sections"]').checked = true; ncPrev(); }
+  ncSync();
+});
+$('newcv').addEventListener('click', async (e) => {
+  if (e.target === $('newcv') || e.target.closest('#ncClose')) { closeNewCv(); return; }
+  const opt = e.target.closest('.opt');
+  if (opt && !e.target.closest('input, button, label')) { const r = opt.querySelector('input[name="ncFrom"]'); r.checked = true; ncSync(); }
+  if (e.target.closest('#ncPickLocal')) { $('ncFile').click(); return; }
+  if (e.target.closest('#ncPickDrive')) {
+    const got = await fromDrive(); if (!got) return;
+    const next = readCv(got.name, got.bytes); if (next) ncChosen(next, got.name);
+    return;
+  }
+  if (e.target.closest('#ncCreate')) createNewCv();
+});
+function ncChosen(next, name) {
+  ncFileCv = next; $('ncFileName').textContent = name;
+  document.querySelector('input[name="ncFrom"][value="file"]').checked = true; ncSync();
+  if (!$('ncName').value.trim()) { $('ncName').value = name.replace(/\.(tex|json)$/i, ''); }
+}
+$('ncFile').addEventListener('change', async (e) => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  const next = readCv(f.name, new Uint8Array(await f.arrayBuffer())); if (next) ncChosen(next, f.name);
+});
+// Keep Tab inside the sheet; Escape closes it.
+$('newcv').addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeNewCv(); return; }
+  if (e.key === 'Enter' && e.target.id === 'ncName') { e.preventDefault(); createNewCv(); return; }
+  if (e.key !== 'Tab') return;
+  const f = [...$('newcv').querySelectorAll('button, input, [tabindex]:not([tabindex="-1"])')].filter((x) => !x.disabled && x.offsetParent && !(x.type === 'radio' && !x.checked));
+  const i = f.indexOf(document.activeElement);
+  if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); }
+});
+async function createNewCv() {
+  const name = $('ncName').value.trim();
+  if (!name) { $('ncName').focus(); announce('Type a name for the CV first.'); return; }
+  const from = document.querySelector('input[name="ncFrom"]:checked').value, other = $('ncOther').checked;
+  const blankPerson = { name: '', citeName: '', address: [], email: '', website: '' };
+  let next;
+  if (from === 'copy') next = forSave(cv);
+  else if (from === 'file') {
+    if (!ncFileCv) { $('ncPickLocal').focus(); announce('Choose a file first.'); return; }
+    next = JSON.parse(JSON.stringify(ncFileCv)); delete next.versions; delete next.current;
+  } else {
+    const t = document.querySelector('input[name="ncTmpl"]:checked').value;
+    next = { version: 2, person: JSON.parse(JSON.stringify(cv.person)), style: JSON.parse(JSON.stringify(cv.style || defaultStyle())),
+      sections: TEMPLATES[t].map(([title, kind]) => ({ id: slugify(title), title, kind, items: [], ...(kind === 'talks' ? { order: 'date' } : {}) })) };
+  }
+  if (other) next.person = blankPerson;
+  const title = uniqueTitle(name);
+  next.title = title;
+  $('ncCreate').disabled = true; status('Making the CV…');
+  try {
+    if (dirty) await save();
+    const r = await storage.createCv(title, forSave(ensureVersions(upgrade(next))));
+    $('newcv').hidden = true; ncBack = null;
+    await loadCvs(); await switchCv(r.id, true);
+    toast('Made “' + title + '”.', 5000);
+  } catch (err) { toast('Couldn’t make it: ' + err.message, 7000); status(dirty ? 'Edited' : 'Saved', dirty ? '' : 'ok'); }
+  $('ncCreate').disabled = false;
+}
+
 /* ---------------------------------------------------------------- start */
 function show(next, where) {
-  cv = ensureVersions(upgrade(next)); snapshot(); undo.length = redo.length = 0; buttons(); renderTabs();
+  cv = ensureVersions(upgrade(next)); viewing = null; $('ws').classList.remove('snapview'); $('snapbar').hidden = true;
+  cvId = storage.currentId ? storage.currentId() : null; snapshot(); undo.length = redo.length = 0; buttons(); renderTabs();
   $('ws').classList.remove('setting-up');
   editor.render(); preview();
   $('status').title = 'Kept in ' + where;
-  loadSnaps();
+  loadSnaps(); loadCvs();
 }
 function blankCv() {
   const sec = (id, title, kind, more) => ({ id, title, kind, items: [], ...more });

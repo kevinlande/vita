@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="vita-version" content="2026-12-04.08">
+<meta name="vita-version" content="2026-12-04.09">
 <title>Vita</title>
 <meta name="description" content="Your CV as data: edit it, print it, export LaTeX.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Vita">
-<link rel="stylesheet" href="app/style.css?v=2026-12-04.08">
+<link rel="stylesheet" href="app/style.css?v=2026-12-04.09">
 <style id="printcss"></style>
 <script src="config.js"></script>
 <script src="https://accounts.google.com/gsi/client" async></script>
-<script type="module" src="app/main.js?v=2026-12-04.08"></script>
+<script type="module" src="app/main.js?v=2026-12-04.09"></script>
 </head>
 <body>
 <header class="bar">
@@ -97,6 +97,41 @@
   </section>
   <aside id="insp" class="insp" aria-label="Details"></aside>
 </main>
+<div class="menu cvmenuwrap"><div class="pop cvmenu" id="cvmenu" hidden></div></div>
+<div class="scrim" id="newcv" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="ncH">
+    <div class="shd"><button type="button" class="b icon ghost" id="ncClose" aria-label="Close"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <h2 id="ncH">New CV</h2><button type="button" class="b pri" id="ncCreate">Create CV</button></div>
+    <div class="sbody">
+      <label class="fld"><span>Name</span><input type="text" id="ncName" placeholder="e.g. CV (français), or a person’s name"></label>
+      <fieldset class="ncfrom"><legend>Start from</legend>
+        <div class="opt" data-opt="sections">
+          <label class="oh"><input type="radio" name="ncFrom" value="sections" checked><b>Sections, ready to fill</b></label>
+          <p>Empty sections, in the usual order for</p>
+          <div class="tmpl" role="radiogroup" aria-label="Sections for">
+            <label><input type="radio" name="ncTmpl" value="faculty" checked><span>Philosophy faculty</span></label>
+            <label><input type="radio" name="ncTmpl" value="grad"><span>Graduate student / job market</span></label>
+            <label><input type="radio" name="ncTmpl" value="short"><span>Short CV</span></label>
+            <label><input type="radio" name="ncTmpl" value="empty"><span>Empty</span></label>
+          </div>
+          <p class="secprev" id="ncPrev"></p>
+        </div>
+        <div class="opt" data-opt="copy">
+          <label class="oh"><input type="radio" name="ncFrom" value="copy"><b>A copy of <span id="ncCopyName">this CV</span></b></label>
+          <p>All its entries, versions and style.</p>
+        </div>
+        <div class="opt" data-opt="file">
+          <label class="oh"><input type="radio" name="ncFrom" value="file"><b>Import a file</b></label>
+          <p>Your LaTeX CV (.tex) or a Vita .json. Word and PDF come later.</p>
+          <div class="acts"><button type="button" class="b" id="ncPickLocal">On this computer…</button><button type="button" class="b" id="ncPickDrive" data-drive>From Google Drive…</button><span class="ncfile" id="ncFileName"></span></div>
+          <input type="file" id="ncFile" accept=".json,.tex" hidden>
+        </div>
+      </fieldset>
+      <label class="chk ncother"><input type="checkbox" id="ncOther"> For someone else</label>
+      <p class="hint" id="ncOtherHint">Your name, address, e-mail and website are copied from this CV.</p>
+    </div>
+  </div>
+</div>
 <div id="toast" class="toast" role="status" hidden><span id="toastText"></span><button type="button" id="toastUndo" hidden>Undo</button></div>
 <div id="sr" class="sr-only" aria-live="polite"></div>
 </body>
