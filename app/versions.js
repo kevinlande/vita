@@ -1,0 +1,151 @@
+// Versions: ways of printing one CV. All versions share the CV's sections and entries;
+// each has its own selection (what's left out), section order, style and highlighting.
+//
+// In the file:  cv.versions = [{ id, name, mode, hide | show, order, style, highlight }],
+//               cv.current = the open version's id.
+//   mode 'all':    everything is in it except the ids in hide (new entries come in);
+//   mode 'picked': only the ids in show are in it (new entries stay out until ticked).
+//
+// While a version is open its selection, order, style and highlighting live where they always
+// have (the hidden flags, the order of cv.sections, cv.style, cv.highlight), so the editor and
+// the renderers need not know about versions. syncOut() writes them back into the version;
+// syncIn() brings another version's in. The open version's own record may lag behind until
+// then: always read it through these functions.
+
+import { newId } from './model.js?v=2026-12-04.07';
+
+const clone = (x) => (x == null ? x : JSON.parse(JSON.stringify(x)));
+
+// Everything that can be left out: sections, entries, talks and their presentations.
+function* things(cv) {
+  for (const s of cv.sections) {
+    yield s;
+    for (const it of s.items) {
+      yield it;
+      for (const ev of it.events || []) yield ev;
+    }
+  }
+}
+
+// A CV from before versions gets one, "Full", holding what it had.
+export function ensureVersions(cv) {
+  if (!cv || (Array.isArray(cv.versions) && cv.versions.length && cv.versions.some((v) => v.id === cv.current))) return cv;
+  if (Array.isArray(cv.versions) && cv.versions.length) { cv.current = cv.versions[0].id; syncIn(cv, cv.current, true); return cv; }
+  cv.versions = [{ id: 'full', name: 'Full', mode: 'all', hide: [], order: [], style: null, highlight: null }];
+  cv.current = 'full';
+  syncOut(cv);
+  return cv;
+}
+
+export const currentVersion = (cv) => cv.versions.find((v) => v.id === cv.current);
+export const isFirst = (cv) => cv.versions[0].id === cv.current;
+
+// The open version's state (hidden flags etc.) into its record.
+export function syncOut(cv) {
+  const v = currentVersion(cv); if (!v) return cv;
+  if (v.mode === 'picked') { v.show = [...things(cv)].filter((x) => !x.hidden && x.id).map((x) => x.id); delete v.hide; }
+  else { v.hide = [...things(cv)].filter((x) => x.hidden && x.id).map((x) => x.id); delete v.show; }
+  v.order = cv.sections.map((s) => s.id);
+  v.style = clone(cv.style) || null;
+  const { saved, ...hl } = cv.highlight || {};
+  v.highlight = cv.highlight ? hl : null;
+  return cv;
+}
+
+// Open version id: its selection, order, style and highlighting become the CV's.
+// (Saved highlight ranges are shared by all versions.)
+export function syncIn(cv, id, keepCurrent) {
+  const v = cv.versions.find((x) => x.id === id); if (!v) return cv;
+  if (!keepCurrent) syncOut(cv);
+  cv.current = id;
+  const set = new Set(v.mode === 'picked' ? v.show || [] : v.hide || []);
+  for (const x of things(cv)) {
+    if (!x.id) continue;
+    const out = v.mode === 'picked' ? !set.has(x.id) : set.has(x.id);
+    if (out) x.hidden = true; else delete x.hidden;
+  }
+  if (v.order && v.order.length) {
+    const pos = new Map(v.order.map((sid, i) => [sid, i]));
+    // Sections the version hasn't seen stay after the one they followed.
+    let last = -1; const key = new Map();
+    cv.sections.forEach((s, i) => { if (pos.has(s.id)) last = pos.get(s.id); key.set(s, pos.has(s.id) ? pos.get(s.id) : last + 0.001 * (i + 1)); });
+    cv.sections = [...cv.sections].sort((a, b) => key.get(a) - key.get(b));
+  }
+  if (v.style) cv.style = clone(v.style);
+  const saved = cv.highlight && cv.highlight.saved;
+  cv.highlight = v.highlight ? clone(v.highlight) : (saved && saved.length ? { on: false, from: cv.highlight.from, to: cv.highlight.to, mode: cv.highlight.mode } : null);
+  if (cv.highlight && saved) cv.highlight.saved = saved;
+  return cv;
+}
+
+// Is thing id in version v?
+export function inVersion(cv, v, id) {
+  if (v.id === cv.current) { const x = [...things(cv)].find((t) => t.id === id); return !!x && !x.hidden; }
+  return v.mode === 'picked' ? (v.show || []).includes(id) : !(v.hide || []).includes(id);
+}
+
+// Put thing id in or out of version v (the open one through its hidden flag).
+export function setIn(cv, v, id, on) {
+  if (v.id === cv.current) {
+    const x = [...things(cv)].find((t) => t.id === id); if (!x) return;
+    if (on) delete x.hidden; else x.hidden = true;
+    return;
+  }
+  const key = v.mode === 'picked' ? 'show' : 'hide';
+  const want = v.mode === 'picked' ? on : !on;
+  const list = (v[key] || []).filter((x) => x !== id);
+  if (want) list.push(id);
+  v[key] = list;
+}
+
+// A presentation counts for a talk: a talk is in a version when any presentation is.
+export function talkIn(cv, v, talk) { return (talk.events || []).some((e) => inVersion(cv, v, e.id)); }
+
+// A new version after the open one: a copy of it ('this') or everything ('all').
+export function addVersion(cv, name, from = 'this') {
+  syncOut(cv);
+  const src = currentVersion(cv);
+  const v = from === 'this'
+    ? { ...clone(src), id: newId('v'), name }
+    : { id: newId('v'), name, mode: 'all', hide: [], order: clone(src.order), style: clone(src.style), highlight: null };
+  cv.versions.splice(cv.versions.indexOf(src) + 1, 0, v);
+  syncIn(cv, v.id, true);
+  return v;
+}
+
+// Remove version id (never the last one); if it was open, open its neighbour.
+export function removeVersion(cv, id) {
+  if (cv.versions.length < 2) return null;
+  const i = cv.versions.findIndex((v) => v.id === id); if (i < 0) return null;
+  if (cv.current === id) syncIn(cv, cv.versions[i ? i - 1 : 1].id, true);
+  return cv.versions.splice(i, 1)[0];
+}
+
+// Switch the open version's mode, keeping what's in it.
+export function setMode(cv, mode) {
+  const v = currentVersion(cv); if (v.mode === mode) return;
+  v.mode = mode; syncOut(cv);
+}
+
+// A copy of the CV with every version's record up to date (to save or download).
+export function forSave(cv) { return syncOut(clone(cv)); }
+
+// The name for exported files: "Curriculum Vitae", or "Curriculum Vitae (Job market)".
+export function exportName(cv, base = 'Curriculum Vitae') {
+  const v = cv.versions && currentVersion(cv);
+  return !v || isFirst(cv) ? base : base + ' (' + v.name.replace(/[\\/:*?"<>|]/g, '-') + ')';
+}
+
+// How much of the CV the open version prints: { secs, allSecs, entries, allEntries }.
+export function counts(cv) {
+  let secs = 0, entries = 0, allEntries = 0;
+  for (const s of cv.sections) {
+    if (!s.hidden) secs++;
+    for (const it of s.items) {
+      const evs = it.events;
+      if (evs) for (const e of evs) { allEntries++; if (!s.hidden && !it.hidden && !e.hidden) entries++; }
+      else { allEntries++; if (!s.hidden && !it.hidden) entries++; }
+    }
+  }
+  return { secs, allSecs: cv.sections.length, entries, allEntries };
+}

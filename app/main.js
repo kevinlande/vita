@@ -1,15 +1,16 @@
 // Vita: open the CV (Drive, or ?local for a test copy in this browser), edit it,
 // preview it, save it, and export it.
-import { renderCv, printCss } from './render.js?v=2026-12-04.06';
-import { toTexFile } from './tex.js?v=2026-12-04.06';
-import { importTex } from './importtex.js?v=2026-12-04.06';
-import { today, upgrade, rangePresets, isLit } from './model.js?v=2026-12-04.06';
-import { makeAuth, makeDrive, store } from './google.js?v=2026-12-04.06';
-import { makeDriveStorage, makeLocalStorage, decode, TEX_OUT, DOCX_OUT } from './storage.js?v=2026-12-04.06';
-import { toDocx } from './docx.js?v=2026-12-04.06';
-import { defaultStyle } from './importtex.js?v=2026-12-04.06';
-import { makeEditor } from './editor.js?v=2026-12-04.06';
-import { makeStylePanel } from './stylepanel.js?v=2026-12-04.06';
+import { renderCv, printCss } from './render.js?v=2026-12-04.07';
+import { toTexFile } from './tex.js?v=2026-12-04.07';
+import { importTex } from './importtex.js?v=2026-12-04.07';
+import { today, upgrade, rangePresets, isLit } from './model.js?v=2026-12-04.07';
+import { makeAuth, makeDrive, store } from './google.js?v=2026-12-04.07';
+import { makeDriveStorage, makeLocalStorage, decode, TEX_OUT, DOCX_OUT } from './storage.js?v=2026-12-04.07';
+import { toDocx } from './docx.js?v=2026-12-04.07';
+import { defaultStyle } from './importtex.js?v=2026-12-04.07';
+import { makeEditor } from './editor.js?v=2026-12-04.07';
+import { makeStylePanel } from './stylepanel.js?v=2026-12-04.07';
+import { ensureVersions, syncIn, currentVersion, isFirst, addVersion, removeVersion, setMode, forSave, exportName } from './versions.js?v=2026-12-04.07';
 
 const $ = (id) => document.getElementById(id);
 const local = new URLSearchParams(location.search).has('local');
@@ -38,7 +39,7 @@ function step(from, to) {
   if (!from.length) return;
   clearTimeout(typingTimer); pushUndo(); // fold in any typing first
   to.push(JSON.stringify(cv)); cv = JSON.parse(from.pop()); snapshot();
-  editor.render(); preview(); scheduleSave(); buttons();
+  editor.render(); preview(); renderTabs(); scheduleSave(); buttons();
 }
 
 /* ---------------------------------------------------------------- preview */
@@ -104,7 +105,7 @@ async function save(force) {
   if (saving) { again = true; return; }
   saving = true; again = false; status('Saving…');
   try {
-    await storage.save(cv, force === true);
+    await storage.save(forSave(cv), force === true);
     dirty = false; status('Saved', 'ok');
   } catch (e) {
     if (e.conflict) {
@@ -183,6 +184,96 @@ function closeStyle() {
 const stylePanel = makeStylePanel($('stylep'), { getCv: () => cv, change, onClose: closeStyle });
 $('styleBtn').onclick = () => (styling() ? closeStyle() : openStyle());
 
+/* ---------------------------------------------------------------- versions */
+// Tabs along the top, one per version; the open one has a menu (▾). + adds one.
+const escH = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+const CHEV = '<svg class="ic" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+let renaming = false;
+function renderTabs() {
+  const el = $('vtablist');
+  if (!cv) { el.innerHTML = ''; $('vtabs').hidden = true; return; }
+  $('vtabs').hidden = false;
+  el.innerHTML = cv.versions.map((v) => {
+    const on = v.id === cv.current;
+    if (on && renaming) return '<span class="vt on edit"><input type="text" id="vrename" value="' + escH(v.name) + '" aria-label="Name of this version"></span>';
+    return '<span class="vt' + (on ? ' on' : '') + '"><button type="button" class="vtb" data-vgo="' + escH(v.id) + '" aria-pressed="' + on + '">' + escH(v.name) + '</button>' +
+      (on ? '<button type="button" class="vmore" id="vmoreBtn" aria-label="Menu for ' + escH(v.name) + '" aria-expanded="false" aria-controls="vmenu">' + CHEV + '</button>' : '') + '</span>';
+  }).join('');
+}
+function openVersion(id) {
+  if (!cv || id === cv.current) return;
+  syncIn(cv, id); change(); editor.render(); renderTabs();
+  if (styling()) stylePanel.render(true);
+  announce('Opened ' + currentVersion(cv).name);
+}
+function vmenuFill() {
+  const v = currentVersion(cv), more = cv.versions.length > 1;
+  $('vmenu').innerHTML =
+    '<div class="vgo-list">' + cv.versions.map((x) => '<button type="button" class="vgo" data-vgo="' + escH(x.id) + '"' + (x.id === v.id ? ' aria-current="true"' : '') + '>' + escH(x.name) + '</button>').join('') + '<hr></div>' +
+    '<button type="button" data-vdo="rename">Rename…</button>' +
+    '<button type="button" data-vdo="dup">Duplicate</button>' +
+    '<button type="button" data-vdo="new">New version…</button><hr>' +
+    '<div class="mh" id="vmodeH">New entries</div><div role="group" aria-labelledby="vmodeH">' +
+    '<button type="button" class="vmode" data-vmode="all" aria-pressed="' + (v.mode !== 'picked') + '">Come into this version</button>' +
+    '<button type="button" class="vmode" data-vmode="picked" aria-pressed="' + (v.mode === 'picked') + '">Stay out until I put them in</button></div>' +
+    (more ? '<hr><button type="button" class="danger" data-vdo="del">Delete “' + escH(v.name) + '”</button>' : '');
+}
+function vnewFill() {
+  $('vnThis').textContent = 'This version (' + currentVersion(cv).name + ')';
+  $('vnName').value = ''; setTimeout(() => $('vnName').focus(), 0);
+}
+function uniqueName(name) {
+  let n = name, i = 2; while (cv.versions.some((v) => v.name === n)) n = name + ' ' + i++;
+  return n;
+}
+$('vtabs').addEventListener('click', (e) => {
+  const go = e.target.closest('[data-vgo]');
+  if (go) { closePops(); openVersion(go.dataset.vgo); const t = $('vtablist').querySelector('[data-vgo="' + CSS.escape(cv.current) + '"]'); if (t) t.focus(); return; }
+  if (e.target.closest('#vmoreBtn')) { togglePop($('vmenu'), $('vmoreBtn')); return; }
+  if (e.target.closest('#vaddBtn')) { togglePop($('vnew'), $('vaddBtn')); return; }
+  if (e.target.closest('#vnCancel')) { closePops(); $('vaddBtn').focus(); return; }
+  if (e.target.closest('#vnAdd')) {
+    const name = $('vnName').value.trim();
+    if (!name) { $('vnName').focus(); announce('Type a name for the version first.'); return; }
+    const from = document.querySelector('input[name="vnFrom"]:checked').value;
+    closePops(); addVersion(cv, uniqueName(name), from); change('Added the version “' + currentVersion(cv).name + '”');
+    editor.render(); renderTabs(); if (styling()) stylePanel.render(true);
+    $('vtablist').querySelector('[aria-pressed="true"]').focus();
+    return;
+  }
+  const m = e.target.closest('[data-vmode]');
+  if (m) { setMode(cv, m.dataset.vmode); change(m.dataset.vmode === 'picked' ? 'New entries stay out of ' + currentVersion(cv).name : 'New entries come into ' + currentVersion(cv).name); vmenuFill(); return; }
+  const d = e.target.closest('[data-vdo]'); if (!d) return;
+  closePops();
+  const v = currentVersion(cv);
+  switch (d.dataset.vdo) {
+    case 'rename': renaming = true; renderTabs(); { const i = $('vrename'); i.focus(); i.select(); } break;
+    case 'dup': addVersion(cv, uniqueName(v.name + ' copy'), 'this'); change('Duplicated “' + v.name + '”'); editor.render(); renderTabs(); break;
+    case 'new': togglePop($('vnew'), $('vaddBtn')); break;
+    case 'del': removeVersion(cv, v.id); change('Deleted the version “' + v.name + '”'); editor.render(); renderTabs(); if (styling()) stylePanel.render(true);
+      $('vtablist').querySelector('[aria-pressed="true"]').focus(); break;
+  }
+});
+function endRename(keep) {
+  if (!renaming) return;
+  const i = $('vrename'), v = currentVersion(cv), name = i ? i.value.trim() : '';
+  renaming = false;
+  if (keep && name && name !== v.name) { const was = v.name; v.name = uniqueName(name); change('Renamed “' + was + '”'); editor.render(); }
+  renderTabs(); const t = $('vtablist').querySelector('[aria-pressed="true"]'); if (t) t.focus();
+}
+$('vtablist').addEventListener('keydown', (e) => {
+  if (e.target.id === 'vrename') { if (e.key === 'Enter') { e.preventDefault(); endRename(true); } else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); endRename(false); } return; }
+  // ← → move between the tabs
+  if (!e.target.matches('.vtb') || !['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+  const tabs = [...$('vtablist').querySelectorAll('.vtb')], i = tabs.indexOf(e.target);
+  const t = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length]; if (t) { e.preventDefault(); t.focus(); }
+});
+$('vtablist').addEventListener('focusout', (e) => { if (e.target.id === 'vrename') endRename(true); });
+$('vtablist').addEventListener('dblclick', (e) => { const b = e.target.closest('.vtb[aria-pressed="true"]'); if (b) { renaming = true; renderTabs(); const i = $('vrename'); i.focus(); i.select(); } });
+$('vnName').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('vnAdd').click(); } });
+// Files saved to Drive: one per version ("Curriculum Vitae (Vita).tex", "… (Vita, Job market).tex").
+const driveName = (base) => (isFirst(cv) ? base : base.replace('(Vita)', '(Vita, ' + currentVersion(cv).name.replace(/[\\/:*?"<>|]/g, '-') + ')'));
+
 /* ---------------------------------------------------------------- export menu */
 function download(name, text, type) {
   const a = document.createElement('a');
@@ -190,7 +281,7 @@ function download(name, text, type) {
   a.download = name; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
-const POPS = () => [[$('more'), $('moreBtn')], [$('hlpop'), $('hlBtn')]];
+const POPS = () => [[$('more'), $('moreBtn')], [$('hlpop'), $('hlBtn')], [$('vmenu'), $('vmoreBtn') || $('vaddBtn')], [$('vnew'), $('vaddBtn')]];
 // Close the popovers; returns the button of the one that was open.
 function closePops() {
   let was = null;
@@ -200,13 +291,20 @@ function closePops() {
 // Keep a popover on screen: it hangs from the button's right edge unless that runs off the left.
 function placePop(pop) {
   pop.style.left = ''; pop.style.right = '';
+  if (pop.closest('.vtabs')) {
+    const btn = pop === $('vmenu') ? $('vmoreBtn') : $('vaddBtn'), host = pop.parentElement.getBoundingClientRect();
+    const b = btn ? btn.getBoundingClientRect() : host;
+    pop.style.right = 'auto';
+    pop.style.left = Math.max(8 - host.left, Math.min(b.left - host.left - 8, innerWidth - 8 - pop.offsetWidth - host.left)) + 'px';
+    return;
+  }
   const r = pop.getBoundingClientRect();
   if (r.left < 8) { pop.style.right = 'auto'; pop.style.left = (8 - pop.parentElement.getBoundingClientRect().left) + 'px'; }
 }
 function togglePop(pop, btn) {
   const open = pop.hidden;
   closePops();
-  if (open) { pop.hidden = false; btn.setAttribute('aria-expanded', 'true'); if (pop === $('hlpop')) hlFill(); placePop(pop); }
+  if (open) { pop.hidden = false; btn.setAttribute('aria-expanded', 'true'); if (pop === $('hlpop')) hlFill(); if (pop === $('vmenu')) vmenuFill(); if (pop === $('vnew')) vnewFill(); placePop(pop); }
 }
 $('moreBtn').onclick = () => togglePop($('more'), $('moreBtn'));
 $('hlBtn').onclick = () => togglePop($('hlpop'), $('hlBtn'));
@@ -283,18 +381,18 @@ $('more').addEventListener('click', async (e) => {
   $('more').hidden = true;
   switch (b.dataset.do) {
     case 'print': {
-      const was = $('ws').dataset.view;
-      setView('page');
-      setTimeout(() => { window.print(); setView(was); }, 50);
+      const was = $('ws').dataset.view, title = document.title;
+      setView('page'); document.title = exportName(cv);
+      setTimeout(() => { window.print(); setView(was); document.title = title; }, 50);
       break;
     }
-    case 'tex': download('Curriculum Vitae.tex', toTexFile(cv), 'application/x-tex'); break;
-    case 'json': download('cv.json', JSON.stringify(cv, null, 1), 'application/json'); break;
-    case 'docx': download('Curriculum Vitae.docx', toDocx(cv), DOCX); break;
+    case 'tex': download(exportName(cv) + '.tex', toTexFile(cv), 'application/x-tex'); break;
+    case 'json': download('cv.json', JSON.stringify(forSave(cv), null, 1), 'application/json'); break;
+    case 'docx': download(exportName(cv) + '.docx', toDocx(cv), DOCX); break;
     case 'texDrive': case 'docxDrive': {
       const tex = b.dataset.do === 'texDrive';
       status('Saving to Drive…');
-      try { toast('Saved to ' + await storage.saveOut(tex ? TEX_OUT : DOCX_OUT, tex ? toTexFile(cv) : toDocx(cv), tex ? 'application/x-tex' : DOCX), 5000); }
+      try { toast('Saved to ' + await storage.saveOut(driveName(tex ? TEX_OUT : DOCX_OUT), tex ? toTexFile(cv) : toDocx(cv), tex ? 'application/x-tex' : DOCX), 5000); }
       catch (err) { toast(err.message, 6000); }
       status(dirty ? 'Edited' : 'Saved', dirty ? '' : 'ok');
       break;
@@ -303,7 +401,7 @@ $('more').addEventListener('click', async (e) => {
       const got = await fromDrive(); if (!got) break;
       const next = readCv(got.name, got.bytes); if (!next) break;
       if (!confirm('Replace the CV with ' + got.name + '? (Undo brings the current one back.)')) break;
-      pushUndo(); cv = upgrade(next); change('Imported ' + got.name); editor.render();
+      pushUndo(); cv = ensureVersions(upgrade(next)); change('Imported ' + got.name); editor.render(); renderTabs();
       break;
     }
     case 'signout':
@@ -339,12 +437,12 @@ $('open').addEventListener('change', async (e) => {
   if (!next) return;
   if (cv === null) { firstCv(next, f.name); return; }
   if (!confirm('Replace the CV with ' + f.name + '? (Undo brings the current one back.)')) return;
-  pushUndo(); cv = upgrade(next); change('Imported ' + f.name); editor.render();
+  pushUndo(); cv = ensureVersions(upgrade(next)); change('Imported ' + f.name); editor.render(); renderTabs();
 });
 
 /* ---------------------------------------------------------------- start */
 function show(next, where) {
-  cv = upgrade(next); snapshot(); undo.length = redo.length = 0; buttons();
+  cv = ensureVersions(upgrade(next)); snapshot(); undo.length = redo.length = 0; buttons(); renderTabs();
   $('ws').classList.remove('setting-up');
   editor.render(); preview();
   $('status').title = 'Kept in ' + where;
@@ -380,7 +478,7 @@ function showSetup() {
 async function firstCv(next, from) {
   status('Setting up…');
   try {
-    const where = await storage.setup(setupFolder, upgrade(next));
+    const where = await storage.setup(setupFolder, forSave(ensureVersions(upgrade(next))));
     show(next, where); status(local ? 'Local test copy' : 'Saved', local ? '' : 'ok');
     toast((from ? 'Made your CV from ' + from + '. ' : '') + 'It’s kept in ' + where + '.', 7000);
     const first = document.querySelector('#side [data-act="pick"], #side button'); if (first) first.focus();

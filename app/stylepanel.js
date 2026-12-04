@@ -2,9 +2,10 @@
 // the options a style is made of. Shown beside the page view; every choice is a change
 // to cv.style (with undo) and the page redraws.
 
-import { OPTIONS, PRESETS, resolveStyle, matchPreset, ACCENTS } from './cvstyle.js?v=2026-12-04.06';
-import { renderCv } from './render.js?v=2026-12-04.06';
-import { icon } from './icons.js?v=2026-12-04.06';
+import { OPTIONS, PRESETS, resolveStyle, matchPreset, ACCENTS } from './cvstyle.js?v=2026-12-04.07';
+import { renderCv } from './render.js?v=2026-12-04.07';
+import { icon } from './icons.js?v=2026-12-04.07';
+import { currentVersion } from './versions.js?v=2026-12-04.07';
 
 const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 
@@ -46,7 +47,7 @@ export function makeStylePanel(el, { getCv, change, onClose }) {
     const cur = matchPreset(o);
     const pre = PRESETS.find((p) => p.id === cur);
     el.innerHTML = '<div class="shead"><button type="button" class="b icon ghost" data-close aria-label="Close style">' + icon('x') + '</button>' +
-      '<h2 id="styleH" tabindex="-1">CV style</h2><button type="button" class="b" data-close>Done</button></div>' +
+      '<h2 id="styleH" tabindex="-1">' + (cv.versions && cv.versions.length > 1 ? 'Style for ' + esc(currentVersion(cv).name) : 'CV style') + '</h2><button type="button" class="b" data-close>Done</button></div>' +
       '<p class="lead">Start from a style, then adjust it. Used for the page, the PDF and Word; the .tex keeps its margin layout but takes the type, colour, references and footer.</p>' +
       '<p class="now">Now: <b>' + (pre ? esc(pre.name) : 'Custom') + '</b></p>' +
       '<div class="presets" role="group" aria-label="Styles">' + cards(cv) + '</div>' + controls(o);

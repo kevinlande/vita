@@ -4,9 +4,10 @@
 //   inspector - the fields of whatever is selected, or a form (add a presentation, settings)
 // The same selection drives click-to-edit on the page view (main.js).
 
-import { KINDS, formatPub, blankItem, newId, slug, sortNewestFirst, isLit, lastKey, today } from './model.js?v=2026-12-04.06';
-import { toPlain } from './text.js?v=2026-12-04.06';
-import { icon, KIND_ICON } from './icons.js?v=2026-12-04.06';
+import { KINDS, formatPub, blankItem, newId, slug, sortNewestFirst, isLit, lastKey, today } from './model.js?v=2026-12-04.07';
+import { toPlain } from './text.js?v=2026-12-04.07';
+import { icon, KIND_ICON } from './icons.js?v=2026-12-04.07';
+import { currentVersion, inVersion, setIn, talkIn, counts } from './versions.js?v=2026-12-04.07';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const LABELS = {
@@ -18,7 +19,9 @@ const LONG = new Set(['text', 'venue', 'title', 'authors']);
 const FORMATS = ['', 'Poster', 'Keynote', 'Plenary', 'Panel', 'Workshop', 'Invited'];
 const thisYM = () => today().slice(0, 7);
 const short = (t, n = 60) => { t = String(t || ''); return t.length > n ? t.slice(0, n - 1) + '…' : t; };
-const hidTag = (hidden) => hidden ? '<span class="bd hidtag">Hidden</span>' : '';
+// Where the eye puts things: "print", or the open version when there are several.
+let where = null;
+const hidTag = (hidden) => hidden ? '<span class="bd hidtag">' + (where ? 'Left out' : 'Hidden') + '</span>' : '';
 
 export function summary(it, kind, cv) {
   const main = kind === 'publications' ? toPlain(formatPub(it, cv.person.citeName)) : toPlain(it.text);
@@ -46,8 +49,8 @@ function hlSelect(it) {
     '>Always</option><option value="off"' + (v === 'off' ? ' selected' : '') + '>Never</option></select></label>';
 }
 function eyeBtn(hidden, what) {
-  return '<button type="button" class="eye" data-act="eye" aria-pressed="' + (!hidden) + '" aria-label="Show ' + esc(what) + ' in print" title="' +
-    (hidden ? 'Hidden from the printed CV. Show it' : 'Shown in the printed CV. Hide it') + '">' + icon(hidden ? 'eyeOff' : 'eye') + '</button>';
+  const t = where ? (hidden ? 'Left out of ' + where + '. Put it in' : 'In ' + where + '. Leave it out') : (hidden ? 'Hidden from the printed CV. Show it' : 'Shown in the printed CV. Hide it');
+  return '<button type="button" class="eye" data-act="eye" aria-pressed="' + (!hidden) + '" aria-label="Show ' + esc(what) + (where ? ' in ' + esc(where) : ' in print') + '" title="' + esc(t) + '">' + icon(hidden ? 'eyeOff' : 'eye') + '</button>';
 }
 function grip(what, can) {
   return can ? '<button type="button" class="grip" data-drag aria-label="Move ' + esc(what) + ' (arrow keys)" title="Drag to move, or use the arrow keys">' + icon('grip') + '</button>' : '<span class="grip-sp"></span>';
@@ -104,7 +107,8 @@ export function makeEditor(ws, { getCv, change, announce, onSelect }) {
     const anyHidden = cv.sections.some((s) => s.hidden);
     let h = '<div class="search">' + icon('search') + '<input type="search" id="filter" aria-label="Find an entry" placeholder="Find" value="' + esc(filter) + '"></div>';
     h += '<button type="button" class="nv person"' + (sel && sel.t === 'person' ? ' aria-current="true"' : '') + ' data-act="person">' + icon('person') + '<span class="t">Your details</span></button>';
-    h += '<div class="sidelbl"><span>Sections</span>' + (anyHidden ? '<button type="button" class="link" data-act="show-all">Show all</button>' : '') + '</div>';
+    const n = where ? counts(cv) : null;
+    h += '<div class="sidelbl"><span>Sections' + (n ? ' <span class="vcount" title="In ' + esc(where) + '">' + n.secs + ' of ' + n.allSecs + '</span>' : '') + '</span>' + (anyHidden ? '<button type="button" class="link" data-act="show-all">Show all</button>' : '') + '</div>';
     h += '<ul class="secs" data-list="sections">';
     for (const s of cv.sections) {
       if (f && !secMatches(s, f)) continue;
@@ -217,6 +221,15 @@ export function makeEditor(ws, { getCv, change, announce, onSelect }) {
       '<label class="chk"><input type="checkbox" data-s="columns"' + (s.columns ? ' checked' : '') + '> Two columns</label>' +
       '<div class="acts sep">' + btn('sec-del', 'Delete section', 'trash', 'danger ghost') + '</div></div>';
   }
+  // Which versions an entry is in, each a toggle; shared text, so said once.
+  function vchips(cv, x, isTalk) {
+    if (!cv.versions || cv.versions.length < 2) return '';
+    const id = 'vin-' + x.id;
+    return '<div class="fld"><span id="' + id + '">In versions</span><div class="vchips" role="group" aria-labelledby="' + id + '">' +
+      cv.versions.map((v) => { const on = isTalk ? talkIn(cv, v, x) : inVersion(cv, v, x.id);
+        return '<button type="button" class="vchip" data-act="vin" data-vid="' + esc(v.id) + '" aria-pressed="' + on + '">' + icon(on ? 'check' : 'plus') + esc(v.name) + '</button>'; }).join('') +
+      '</div><p class="hint">The text is shared: an edit here shows in every version.</p></div>';
+  }
   function renderInsp(cv) {
     const r = resolve();
     if (sel && sel.t === 'person') {
@@ -236,7 +249,7 @@ export function makeEditor(ws, { getCv, change, announce, onSelect }) {
       const groupFields = s.kind === 'text' ? '' : '<div class="two">' + field('group', it.group || '') + field('subgroup', it.subgroup || '') + '</div>';
       return ihead(toPlain(s.title), summary(it, s.kind, cv).main) +
         '<div class="iform" data-key="insp-' + it.id + '" data-sec="' + esc(s.id) + '" data-item="' + it.id + '">' +
-        KINDS[s.kind].fields.map((f) => field(f, it[f])).join('') + groupFields + hlSelect(it) +
+        KINDS[s.kind].fields.map((f) => field(f, it[f])).join('') + groupFields + hlSelect(it) + vchips(cv, it) +
         '<div class="acts sep">' + btn('dup', 'Duplicate', 'copy', 'ghost') + btn('del', 'Delete', 'trash', 'danger ghost') + '</div></div>';
     }
     if (r.talk && sel.t === 'talk') {
@@ -245,7 +258,7 @@ export function makeEditor(ws, { getCv, change, announce, onSelect }) {
       return ihead('Talk', toPlain(t.title)) + '<div class="iform" data-key="insp-' + t.id + '" data-sec="' + esc(s.id) + '" data-talk="' + t.id + '">' +
         '<label class="fld"><span>Talk title</span><textarea data-t="title" rows="2">' + esc(t.title) + '</textarea></label>' +
         '<p class="hint">Given ' + t.events.length + ' time' + (t.events.length === 1 ? '' : 's') + '. Its presentations are listed under it.</p>' +
-        '<div class="acts">' + btn('add-ev', 'Add a presentation', 'plus') + '</div>' +
+        '<div class="acts">' + btn('add-ev', 'Add a presentation', 'plus') + '</div>' + vchips(cv, t, true) +
         '<div class="fld"><label for="merge-' + t.id + '">Merge into another talk</label><div class="mvrow"><select id="merge-' + t.id + '" data-merge><option value="">Choose a talk…</option>' + others + '</select>' + btn('merge', 'Merge') + '</div></div>' +
         '<div class="acts sep">' + btn('talk-del', 'Delete talk', 'trash', 'danger ghost') + '</div></div>';
     }
@@ -258,7 +271,7 @@ export function makeEditor(ws, { getCv, change, announce, onSelect }) {
         '<label class="fld"><span>Event / place</span><textarea data-e="venue" rows="3">' + esc(ev.venue) + '</textarea></label>' +
         '<label class="fld"><span>With (co-presenters)</span><input type="text" data-e="with" value="' + esc(ev.with || '') + '"></label>' +
         '<label class="fld"><span>Title given here, if different</span><input type="text" data-e="title" value="' + esc(ev.title || '') + '"></label>' +
-        '<label class="chk"><input type="checkbox" data-e="refereed"' + (ev.refereed ? ' checked' : '') + '> Peer reviewed</label>' + hlSelect(ev) +
+        '<label class="chk"><input type="checkbox" data-e="refereed"' + (ev.refereed ? ' checked' : '') + '> Peer reviewed</label>' + hlSelect(ev) + vchips(cv, ev) +
         '<div class="fld"><label for="mv-' + ev.id + '">Belongs to the talk (pick another and press Move)</label><div class="mvrow"><input type="text" id="mv-' + ev.id + '" data-ev-move list="vita-talks" value="' + esc(talk.title) + '">' + btn('ev-move', 'Move') + '</div></div>' +
         '<div class="acts sep">' + btn('ev-del', 'Delete', 'trash', 'danger ghost') + '</div></div>';
     }
@@ -306,6 +319,7 @@ export function makeEditor(ws, { getCv, change, announce, onSelect }) {
   }
 
   function render() {
+    { const cv = getCv(); where = cv && cv.versions && cv.versions.length > 1 ? currentVersion(cv).name : null; }
     const cv = getCv();
     if (!cv) { side.innerHTML = list.innerHTML = insp.innerHTML = ''; return; }
     clearTimeout(listTimer);
@@ -461,6 +475,15 @@ export function makeEditor(ws, { getCv, change, announce, onSelect }) {
       const host = b.closest('[data-ev], [data-key]');
       refocus = host ? (side.contains(b) ? '#side ' : '#list ') + (host.dataset.ev ? '[data-ev="' + host.dataset.ev + '"]' : '[data-key="' + CSS.escape(host.dataset.key) + '"]') + ' .eye' : null;
       change(); render(); return;
+    }
+    if (act === 'vin') {
+      const v = cv.versions.find((x) => x.id === b.dataset.vid), on = b.getAttribute('aria-pressed') !== 'true';
+      const r = resolve();
+      if (r.ev) setIn(cv, v, r.ev.id, on);
+      else if (r.talk) for (const e of r.talk.events) setIn(cv, v, e.id, on);
+      else if (r.item) setIn(cv, v, r.item.id, on);
+      refocus = '#insp [data-act="vin"][data-vid="' + CSS.escape(v.id) + '"]';
+      change((on ? 'Put in ' : 'Left out of ') + v.name); render(); return;
     }
     switch (act) {
       case 'select': { setSel(selFromRow(b, s)); render(); if (e.detail > 0) focusInsp(); return; }
