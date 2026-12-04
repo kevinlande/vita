@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="vita-version" content="2026-12-04.02">
+<title>Vita</title>
+<meta name="description" content="Your CV as data: edit it, print it, export LaTeX.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Vita">
+<link rel="stylesheet" href="app/style.css">
+<style id="printcss"></style>
+<script src="config.js"></script>
+<script src="https://accounts.google.com/gsi/client" async></script>
+<script type="module" src="app/main.js"></script>
+</head>
+<body>
+<header class="bar">
+  <h1>Vita</h1>
+  <span id="status" class="status"></span>
+  <span class="sp"></span>
+  <div class="seg" id="view" role="group" aria-label="View">
+    <button type="button" data-view="edit" aria-pressed="true">Edit</button>
+    <button type="button" data-view="preview" aria-pressed="false">Preview</button>
+  </div>
+  <div class="menu">
+    <button type="button" id="hlBtn" aria-expanded="false" aria-controls="hlpop">Highlight</button>
+    <div class="pop hlpop" id="hlpop" hidden>
+      <label class="chk"><input type="checkbox" id="hlOn"> Highlight new entries</label>
+      <div class="hlrange" role="group" aria-labelledby="hlFromL"><span id="hlFromL">From</span><select id="hlFromM" aria-label="From month"></select><select id="hlFromY" aria-label="From year"></select></div>
+      <div class="hlrange" role="group" aria-labelledby="hlToL"><span id="hlToL">To</span><select id="hlToM" aria-label="To month"></select><select id="hlToY" aria-label="To year"></select></div>
+      <label class="fld"><span>What counts as new</span><select id="hlMode">
+        <option value="started">Started in the range (talk given, paper out, role begun)</option>
+        <option value="active">Active in the range (ongoing roles too)</option>
+        <option value="added">Added to Vita in the range</option></select></label>
+      <div class="hlpresets" id="hlPresets"></div>
+      <div class="hlsaved" id="hlSaved"></div>
+      <div class="hlsave"><input type="text" id="hlName" aria-label="Name for this range" placeholder="Name it, e.g. Merit review 2026"><button type="button" id="hlSave">Save range</button></div>
+      <p class="hint" id="hlCount"></p>
+    </div>
+  </div>
+  <button type="button" id="undo" class="icon" title="Undo (⌘Z)" aria-label="Undo">↶</button>
+  <button type="button" id="redo" class="icon" title="Redo (⇧⌘Z)" aria-label="Redo">↷</button>
+  <div class="menu">
+    <button type="button" id="moreBtn" aria-expanded="false" aria-controls="more">Export ▾</button>
+    <div class="pop" id="more" hidden>
+      <button type="button" data-do="print">Print / Save as PDF</button>
+      <button type="button" data-do="texDrive" data-drive>Save .tex to Drive</button>
+      <button type="button" data-do="tex">Download .tex</button>
+      <button type="button" data-do="json">Download .json</button>
+      <label class="btn">Import a .tex or .json…<input type="file" id="open" accept=".json,.tex"></label>
+      <button type="button" data-do="signout" data-drive>Sign out</button>
+    </div>
+  </div>
+</header>
+<div id="need" class="need" hidden></div>
+<main class="split" data-view="edit">
+  <section id="editor" class="editor" aria-label="Editor"></section>
+  <section class="preview" aria-label="Preview"><div class="paper" id="paper"></div></section>
+</main>
+<div id="toast" class="toast" role="status" hidden><span id="toastText"></span><button type="button" id="toastUndo" hidden>Undo</button></div>
+<div id="sr" class="sr-only" aria-live="polite"></div>
+</body>
+</html>

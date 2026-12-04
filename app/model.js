@@ -1,0 +1,266 @@
+// The CV data model. One JSON document:
+//
+// { version: 1,
+//   person: { name, citeName, address: [lines], email, website, updated },
+//   sections: [ { id, title, note?, kind, columns?, items: [Item] } ] }
+//
+// kind:  'text'          one paragraph per item            {text}
+//        'entries'       a date column and text            {date, text}
+//        'list'          plain lines                       {text}
+//        'publications'  structured references             {authors, year, title, venue, doi, note, status}
+//        'talks'         talks, each with its presentations {title, events: [Event]}
+//                        Event: {date, venue, refereed, format?, with?, title? (if given under another title)}
+//                        section.order: 'date' (one line per presentation) or 'talk' (grouped)
+// Every item may have group (bold heading, markdown) and subgroup (italic heading),
+// plus hidden (left out of the printed CV), hl (true/false: highlight always/never),
+// added (YYYY-MM-DD, when entered in Vita) and statusAt (YYYY-MM, when a reference's status changed).
+// cv.highlight = { on, from: 'YYYY-MM', to: 'YYYY-MM', mode: 'started'|'active'|'added', saved: [{name, from, to, mode}] }
+
+export const KINDS = {
+  text: { label: 'Paragraph', fields: ['text'] },
+  entries: { label: 'Dated entries', fields: ['date', 'text'] },
+  list: { label: 'List', fields: ['text'] },
+  publications: { label: 'Publications', fields: ['authors', 'year', 'title', 'venue', 'doi', 'note', 'status'] },
+  talks: { label: 'Talks', fields: ['title'] },
+};
+
+let counter = 0;
+export function newId(prefix = 'i') {
+  counter = (counter + 1) % 1e6;
+  return prefix + Date.now().toString(36).slice(-5) + counter.toString(36) + Math.random().toString(36).slice(2, 5);
+}
+
+export function slug(s) {
+  return String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'section';
+}
+
+// "**Lande, K.J.**" is bolded automatically: the person's citeName in authors.
+export function boldSelf(authors, citeName) {
+  if (!citeName || !authors) return authors || '';
+  const plain = authors.replace(/\*\*/g, '');
+  const at = plain.indexOf(citeName);
+  if (at < 0) return plain;
+  return plain.slice(0, at) + '**' + citeName + '**' + plain.slice(at + citeName.length);
+}
+
+// A publication as one line of Markdown (APA-like, as in the original CV).
+export function formatPub(p, citeName) {
+  let s = boldSelf(p.authors, citeName);
+  const end = (x) => /[.?!]$/.test(x.replace(/\*+$/, '')) ? x : x + '.';
+  if (p.year) s += ' (' + p.year + ').';
+  else if (s) s = end(s);
+  if (p.title) s += ' ' + end(p.title);
+  if (p.venue) s += ' ' + end(p.venue);
+  if (p.doi) s += ' [DOI: ' + p.doi + '](https://doi.org/' + p.doi + ')';
+  if (p.note) s += ' [' + p.note + ']';
+  if (p.status) s += ' (' + p.status + ')';
+  return s.trim();
+}
+
+// The first four-digit year in a date string ("Jul 2022–5" -> 2022, "2019–24" -> 2019).
+export function startYear(d) {
+  const m = /(19|20)\d\d/.exec(d || '');
+  return m ? +m[0] : null;
+}
+
+// The last year a date string covers: "2022–5" -> 2025, "2025–" -> ongoing (Infinity).
+export function endYear(d) {
+  const s = String(d || '');
+  if (/[–-]\s*$/.test(s)) return Infinity;
+  const all = [...s.matchAll(/(\d{4})(?:\s*[–-]\s*(\d{1,4}))?/g)];
+  if (!all.length) return null;
+  const last = all[all.length - 1];
+  if (!last[2]) return +last[1];
+  const a = last[1], b = last[2];
+  return +(a.slice(0, 4 - b.length) + b);
+}
+
+export function itemYear(item) {
+  return startYear(item.date) ?? (/^\d{4}$/.test(item.year || '') ? +item.year : null);
+}
+
+// Group consecutive items by group, then subgroup, for rendering.
+export function grouped(items) {
+  const out = [];
+  let g = null, sg = null;
+  for (const it of items) {
+    if (!g || (it.group || '') !== g.group) { g = { group: it.group || '', subs: [] }; out.push(g); sg = null; }
+    if (!sg || (it.subgroup || '') !== sg.subgroup) { sg = { subgroup: it.subgroup || '', items: [] }; g.subs.push(sg); }
+    sg.items.push(it);
+  }
+  return out;
+}
+
+export function visibleSections(cv) {
+  return cv.sections.filter((s) => !s.hidden).map((s) => {
+    let items = s.items.filter((i) => !i.hidden);
+    if (s.kind === 'talks') items = items.map((t) => ({ ...t, events: (t.events || []).filter((e) => !e.hidden) })).filter((t) => t.events.length);
+    return { ...s, items };
+  });
+}
+
+export function today(d = new Date()) {
+  const p = (n) => String(n).padStart(2, '0');
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+}
+
+const MONTHS = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+// A number for sorting newest first: ongoing ("2025–") above finished, then by start.
+export function dateKey(item) {
+  const d = String(item.date || item.year || '');
+  const y = startYear(d);
+  if (y == null) return /forthcoming|press/i.test(d) ? 1e7 : -1;
+  const m = /([A-Za-z]{3})[a-z]*\.?\s+(19|20)\d\d/.exec(d);
+  const month = m ? MONTHS[m[1].toLowerCase()] || 0 : 0;
+  const ongoing = endYear(d) === Infinity ? 1e6 : 0;
+  return ongoing + y * 100 + month;
+}
+
+export function sortNewestFirst(items) {
+  return items.map((it, i) => [it, i]).sort((a, b) => dateKey(b[0]) - dateKey(a[0]) || a[1] - b[1]).map((x) => x[0]);
+}
+
+export function blankItem(kind, like) {
+  const it = { id: newId(), added: today() };
+  if (like && like.group) it.group = like.group;
+  if (like && like.subgroup) it.subgroup = like.subgroup;
+  for (const f of KINDS[kind].fields) it[f] = '';
+  if (kind === 'talks') it.events = [];
+  return it;
+}
+
+
+// ---- talks: a talk (the type) and its presentations (the tokens) ---------
+
+export function talkTitle(talk, ev) {
+  let t = (ev && ev.title) || talk.title || '';
+  if (ev && ev.with) t += ' (w/ ' + ev.with + ')';
+  if (ev && ev.format) t += ' (' + ev.format + ')';
+  return t;
+}
+
+// Split an old one-line talk title into title, format and co-presenters.
+export function splitTalkTitle(raw) {
+  let t = String(raw || '').trim(), format = '', withWho = '';
+  t = t.replace(/\s*\((Poster|Keynote|Plenary|Invited|Workshop|Panel)\)\s*/i, (m, f) => { format = f[0].toUpperCase() + f.slice(1).toLowerCase(); return ' '; }).trim();
+  t = t.replace(/\s*\((?:w\/|with)\s+([^)]*)\)\s*/i, (m, w) => { withWho = w.trim(); return ' '; }).trim();
+  return { title: t.replace(/\s+/g, ' '), format, with: withWho };
+}
+
+export function talkKey(title) {
+  return String(title || '').replace(/:.*$/, '').normalize('NFD').replace(/[^a-z0-9 ]/gi, '').replace(/\s+/g, ' ').trim().toLowerCase();
+}
+
+// Old flat talks ({date, title, venue, refereed}) -> talks with presentations.
+export function groupTalks(flat) {
+  const groups = new Map();
+  flat.forEach((it, n) => {
+    const sp = splitTalkTitle(it.title);
+    const ev = { id: it.id || newId('e'), n, date: it.date || '', venue: it.venue || '', refereed: !!it.refereed };
+    if (sp.format) ev.format = sp.format;
+    if (sp.with) ev.with = sp.with;
+    if (it.hidden) ev.hidden = true;
+    if (it.hl != null) ev.hl = it.hl;
+    if (it.added) ev.added = it.added;
+    ev._t = sp.title;
+    const k = talkKey(sp.title) || sp.title;
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(ev);
+  });
+  const talks = [];
+  for (const evs of groups.values()) {
+    const counts = {};
+    for (const e of evs) counts[e._t] = (counts[e._t] || 0) + 1;
+    const title = Object.entries(counts).sort((a, b) => b[1] - a[1] || a[0].length - b[0].length)[0][0];
+    for (const e of evs) { if (e._t !== title) e.title = e._t; delete e._t; }
+    talks.push({ id: newId('t'), title, events: evs });
+  }
+  return talks.sort((a, b) => lastKey(b) - lastKey(a));
+}
+
+export const lastKey = (talk) => Math.max(-1, ...(talk.events || []).map((e) => dateKey(e)));
+
+// Every presentation, newest first (ties keep the order they were entered in).
+export function eventsByDate(talks) {
+  const all = [];
+  for (const t of talks) for (const e of t.events || []) all.push({ talk: t, ev: e });
+  return all.sort((a, b) => dateKey(b.ev) - dateKey(a.ev) || (a.ev.n ?? 1e9) - (b.ev.n ?? 1e9));
+}
+
+// Bring older files up to date (version 1 kept talks flat).
+export function upgrade(cv) {
+  if (!cv) return cv;
+  for (const s of cv.sections || []) {
+    if (s.kind === 'talks' && s.items.some((it) => !Array.isArray(it.events))) {
+      s.items = groupTalks(s.items);
+      if (!s.order) s.order = 'date';
+    }
+  }
+  cv.version = 2;
+  return cv;
+}
+
+// ---- highlighting by date range -------------------------------------------
+
+const MON = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12, winter: 1, spring: 3, summer: 6, fall: 9, autumn: 9 };
+const MONRE = '(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec|Winter|Spring|Summer|Fall|Autumn)[a-z]*\\.?';
+const SPAN = new RegExp('(?:' + MONRE + '\\s+)?((?:19|20)\\d\\d)(?:\\s*[–-]\\s*(?:(?:' + MONRE + '\\s+)?(\\d{1,4})|(?=$|[\\s,;)])))?', 'gi');
+
+export const ym = (s) => { const m = /^(\d{4})-(\d{2})/.exec(s || ''); return m ? +m[1] * 12 + (+m[2] - 1) : null; };
+export const ymStr = (n) => Math.floor(n / 12) + '-' + String(n % 12 + 1).padStart(2, '0');
+export const thisMonth = (d = new Date()) => d.getFullYear() * 12 + d.getMonth();
+
+// Date spans in a string, in months: {lo, hi} = when it started (a range of months when
+// only the year is known), end = when it ended (Infinity when ongoing).
+export function spans(str) {
+  const out = [];
+  const s = String(str || '');
+  SPAN.lastIndex = 0;
+  let m;
+  while ((m = SPAN.exec(s))) {
+    const y = +m[2];
+    const mo = m[1] ? MON[m[1].slice(0, m[1].toLowerCase().startsWith('aut') ? 6 : 3).toLowerCase()] || MON[m[1].toLowerCase()] : null;
+    const lo = y * 12 + ((mo || 1) - 1), hi = y * 12 + ((mo || 12) - 1);
+    let end = hi;
+    const dash = /[–-]/.test(m[0].slice(m[0].indexOf(m[2]) + 4));
+    if (dash) {
+      if (m[4]) {
+        const b = m[4]; const ey = +(String(y).slice(0, 4 - b.length) + b);
+        const em = m[3] ? MON[m[3].slice(0, 3).toLowerCase()] : 12;
+        end = ey * 12 + (em - 1);
+      } else end = Infinity;
+    }
+    out.push({ lo, hi, end });
+  }
+  return out;
+}
+
+// Is this entry lit for the range? (Manual hl wins.)
+export function isLit(item, kind, hl, now = thisMonth()) {
+  if (!hl || !hl.on) return false;
+  if (item.hl === true) return true;
+  if (item.hl === false) return false;
+  const from = ym(hl.from), to = ym(hl.to);
+  if (from == null || to == null) return false;
+  const inR = (n) => n != null && n >= from && n <= to;
+  if (hl.mode === 'added') return inR(ym(item.added));
+  if (kind === 'publications') {
+    if (item.statusAt && (!/^\d{4}/.test(item.year || '') || hl.mode !== 'started')) { if (inR(ym(item.statusAt))) return true; }
+    if (!/^\d{4}/.test(item.year || '')) return /forthcoming|press/i.test(item.year || '') ? inR(now) : false;
+  }
+  const str = kind === 'publications' ? item.year : item.date != null && item.date !== '' ? item.date : item.text;
+  const sp = spans(str);
+  if (hl.mode === 'active') return sp.some((x) => x.lo <= to && x.end >= from);
+  return sp.some((x) => x.lo <= to && x.hi >= from);
+}
+
+export function rangePresets(d = new Date()) {
+  const now = thisMonth(d), y = d.getFullYear();
+  const acadStart = (d.getMonth() >= 6 ? y : y - 1) * 12 + 6;
+  return [
+    { name: 'Last 12 months', from: ymStr(now - 11), to: ymStr(now) },
+    { name: 'This academic year', from: ymStr(acadStart), to: ymStr(acadStart + 11) },
+    { name: 'Last academic year', from: ymStr(acadStart - 12), to: ymStr(acadStart - 1) },
+    { name: 'This calendar year', from: y + '-01', to: y + '-12' },
+  ];
+}
