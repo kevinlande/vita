@@ -1,14 +1,15 @@
 // Vita: open the CV (Drive, or ?local for a test copy in this browser), edit it,
 // preview it, save it, and export it.
-import { renderCv, printCss } from './render.js?v=2026-12-04.04';
-import { toTexFile } from './tex.js?v=2026-12-04.04';
-import { importTex } from './importtex.js?v=2026-12-04.04';
-import { today, upgrade, rangePresets, isLit } from './model.js?v=2026-12-04.04';
-import { makeAuth, makeDrive, store } from './google.js?v=2026-12-04.04';
-import { makeDriveStorage, makeLocalStorage, decode, TEX_OUT, DOCX_OUT } from './storage.js?v=2026-12-04.04';
-import { toDocx } from './docx.js?v=2026-12-04.04';
-import { defaultStyle } from './importtex.js?v=2026-12-04.04';
-import { makeEditor } from './editor.js?v=2026-12-04.04';
+import { renderCv, printCss } from './render.js?v=2026-12-04.06';
+import { toTexFile } from './tex.js?v=2026-12-04.06';
+import { importTex } from './importtex.js?v=2026-12-04.06';
+import { today, upgrade, rangePresets, isLit } from './model.js?v=2026-12-04.06';
+import { makeAuth, makeDrive, store } from './google.js?v=2026-12-04.06';
+import { makeDriveStorage, makeLocalStorage, decode, TEX_OUT, DOCX_OUT } from './storage.js?v=2026-12-04.06';
+import { toDocx } from './docx.js?v=2026-12-04.06';
+import { defaultStyle } from './importtex.js?v=2026-12-04.06';
+import { makeEditor } from './editor.js?v=2026-12-04.06';
+import { makeStylePanel } from './stylepanel.js?v=2026-12-04.06';
 
 const $ = (id) => document.getElementById(id);
 const local = new URLSearchParams(location.search).has('local');
@@ -48,12 +49,14 @@ function preview() {
   for (const el of $('paper').querySelectorAll('[data-id]')) { el.tabIndex = 0; el.setAttribute('role', 'button'); el.title = 'Select to edit'; }
   $('printcss').textContent = printCss(cv, date);
   markSel();
+  if (styling()) stylePanel.render();
 }
 // Click to edit: a click on the page selects that entry (its fields open on the right) and
 // shows a small toolbar over it. Enter or Space does the same from the keyboard.
 $('paper').addEventListener('click', (e) => {
   const el = e.target.closest('[data-id]');
   if (e.target.closest('a')) e.preventDefault();
+  if (styling()) return;
   if (!el) { editor.deselect(); return; }
   editor.select(el.dataset.id);
 });
@@ -151,11 +154,34 @@ function setView(v) {
   for (const b of document.querySelectorAll('#view button')) b.setAttribute('aria-pressed', String(b.dataset.view === v));
   if (v === 'page') requestAnimationFrame(markSel);
 }
-$('view').addEventListener('click', (e) => { const b = e.target.closest('[data-view]'); if (b) setView(b.dataset.view); });
+$('view').addEventListener('click', (e) => { const b = e.target.closest('[data-view]'); if (!b) return; if (styling()) closeStyle(); setView(b.dataset.view); });
 document.addEventListener('keydown', (e) => {
   if (e.key.toLowerCase() !== 'p' || e.metaKey || e.ctrlKey || e.altKey || e.target.matches('input, textarea, select, [contenteditable]')) return;
-  e.preventDefault(); setView($('ws').dataset.view === 'page' ? 'list' : 'page');
+  e.preventDefault();
+  if (styling()) { closeStyle(); return; }
+  setView($('ws').dataset.view === 'page' ? 'list' : 'page');
 });
+
+/* ---------------------------------------------------------------- style */
+// The Style panel takes the place of the sections and the entry list, beside the page.
+const styling = () => $('ws').classList.contains('styling');
+let viewBefore = 'list';
+function openStyle() {
+  if (!cv || styling()) return;
+  viewBefore = $('ws').dataset.view;
+  editor.deselect();
+  $('ws').classList.add('styling'); $('stylep').hidden = false;
+  $('styleBtn').setAttribute('aria-pressed', 'true');
+  setView('page'); stylePanel.render(true); stylePanel.focus();
+}
+function closeStyle() {
+  if (!styling()) return;
+  $('ws').classList.remove('styling'); $('stylep').hidden = true;
+  $('styleBtn').setAttribute('aria-pressed', 'false');
+  setView(viewBefore); $('styleBtn').focus();
+}
+const stylePanel = makeStylePanel($('stylep'), { getCv: () => cv, change, onClose: closeStyle });
+$('styleBtn').onclick = () => (styling() ? closeStyle() : openStyle());
 
 /* ---------------------------------------------------------------- export menu */
 function download(name, text, type) {

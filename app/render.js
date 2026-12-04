@@ -1,30 +1,41 @@
-// Vita JSON -> printable HTML in the original CV's layout: section names in a
-// left margin column (small caps), name and rule on top, "Lande CV (date), N of M"
-// at the foot of each printed page.
+// Vita JSON -> printable HTML in the chosen style (cvstyle.js). The margin style is the
+// original CV's layout: section names in a left margin column (small caps), name and rule
+// on top, "Lande CV (date), N of M" at the foot of each printed page.
 
-import { toHtml } from './text.js?v=2026-12-04.04';
-import { grouped, formatPub, visibleSections, today, isLit, eventsByDate, talkTitle, sortNewestFirst } from './model.js?v=2026-12-04.04';
+import { toHtml } from './text.js?v=2026-12-04.06';
+import { grouped, visibleSections, today, isLit, eventsByDate, talkTitle, sortNewestFirst } from './model.js?v=2026-12-04.06';
+import { resolveStyle, formatPubStyled, refMark, aosSections, showNote, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-04.06';
 
 const h = toHtml;
 
-function sectionBody(s, cv) {
+// A dated line: the date in its column (left or right, by CSS), or after the text.
+function row(cls, date, what, o, attrs) {
+  if (o.dates === 'after') return '<div class="' + cls + ' after"' + attrs + '><span class="what">' + what + (date ? ', <span class="date">' + date + '</span>' : '') + '</span></div>';
+  return '<div class="' + cls + '"' + attrs + '><span class="date">' + date + '</span><span class="what">' + what + '</span></div>';
+}
+
+function sectionBody(s, cv, o) {
   const hl = cv.highlight;
   const lit = (it) => isLit(it, s.kind, hl) ? ' hl' : '';
   if (s.kind === 'text') return s.items.map((it) => '<p class="para">' + h(it.text) + '</p>').join('');
   if (s.kind === 'publications') {
-    return '<div class="refs">' + s.items.map((it) => '<p class="ref' + lit(it) + '" data-id="' + it.id + '">' + h(formatPub(it, cv.person.citeName)) + '</p>').join('') + '</div>';
+    return '<div class="refs">' + s.items.map((it) => '<p class="ref' + lit(it) + '" data-id="' + it.id + '">' + h(formatPubStyled(it, cv.person.citeName, o)) + '</p>').join('') + '</div>';
   }
   if (s.kind === 'talks') {
     if (s.order === 'talk') {
       return '<div class="talks bytalk">' + s.items.map((t) => '<div class="tgroup" data-id="' + t.id + '"><div class="tgtitle">' + h(t.title) + '</div>' +
         sortNewestFirst(t.events).map((e) => {
           const extra = [e.title && e.title !== t.title ? '“' + e.title + '”' : '', e.with ? 'w/ ' + e.with : '', e.format ? e.format.toLowerCase() : ''].filter(Boolean).join(', ');
-          return '<div class="row' + (isLit(e, 'talks', hl) ? ' hl' : '') + '" data-id="' + e.id + '"><span class="date">' + h(e.date) + '</span><span class="what">' + (e.refereed ? '*' : '') + h(e.venue) + (extra ? ' (' + h(extra) + ')' : '') + '</span></div>';
+          return row('row' + (isLit(e, 'talks', hl) ? ' hl' : ''), h(e.date), h(refMark(e.venue + (extra ? ' (' + extra + ')' : ''), e.refereed, o)), o, ' data-id="' + e.id + '"');
         }).join('') + '</div>').join('') + '</div>';
     }
-    return '<div class="talks">' + eventsByDate(s.items).map(({ talk, ev }) =>
-      '<div class="talk' + (isLit(ev, 'talks', hl) ? ' hl' : '') + '" data-id="' + ev.id + '"><span class="tdate">' + h(ev.date) + '</span><span class="ttitle">' + (ev.refereed ? '*' : '') + h(talkTitle(talk, ev)) +
-      '</span><span class="tvenue">' + h(ev.venue) + '</span></div>').join('') + '</div>';
+    return '<div class="talks">' + eventsByDate(s.items).map(({ talk, ev }) => {
+      const title = o.ref === 'word' ? h(talkTitle(talk, ev)) : h(refMark(talkTitle(talk, ev), ev.refereed, o));
+      const venue = o.ref === 'word' ? h(refMark(ev.venue, ev.refereed, o)) : h(ev.venue);
+      if (o.dates === 'after') return '<div class="talk after' + (isLit(ev, 'talks', hl) ? ' hl' : '') + '" data-id="' + ev.id + '">' + title.replace(/([^.?!”])$/, '$1.') + ' ' + venue + (ev.date ? ', ' + h(ev.date) : '') + '</div>';
+      return '<div class="talk' + (isLit(ev, 'talks', hl) ? ' hl' : '') + '" data-id="' + ev.id + '"><span class="tdate">' + h(ev.date) + '</span><span class="ttitle">' + title +
+        '</span><span class="tvenue">' + venue + '</span></div>';
+    }).join('') + '</div>';
   }
   if (s.columns) {
     return '<ul class="cols" style="columns:' + s.columns + '">' + s.items.map((it) => '<li class="' + lit(it).trim() + '" data-id="' + it.id + '">' + h(it.text) + '</li>').join('') + '</ul>';
@@ -42,8 +53,13 @@ function sectionBody(s, cv) {
         if (s.kind === 'list') out += '<p class="line' + lit(it) + '" data-id="' + it.id + '">' + h(it.text) + '</p>';
         else {
           // In dated sections a subgroup ("Affiliations") sits in the date column of its first row.
-          const date = sg.subgroup && s.kind !== 'list' && k === 0 && !it.date ? '<em>' + h(sg.subgroup) + '</em>:' : h(it.date);
-          out += '<div class="row' + lit(it) + '" data-id="' + it.id + '"><span class="date">' + date + '</span><span class="what">' + h(it.text) + '</span></div>';
+          const sub = sg.subgroup && k === 0 && !it.date;
+          // A label in the date column ("*Affiliations*:") goes on a line of its own unless dates are on the left.
+          const label = !!it.date && !/\d/.test(it.date);
+          if (o.dates !== 'left' && sub) out += '<div class="sghead">' + h(sg.subgroup) + ':</div>';
+          if (o.dates !== 'left' && label) out += '<div class="sghead">' + h(it.date) + '</div>';
+          const date = o.dates !== 'left' && label ? '' : sub && o.dates === 'left' ? '<em>' + h(sg.subgroup) + '</em>:' : h(it.date);
+          out += row('row' + lit(it), date, h(it.text), o, ' data-id="' + it.id + '"');
         }
       });
     }
@@ -51,29 +67,56 @@ function sectionBody(s, cv) {
   }).join('');
 }
 
+// The CSS custom properties and classes a style sets on the article.
+export function styleAttrs(o) {
+  const vars = '--cv-font:' + FONTS[o.font].css + ';--cv-size:' + o.fontSize + 'pt;--ac:#' + ACCENTS[o.accent] + ';';
+  return ' class="cv hd-' + o.heads + ' d-' + o.dates + ' hdr-' + o.header + ' dn-' + o.density + (o.accent !== 'none' ? ' accent' : '') + '" style=\'' + vars + '\'';
+}
+
 export function renderCv(cv, opts = {}) {
+  const o = resolveStyle(cv.style);
   const p = cv.person;
   const date = opts.date || today();
   const surname = (p.citeName || p.name).split(',')[0].trim().split(' ').pop();
-  const right = [];
-  if (p.email) right.push('<em>E-mail:</em> <a href="mailto:' + p.email + '">' + h(p.email) + '</a>');
-  if (p.website) right.push('<em>Website:</em> ' + h('[' + p.website + '](' + p.website + ')'));
-  let html = '<article class="cv" data-foot="' + h(surname) + '">';
-  html += '<header class="cvhead"><span class="name">' + h(p.name) + '</span><span class="what"><em>Curriculum Vitae</em> | ' + h(date) + '</span></header>';
-  html += '<section class="sec"><h2>Contact Information</h2><div class="body contact"><div>' + p.address.map(h).join('<br>') + '</div><div>' + right.join('<br>') + '</div></div></section>';
+  const mail = p.email ? '<a href="mailto:' + p.email + '">' + h(p.email) + '</a>' : '';
+  const web = p.website ? h('[' + p.website + '](' + p.website + ')') : '';
+  let html = '<article' + styleAttrs(o) + ' data-foot="' + h(surname) + '">';
+  if (o.header === 'split') {
+    const right = [];
+    if (mail) right.push('<em>E-mail:</em> ' + mail);
+    if (web) right.push('<em>Website:</em> ' + web);
+    html += '<header class="cvhead"><span class="name">' + h(p.name) + '</span><span class="what"><em>Curriculum Vitae</em> | ' + h(date) + '</span></header>';
+    html += '<section class="sec contactsec"><h2>Contact Information</h2><div class="body contact"><div>' + p.address.map(h).join('<br>') + '</div><div>' + right.join('<br>') + '</div></div></section>';
+  } else {
+    const contact = [mail, web].filter(Boolean).join(' · ');
+    const addr = p.address.map(h).join(', ');
+    html += '<header class="cvhead"><div class="name">' + h(p.name) + '</div>' +
+      (o.header === 'center' ? '<div class="ln">' + addr + '</div><div class="ln">' + contact + '</div>'
+        : '<div class="ln"><em>Curriculum Vitae</em>' + (addr ? ' · ' + addr : '') + (contact ? ' · ' + contact : '') + '</div>') + '</header>';
+  }
+  const top = aosSections(cv, o);
+  if (top.aos || top.aoc) {
+    html += '<div class="aostop">' + [['AOS', top.aos], ['AOC', top.aoc]].filter((x) => x[1]).map(([l, s]) =>
+      '<div class="aosline" data-id="' + s.items[0].id + '"><b>' + l + '</b><span>' + s.items.map((it) => h(it.text)).join(' ') + '</span></div>').join('') + '</div>';
+  }
   for (const s of visibleSections(cv)) {
-    if (!s.items.length) continue;
-    html += '<section class="sec k-' + s.kind + '" data-sec="' + s.id + '"><h2>' + h(s.title) + (s.note ? '<span class="note">(' + h(s.note) + ')</span>' : '') + '</h2><div class="body">' + sectionBody(s, cv) + '</div></section>';
+    if (!s.items.length || (top.aos && s.id === top.aos.id) || (top.aoc && s.id === top.aoc.id)) continue;
+    const note = showNote(s, o);
+    const title = '<span class="tt">' + h(s.title) + '</span>' + (note ? '<span class="note">(' + h(note) + ')</span>' : '');
+    html += '<section class="sec k-' + s.kind + '" data-sec="' + s.id + '"><h2>' + title + '</h2><div class="body">' + sectionBody(s, cv, o) + '</div></section>';
   }
   return html + '</article>';
 }
 
 // Print CSS: the page footer text lives here because @page can't read the DOM.
 export function printCss(cv, date) {
+  const o = resolveStyle(cv.style);
   const p = cv.person;
   const surname = (p.citeName || p.name).split(',')[0].trim().split(' ').pop();
-  const paper = cv.style?.paper === 'a4' ? 'A4' : 'letter';
+  const paper = o.paper === 'a4' ? 'A4' : 'letter';
   const q = (s) => '"' + String(s).replace(/["\\]/g, '\\$&') + '"';
-  return `@page { size: ${paper}; margin: 1in 1in 1in 1in;
-  @bottom-right { content: ${q(surname + ' ')} ${q('CV')} ${q(' (' + date + '), ')} counter(page) " of " counter(pages); font: 10pt var(--cv-font); } }`;
+  const font = 'font: ' + Math.min(o.fontSize, 10) + 'pt ' + FONTS[o.font].css + ';';
+  const foot = o.footer === 'full' ? `@bottom-right { content: ${q(surname + ' ')} ${q('CV')} ${q(' (' + date + '), ')} counter(page) " of " counter(pages); ${font} }`
+    : o.footer === 'num' ? `@bottom-center { content: counter(page); ${font} }` : '';
+  return `@page { size: ${paper}; margin: 1in 1in 1in 1in; ${foot} }`;
 }

@@ -1,8 +1,11 @@
-// Vita JSON -> a .tex file in the original CV's style (same preamble and commands).
+// Vita JSON -> a .tex file in the original CV's layout (same preamble and commands). Of the
+// style (cvstyle.js) it follows the typeface, size, colour, references, refereed marks,
+// AOS/AOC lines and footer; headings stay in the margin and dates on the left.
 
-import { PREAMBLE } from './tex-preamble.js?v=2026-12-04.04';
-import { toTex } from './text.js?v=2026-12-04.04';
-import { grouped, formatPub, visibleSections, isLit, eventsByDate, talkTitle, sortNewestFirst } from './model.js?v=2026-12-04.04';
+import { PREAMBLE } from './tex-preamble.js?v=2026-12-04.06';
+import { toTex } from './text.js?v=2026-12-04.06';
+import { grouped, visibleSections, isLit, eventsByDate, talkTitle, sortNewestFirst } from './model.js?v=2026-12-04.06';
+import { resolveStyle, formatPubStyled, refMark, aosSections, showNote, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-04.06';
 
 // Highlighting (only added when something is lit): rows get a cyan band, references a cyan box.
 const HL_MACROS = String.raw`
@@ -30,13 +33,14 @@ const groupLine = (g) => {
   return '\\textbf{' + toTex(g) + '}';
 };
 
-function sectionTitle(s) {
+function sectionTitle(s, o) {
   let t = toTex(s.title);
-  if (s.note) t += ' \\\\ (' + toTex(s.note).replace(/``\*''/, () => "``$*$''") + ')';
+  const note = showNote(s, o);
+  if (note) t += ' \\\\ (' + toTex(note).replace(/``\*''/, () => "``$*$''") + ')';
   return '\\section{' + t + '}';
 }
 
-function body(s, cv) {
+function body(s, cv, o) {
   const out = [];
   const lit = (it, kind = s.kind) => isLit(it, kind, cv.highlight);
   const groups = grouped(s.items);
@@ -45,7 +49,7 @@ function body(s, cv) {
   if (s.kind === 'publications' || (s.kind === 'list' && !s.items.some((i) => i.group) && !s.columns)) {
     out.push('\\begin{lonelist}');
     for (const it of s.items) {
-      const t = toTex(s.kind === 'publications' ? formatPub(it, cv.person.citeName) : it.text);
+      const t = toTex(s.kind === 'publications' ? formatPubStyled(it, cv.person.citeName, o) : it.text);
       out.push('\\item[] ' + (lit(it) ? '\\hlbox{' + t + '}' : t));
     }
     out.push('\\end{lonelist}', '\\');
@@ -57,14 +61,18 @@ function body(s, cv) {
         out.push('\\emph{' + toTex(t.title) + '}\n');
         for (const e of sortNewestFirst(t.events)) {
           const extra = [e.title && e.title !== t.title ? '“' + e.title + '”' : '', e.with ? 'w/ ' + e.with : '', e.format ? e.format.toLowerCase() : ''].filter(Boolean).join(', ');
-          out.push((lit(e) ? '\\hldateitem' : '\\dateitem') + '{' + toTex(e.date) + '}{' + (e.refereed ? '*' : '') + toTex(e.venue) + (extra ? ' (' + toTex(extra) + ')' : '') + '}');
+          out.push((lit(e) ? '\\hldateitem' : '\\dateitem') + '{' + toTex(e.date) + '}{' + toTex(refMark(e.venue + (extra ? ' (' + extra + ')' : ''), e.refereed, o)) + '}');
         }
         out.push('\\vspace{4pt}');
       }
       return out.join('\n');
     }
     out.push('\\begin{talks}');
-    for (const { talk, ev } of eventsByDate(s.items)) out.push((lit(ev) ? '\\hltalk{' : '\\talk{') + toTex(ev.date) + '}{' + (ev.refereed ? '*' : '') + toTex(talkTitle(talk, ev)) + '}{' + toTex(ev.venue) + '}\n');
+    for (const { talk, ev } of eventsByDate(s.items)) {
+      const title = o.ref === 'word' ? talkTitle(talk, ev) : refMark(talkTitle(talk, ev), ev.refereed, o);
+      const venue = o.ref === 'word' ? refMark(ev.venue, ev.refereed, o) : ev.venue;
+      out.push((lit(ev) ? '\\hltalk{' : '\\talk{') + toTex(ev.date) + '}{' + toTex(title) + '}{' + toTex(venue) + '}\n');
+    }
     out.push('\\end{talks}');
     return out.join('\n');
   }
@@ -88,11 +96,21 @@ function body(s, cv) {
 }
 
 export function toTexFile(cv) {
-  const st = cv.style || {};
+  const o = resolveStyle(cv.style);
   const p = cv.person;
   const surname = (p.citeName || p.name).split(',')[0].trim().split(' ').pop();
-  const pre = PREAMBLE.replace('{{fontSize}}', String(st.fontSize || 10)).replace('{{paper}}', st.paper === 'a4' ? 'a4' : 'letter')
+  let pre = PREAMBLE.replace('{{fontSize}}', String(o.fontSize)).replace('{{paper}}', o.paper === 'a4' ? 'a4' : 'letter')
     .replace('{{surname}}', toTex(surname));
+  const FOOT = /\\fancyfoot\[FR\][^]*?\\hfill \\,\}\}/;
+  if (o.footer === 'num') pre = pre.replace(FOOT, () => '\\fancyfoot[C]{\\thepage}');
+  else if (o.footer === 'none') pre = pre.replace(FOOT, '');
+  const extra = [];
+  if (FONTS[o.font].tex) extra.push(FONTS[o.font].tex);
+  if (o.accent !== 'none') {
+    extra.push('\\definecolor{accent}{HTML}{' + ACCENTS[o.accent] + '}', '\\hypersetup{allcolors=accent}',
+      '\\let\\oldsection\\section', '\\renewcommand{\\section}[2]{\\oldsection{\\color{accent}#1}{#2}}');
+  }
+  if (extra.length) pre += '\n' + extra.join('\n') + '\n';
   const anyLit = cv.highlight && cv.highlight.on;
   const lines = [pre + (anyLit ? HL_MACROS : ''), '\\begin{document}', '',
     '\\makeheading[\\emph{Curriculum Vitae} $|$ \\today]{' + toTex(p.name).replace(/\. /g, '.\\ ') + '}', ''];
@@ -106,9 +124,15 @@ export function toTexFile(cv) {
     '\\begin{tabular}[t]{@{}p{\\textwidth-\\rcollength}p{\\rcollength}}');
   for (let i = 0; i < n; i++) lines.push('\t' + toTex(p.address[i] || '') + ' & ' + (right[i] || '') + (i < n - 1 ? ' \\\\' : ''));
   lines.push('\\end{tabular}', '', '{\\raggedright', '');
+  const top = aosSections(cv, o);
+  if (top.aos || top.aoc) {
+    lines.push('\\section{Areas}');
+    for (const [l, s] of [['AOS', top.aos], ['AOC', top.aoc]]) if (s) lines.push('\\dateitem{\\textbf{' + l + '}}{' + s.items.map((it) => toTex(it.text)).join(' ') + '}');
+    lines.push('');
+  }
   for (const s of visibleSections(cv)) {
-    if (!s.items.length) continue;
-    lines.push(sectionTitle(s), body(s, cv), '');
+    if (!s.items.length || (top.aos && s.id === top.aos.id) || (top.aoc && s.id === top.aoc.id)) continue;
+    lines.push(sectionTitle(s, o), body(s, cv, o), '');
   }
   lines.push('}', '\\end{document}', '');
   // initials: "K.J. Lande" style spacing after abbreviations inside names

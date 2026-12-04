@@ -1,26 +1,34 @@
-// Vita JSON -> a Word document (.docx) in the CV's layout: the name over a rule, each
-// section a borderless two-column table (its name in small caps on the left), dated rows
-// with a hanging indent, highlighted entries shaded cyan, "Lande CV (date), page N of M"
-// in the footer. Word, Pages and Google Docs all open it.
+// Vita JSON -> a Word document (.docx) in the chosen style (cvstyle.js). The margin style
+// is the CV's own layout: the name over a rule, each section a borderless two-column table
+// (its name in small caps on the left), dated rows with a hanging indent. The other styles
+// put headings above their entries. Highlighted entries are shaded cyan; the footer is
+// "Lande CV (date), page N of M", a page number, or nothing. Word, Pages and Google Docs open it.
 
-import { parseInline, fullUrl } from './text.js?v=2026-12-04.04';
-import { grouped, formatPub, visibleSections, today, isLit, eventsByDate, talkTitle, sortNewestFirst } from './model.js?v=2026-12-04.04';
-import { zip } from './zip.js?v=2026-12-04.04';
+import { parseInline, fullUrl } from './text.js?v=2026-12-04.06';
+import { grouped, visibleSections, today, isLit, eventsByDate, talkTitle, sortNewestFirst } from './model.js?v=2026-12-04.06';
+import { resolveStyle, formatPubStyled, refMark, aosSections, showNote, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-04.06';
+import { zip } from './zip.js?v=2026-12-04.06';
 
-const FONT = 'Times New Roman';
 const LINK = '00004D', HL = '9FF0F0';
 const TW = 20;                       // twips per point
 const IN = 1440;                     // twips per inch
 const x = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 export function toDocx(cv, opts = {}) {
+  const o = resolveStyle(cv.style);
   const date = opts.date || today();
   const p = cv.person;
-  const a4 = cv.style?.paper === 'a4';
+  const FONT = FONTS[o.font].word;
+  const AC = ACCENTS[o.accent], coloured = o.accent !== 'none';
+  const a4 = o.paper === 'a4';
   const pageW = a4 ? 11906 : 12240, pageH = a4 ? 16838 : 15840;
   const textW = pageW - 2 * IN;
+  const margin = o.heads === 'margin';
   const leftW = Math.round(1.25 * IN), rightW = textW - leftW;
-  const size = (cv.style?.fontSize || 10) * 2;   // half-points
+  const W = margin ? rightW : textW;           // width of a section's entries
+  const size = o.fontSize * 2;                 // half-points
+  const pt = o.fontSize * TW;                  // one em, in twips
+  const D = { airy: { gap: 16, rg: 7, line: 270 }, normal: { gap: 12, rg: 6, line: 245 }, compact: { gap: 7, rg: 3, line: 228 } }[o.density];
   const surname = (p.citeName || p.name).split(',')[0].trim().split(' ').pop();
   const hl = cv.highlight;
   const links = [];
@@ -32,6 +40,9 @@ export function toDocx(cv, opts = {}) {
     if (f.b) s.push('<w:b/>');
     if (f.i) s.push('<w:i/>');
     if (f.caps) s.push('<w:smallCaps/>');
+    if (f.allCaps) s.push('<w:caps/>');
+    if (f.color) s.push('<w:color w:val="' + f.color + '"/>');
+    if (f.spacing) s.push('<w:spacing w:val="' + f.spacing + '"/>');
     if (f.sz) s.push('<w:sz w:val="' + f.sz + '"/><w:szCs w:val="' + f.sz + '"/>');
     return s.length ? '<w:rPr>' + s.join('') + '</w:rPr>' : '';
   };
@@ -54,112 +65,177 @@ export function toDocx(cv, opts = {}) {
     }).join('');
     return walk(parseInline(String(md ?? '')), f);
   }
+  const br = '<w:r><w:br/></w:r>';
 
   /* ---- paragraphs ---- */
-  function para(content, o = {}) {
+  let base = 0;   // extra left indent for a section's entries (the colour-bar style)
+  function para(content, q = {}) {
     const s = [];
-    if (o.keepNext) s.push('<w:keepNext/>');
-    if (o.keepLines) s.push('<w:keepLines/>');
-    if (o.border) s.push('<w:pBdr><w:bottom w:val="single" w:sz="6" w:space="1" w:color="000000"/></w:pBdr>');
-    if (o.shd) s.push('<w:shd w:val="clear" w:color="auto" w:fill="' + HL + '"/>');
-    if (o.tabs) s.push('<w:tabs>' + o.tabs.map((t) => '<w:tab w:val="' + (t.right ? 'right' : 'left') + '" w:pos="' + (t.pos ?? t) + '"/>').join('') + '</w:tabs>');
-    s.push('<w:spacing w:before="' + (o.before || 0) + '" w:after="' + (o.after || 0) + '"/>');
-    if (o.left || o.hanging) s.push('<w:ind w:left="' + (o.left || 0) + '"' + (o.hanging ? ' w:hanging="' + o.hanging + '"' : '') + '/>');
-    if (o.jc) s.push('<w:jc w:val="' + o.jc + '"/>');
+    if (base) q = { ...q, left: (q.left || 0) + base, tabs: q.tabs && q.tabs.map((t) => t.right ? t : (t.pos ?? t) + base) };
+    if (q.keepNext) s.push('<w:keepNext/>');
+    if (q.keepLines) s.push('<w:keepLines/>');
+    if (q.border || q.leftBar) s.push('<w:pBdr>' + (q.leftBar ? '<w:left w:val="single" w:sz="36" w:space="6" w:color="' + q.leftBar + '"/>' : '') +
+      (q.border ? '<w:bottom w:val="single" w:sz="6" w:space="1" w:color="' + (q.border === true ? '000000' : q.border) + '"/>' : '') + '</w:pBdr>');
+    if (q.shd) s.push('<w:shd w:val="clear" w:color="auto" w:fill="' + HL + '"/>');
+    if (q.tabs) s.push('<w:tabs>' + q.tabs.map((t) => '<w:tab w:val="' + (t.right ? 'right' : 'left') + '" w:pos="' + (t.pos ?? t) + '"/>').join('') + '</w:tabs>');
+    s.push('<w:spacing w:before="' + (q.before || 0) + '" w:after="' + (q.after || 0) + '"/>');
+    if (q.left || q.hanging || q.right) s.push('<w:ind w:left="' + (q.left || 0) + '"' + (q.right ? ' w:right="' + q.right + '"' : '') + (q.hanging ? ' w:hanging="' + q.hanging + '"' : '') + '/>');
+    if (q.jc) s.push('<w:jc w:val="' + q.jc + '"/>');
     return '<w:p><w:pPr>' + s.join('') + '</w:pPr>' + content + '</w:p>';
   }
   const lit = (it, kind) => !!(hl && hl.on && isLit(it, kind, hl));
   const cell = (w, content) => '<w:tc><w:tcPr><w:tcW w:w="' + w + '" w:type="dxa"/></w:tcPr>' + (content || para('')) + '</w:tc>';
-  const table = (cols, cells) => '<w:tbl><w:tblPr><w:tblW w:w="' + textW + '" w:type="dxa"/><w:tblLayout w:type="fixed"/>' +
+  const table = (cols, cells, width = textW) => '<w:tbl><w:tblPr><w:tblW w:w="' + width + '" w:type="dxa"/><w:tblLayout w:type="fixed"/>' +
     '<w:tblBorders><w:top w:val="nil"/><w:left w:val="nil"/><w:bottom w:val="nil"/><w:right w:val="nil"/><w:insideH w:val="nil"/><w:insideV w:val="nil"/></w:tblBorders>' +
     '<w:tblCellMar><w:left w:w="0" w:type="dxa"/><w:right w:w="80" w:type="dxa"/></w:tblCellMar></w:tblPr>' +
     '<w:tblGrid>' + cols.map((c) => '<w:gridCol w:w="' + c + '"/>').join('') + '</w:tblGrid>' +
     '<w:tr>' + cells.map((c, i) => cell(cols[i], c)).join('') + '</w:tr></w:tbl>';
 
-  /* ---- section bodies, as in render.js ---- */
-  const DATE = 54 * TW, WIDE = 60 * TW, WIDE_IN = Math.round(.2 * IN);
-  function dated(date, md, o = {}) {
-    const left = (o.indent || 0) + (o.wide ? WIDE : DATE);
-    return para((o.dateRuns || runs(date || '')) + text('\t') + runs(md), { left, hanging: o.wide ? WIDE : DATE, tabs: [left], shd: o.shd, keepLines: true, after: o.after || 0 });
+  /* ---- dated lines ---- */
+  const DATE = margin ? 54 * TW : Math.round(6.4 * pt), WIDE = 60 * TW, WIDE_IN = Math.round(.2 * IN);
+  const RIGHT_COL = Math.round(1.05 * IN);
+  const dcol = o.heads === 'bar' && coloured ? AC : null;
+  // date + text: in a left column (hanging indent), flush right (a right tab), or after the text
+  function dated(date, md, q = {}) {
+    const indent = q.indent || 0;
+    const dRuns = q.dateRuns || runs(date || '', dcol ? { color: dcol } : {});
+    if (o.dates === 'right') {
+      return para(runs(md) + (date || q.dateRuns ? text('\t') + dRuns : ''), { left: indent, right: RIGHT_COL, tabs: [{ pos: W, right: true }], shd: q.shd, keepLines: true, after: q.after || 0 });
+    }
+    if (o.dates === 'after') return para(runs(md + (date ? ', ' + date : '')), { left: indent + 240, hanging: 240, shd: q.shd, keepLines: true, after: q.after || 0 });
+    const wide = q.wide && margin;
+    const left = indent + (wide ? WIDE : DATE);
+    return para(dRuns + text('\t') + runs(md), { left, hanging: wide ? WIDE : DATE, tabs: [left], shd: q.shd, keepLines: true, after: q.after || 0 });
   }
+
+  /* ---- section bodies, as in render.js ---- */
   function body(s) {
     const out = [];
     if (s.kind === 'text') return s.items.map((it) => para(runs(it.text), { after: 60 })).join('');
     if (s.kind === 'publications' || (s.kind === 'list' && !s.items.some((i) => i.group) && !s.columns)) {
+      const ind = margin ? 720 : 432;
       for (const it of s.items) {
-        const md = s.kind === 'publications' ? formatPub(it, p.citeName) : it.text;
-        out.push(para(runs(md), { left: 720, hanging: 360, after: 6 * TW, keepLines: true, shd: lit(it, s.kind) }));
+        const md = s.kind === 'publications' ? formatPubStyled(it, p.citeName, o) : it.text;
+        out.push(para(runs(md), { left: ind, hanging: margin ? 360 : ind, after: D.rg * TW, keepLines: true, shd: lit(it, s.kind) }));
       }
       return out.join('');
     }
     if (s.kind === 'talks') {
       if (s.order === 'talk') {
         for (const t of s.items) {
-          out.push(para(runs(t.title, { i: true }), { keepNext: true, before: out.length ? 6 * TW : 0 }));
+          out.push(para(runs(t.title, { i: true }), { keepNext: true, before: out.length ? D.rg * TW : 0 }));
           for (const e of sortNewestFirst(t.events)) {
             const extra = [e.title && e.title !== t.title ? '“' + e.title + '”' : '', e.with ? 'w/ ' + e.with : '', e.format ? e.format.toLowerCase() : ''].filter(Boolean).join(', ');
-            out.push(dated(e.date, (e.refereed ? '*' : '') + e.venue + (extra ? ' (' + extra + ')' : ''), { indent: 240, shd: lit(e, 'talks') }));
+            out.push(dated(e.date, refMark(e.venue + (extra ? ' (' + extra + ')' : ''), e.refereed, o), { indent: 240, shd: lit(e, 'talks') }));
           }
         }
         return out.join('');
       }
       for (const { talk, ev } of eventsByDate(s.items)) {
         const shd = lit(ev, 'talks');
-        out.push(dated(ev.date, (ev.refereed ? '*' : '') + talkTitle(talk, ev), { shd, after: 0 }).replace('<w:pPr>', '<w:pPr><w:keepNext/>'));
-        out.push(para(runs(ev.venue), { left: DATE + 280, after: 4 * TW, shd, keepLines: true }));
+        const title = o.ref === 'word' ? talkTitle(talk, ev) : refMark(talkTitle(talk, ev), ev.refereed, o);
+        const venue = o.ref === 'word' ? refMark(ev.venue, ev.refereed, o) : ev.venue;
+        if (o.dates === 'after') { out.push(dated(ev.date, title.replace(/([^.?!”])$/, '$1.') + ' ' + venue, { shd, after: (D.rg - 2) * TW })); continue; }
+        out.push(dated(ev.date, title, { shd, after: 0 }).replace('<w:pPr>', '<w:pPr><w:keepNext/>'));
+        const vLeft = o.dates === 'right' ? 0 : margin ? DATE + 280 : DATE;
+        out.push(para(runs(venue), { left: vLeft, right: o.dates === 'right' ? RIGHT_COL : 0, after: (D.rg - 2) * TW, shd, keepLines: true }));
       }
       return out.join('');
     }
     if (s.columns) return s.items.map((it) => para(runs(it.text), { shd: lit(it, s.kind) })).join('');
     const wide = s.dateWidth === 60;
     grouped(s.items).forEach((g, gi) => {
-      if (g.group) out.push(para(runs(g.group, { b: true }), { keepNext: true, before: gi ? 6 * TW : 0, after: 3 * TW }));
+      if (g.group) out.push(para(runs(g.group, { b: true }), { keepNext: true, before: gi ? D.rg * TW : 0, after: 3 * TW }));
       for (const sg of g.subs) {
-        if (sg.subgroup && s.kind === 'list') out.push(para(runs(sg.subgroup + ':', { i: true }), { keepNext: true, before: 6 * TW }));
+        if (sg.subgroup && s.kind === 'list') out.push(para(runs(sg.subgroup + ':', { i: true }), { keepNext: true, before: D.rg * TW }));
         sg.items.forEach((it, k) => {
           if (s.kind === 'list') { out.push(para(runs(it.text), { shd: lit(it, s.kind) })); return; }
           const sub = sg.subgroup && k === 0 && !it.date;
-          out.push(dated(it.date, it.text, { wide, indent: wide ? WIDE_IN : 0, shd: lit(it, s.kind), dateRuns: sub ? runs(sg.subgroup, { i: true }) + text(':') : null }));
+          const label = !!it.date && !/\d/.test(it.date);
+          if (o.dates !== 'left' && sub) out.push(para(runs(sg.subgroup + ':', { i: true }), { keepNext: true }));
+          if (o.dates !== 'left' && label) out.push(para(runs(it.date), { keepNext: true }));
+          const d = o.dates !== 'left' && label ? '' : it.date;
+          out.push(dated(d, it.text, { wide, indent: wide && margin ? WIDE_IN : 0, shd: lit(it, s.kind), dateRuns: sub && o.dates === 'left' ? runs(sg.subgroup, { i: true }) + text(':') : null }));
         });
       }
     });
     return out.join('');
   }
 
-  /* ---- the document ---- */
+  /* ---- a section: margin table, or a heading above ---- */
+  function heading(title, note) {
+    const nt = note ? '(' + note + ')' : '';
+    const col = coloured ? AC : null;
+    if (o.heads === 'ruled') return para(runs(title, { b: true, color: col, sz: Math.round(size * 1.08) }) + (nt ? text(' ') + runs(nt, { sz: size - 2 }) : ''), { keepNext: true, border: col || true, after: 4 * TW });
+    if (o.heads === 'caps') return para(runs(title, { allCaps: true, spacing: 28, color: col, sz: size - 1 }) + (nt ? text(' ') + runs(nt, { sz: size - 2 }) : ''), { keepNext: true, jc: 'center', after: 6 * TW });
+    if (o.heads === 'bar') return para(runs(title, { color: col, sz: Math.round(size * 1.15) }) + (nt ? br + runs(nt, { color: col, sz: size - 2 }) : ''), { keepNext: true, leftBar: col || '000000', after: 4 * TW });
+    return para(runs(title, { b: true, allCaps: true, spacing: 10, color: col, sz: size - 1 }) + (nt ? text(' ') + runs(nt, { sz: size - 2 }) : ''), { keepNext: true, after: 2 * TW });
+  }
   const parts = [];
-  parts.push(para(text(p.name, { b: true, sz: size + 4 }) + text('\t') + text('Curriculum Vitae', { b: true, i: true, sz: size + 4 }) + text(' | ' + date, { b: true, sz: size + 4 }),
-    { tabs: [{ pos: textW, right: true }], border: true, after: 14 * TW }));
-  const right = [];
-  if (p.email) right.push(text('E-mail: ', { i: true }) + runs('[' + p.email + '](mailto:' + p.email + ')'));
-  if (p.website) right.push(text('Website: ', { i: true }) + runs('[' + p.website + '](' + p.website + ')'));
-  const contactW = Math.round(2.35 * IN);
-  parts.push(table([leftW, rightW], [
-    para(text('Contact Information', { caps: true })),
-    table([rightW - contactW, contactW], [
-      para((p.address || []).map((l, i) => (i ? '<w:r><w:br/></w:r>' : '') + runs(l)).join('')),
-      para(right.join('<w:r><w:br/></w:r>')),
-    ]) + para(''),
-  ]));
+  function section(title, note, content) {
+    if (margin) {
+      const t = para(runs(title, { caps: true, color: coloured ? AC : null }) + (note ? br + runs('(' + note + ')', { caps: true }) : ''), { keepNext: true });
+      parts.push(para('', { after: (D.gap - 12) * TW > 0 ? (D.gap - 12) * TW : 0 }));
+      parts.push(table([leftW, rightW], [t, content || para('')]));
+    } else parts.push(heading(title, note).replace('w:before="0"', 'w:before="' + D.gap * TW + '"'), content);
+  }
+
+  /* ---- the document ---- */
+  const mail = p.email ? runs('[' + p.email + '](mailto:' + p.email + ')') : '';
+  const web = p.website ? runs('[' + p.website + '](' + p.website + ')') : '';
+  if (o.header === 'split') {
+    parts.push(para(text(p.name, { b: true, sz: size + 4 }) + text('\t') + text('Curriculum Vitae', { b: true, i: true, sz: size + 4 }) + text(' | ' + date, { b: true, sz: size + 4 }),
+      { tabs: [{ pos: textW, right: true }], border: true, after: 14 * TW }));
+    const right = [];
+    if (mail) right.push(text('E-mail: ', { i: true }) + mail);
+    if (web) right.push(text('Website: ', { i: true }) + web);
+    const contactW = Math.round(2.35 * IN);
+    const contact = table([W - contactW, contactW], [
+      para((p.address || []).map((l, i) => (i ? br : '') + runs(l)).join('')),
+      para(right.join(br)),
+    ], W) + para('');
+    if (margin) parts.push(table([leftW, rightW], [para(text('Contact Information', { caps: true, color: coloured ? AC : null })), contact]));
+    else section('Contact Information', '', contact);
+  } else {
+    const addr = (p.address || []).join(', ');
+    const sep = text(' · ');
+    const contact = [mail, web].filter(Boolean).join(sep);
+    if (o.header === 'center') {
+      parts.push(para(text(p.name, { caps: true, color: coloured ? AC : null, sz: Math.round(size * 1.9) }), { jc: 'center' }));
+      if (addr) parts.push(para(runs(addr), { jc: 'center' }));
+      if (contact) parts.push(para(contact, { jc: 'center' }));
+    } else {
+      parts.push(para(text(p.name, { b: true, color: coloured ? AC : null, sz: Math.round(size * 2.1) }), { after: 2 * TW }));
+      parts.push(para(text('Curriculum Vitae', { i: true }) + (addr ? sep + runs(addr) : '') + (contact ? sep + contact : '')));
+    }
+    parts.push(para('', { after: 4 * TW }));
+  }
+  const top = aosSections(cv, o);
+  for (const [l, s] of [['AOS', top.aos], ['AOC', top.aoc]]) {
+    if (!s) continue;
+    const ind = Math.round(3.1 * pt);
+    parts.push(para(text(l, { b: true }) + text('\t') + runs(s.items.map((it) => it.text).join(' ')), { left: ind, hanging: ind, tabs: [ind] }));
+  }
   for (const s of visibleSections(cv)) {
-    if (!s.items.length) continue;
-    const title = para(runs(s.title, { caps: true }) + (s.note ? '<w:r><w:br/></w:r>' + runs('(' + s.note + ')', { caps: true }) : ''), { keepNext: true });
-    parts.push(para(''));
-    parts.push(table([leftW, rightW], [title, body(s) || para('')]));
+    if (!s.items.length || (top.aos && s.id === top.aos.id) || (top.aoc && s.id === top.aoc.id)) continue;
+    base = o.heads === 'bar' ? Math.round(.25 * IN) : 0;
+    const b = body(s) || para('');
+    base = 0;
+    section(s.title, showNote(s, o), b);
   }
 
   const NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
-  const sect = '<w:sectPr><w:footerReference w:type="default" r:id="rIdF"/><w:pgSz w:w="' + pageW + '" w:h="' + pageH + '"/>' +
+  const sect = '<w:sectPr>' + (o.footer !== 'none' ? '<w:footerReference w:type="default" r:id="rIdF"/>' : '') + '<w:pgSz w:w="' + pageW + '" w:h="' + pageH + '"/>' +
     '<w:pgMar w:top="' + IN + '" w:right="' + IN + '" w:bottom="' + IN + '" w:left="' + IN + '" w:header="720" w:footer="576" w:gutter="0"/></w:sectPr>';
   const document = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ' + NS + '><w:body>' + parts.join('') + sect + '</w:body></w:document>';
   const fld = (code) => '<w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> ' + code + ' </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>1</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r>';
   const footer = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:ftr ' + NS + '>' +
-    para(text(surname + ' CV (' + date + '), ') + fld('PAGE') + text(' of ') + fld('NUMPAGES'), { jc: 'right' }) + '</w:ftr>';
+    (o.footer === 'num' ? para(fld('PAGE'), { jc: 'center' }) : para(text(surname + ' CV (' + date + '), ') + fld('PAGE') + text(' of ') + fld('NUMPAGES'), { jc: 'right' })) + '</w:ftr>';
   const styles = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
     '<w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="' + FONT + '" w:hAnsi="' + FONT + '" w:eastAsia="' + FONT + '" w:cs="' + FONT + '"/><w:sz w:val="' + size + '"/><w:szCs w:val="' + size + '"/><w:lang w:val="en-CA"/></w:rPr></w:rPrDefault>' +
-    '<w:pPrDefault><w:pPr><w:spacing w:after="0" w:line="245" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>' +
+    '<w:pPrDefault><w:pPr><w:spacing w:after="0" w:line="' + D.line + '" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>' +
     '<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>' +
-    '<w:style w:type="character" w:styleId="Hyperlink"><w:name w:val="Hyperlink"/><w:rPr><w:color w:val="' + LINK + '"/><w:u w:val="none"/></w:rPr></w:style>' +
+    '<w:style w:type="character" w:styleId="Hyperlink"><w:name w:val="Hyperlink"/><w:rPr><w:color w:val="' + (coloured ? AC : LINK) + '"/><w:u w:val="none"/></w:rPr></w:style>' +
     '<w:style w:type="table" w:default="1" w:styleId="TableNormal"><w:name w:val="Normal Table"/><w:tblPr><w:tblInd w:w="0" w:type="dxa"/><w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="0" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="0" w:type="dxa"/></w:tblCellMar></w:tblPr></w:style>' +
     '</w:styles>';
   const rels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +

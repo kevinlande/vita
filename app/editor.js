@@ -4,9 +4,9 @@
 //   inspector - the fields of whatever is selected, or a form (add a presentation, settings)
 // The same selection drives click-to-edit on the page view (main.js).
 
-import { KINDS, formatPub, blankItem, newId, slug, sortNewestFirst, isLit, lastKey, today } from './model.js?v=2026-12-04.04';
-import { toPlain } from './text.js?v=2026-12-04.04';
-import { icon, KIND_ICON } from './icons.js?v=2026-12-04.04';
+import { KINDS, formatPub, blankItem, newId, slug, sortNewestFirst, isLit, lastKey, today } from './model.js?v=2026-12-04.06';
+import { toPlain } from './text.js?v=2026-12-04.06';
+import { icon, KIND_ICON } from './icons.js?v=2026-12-04.06';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const LABELS = {
@@ -130,7 +130,7 @@ export function makeEditor(ws, { getCv, change, announce, onSelect }) {
     const lit = hlOn() && isLit(it, s.kind, cv.highlight);
     return '<li class="item' + (on ? ' sel' : '') + (it.hidden ? ' hid' : '') + '" data-key="' + it.id + '" data-item="' + it.id + '" data-id="' + it.id + '"><div class="line">' +
       grip(short(sm.main, 40), canDrag) + '<button type="button" class="sum" data-act="select"' + (on ? ' aria-current="true"' : '') + '>' +
-      (s.kind === 'text' ? '' : '<span class="d">' + esc(sm.date) + '</span>') + '<span class="m">' + esc(sm.main) + '</span>' +
+      (s.kind === 'text' ? '' : '<span class="d">' + esc(sm.date) + '</span>') + '<span class="m' + (s.kind === 'publications' ? ' serif' : '') + '">' + esc(sm.main) + '</span>' +
       (lit ? '<span class="tag">new</span>' : '') + hidTag(it.hidden) + '</button>' + eyeBtn(it.hidden, short(sm.main)) + '</div></li>';
   }
   function eventRow(ev, talk, cv) {
@@ -152,7 +152,7 @@ export function makeEditor(ws, { getCv, change, announce, onSelect }) {
     const title = toPlain(t.title) || '(untitled)';
     return '<li class="item talkrow' + (on ? ' sel' : '') + (allHidden ? ' hid' : '') + '" data-key="' + t.id + '" data-talk="' + t.id + '" data-id="' + t.id + '"><div class="line">' +
       grip(title, canDrag) + '<button type="button" class="chev" data-act="expand" aria-expanded="' + open + '" aria-label="Presentations of ' + esc(short(title)) + '">' + icon(open ? 'chevD' : 'chevR') + '</button>' +
-      '<button type="button" class="sum" data-act="select"' + (on ? ' aria-current="true"' : '') + '><span class="m tt">' + esc(title) + '</span>' +
+      '<button type="button" class="sum" data-act="select"' + (on ? ' aria-current="true"' : '') + '><span class="m tt serif">' + esc(title) + '</span>' +
       (lit ? '<span class="tag">' + lit + ' new</span>' : '') + hidTag(allHidden) + '<span class="cnt">' + evs.length + '</span></button>' +
       eyeBtn(allHidden, 'the talk “' + short(title) + '”') + '</div>' +
       (open ? '<ul class="evs">' + sortNewestFirst(evs).map((e) => eventRow(e, t, cv)).join('') + '</ul>' : '') + '</li>';
@@ -172,7 +172,7 @@ export function makeEditor(ws, { getCv, change, announce, onSelect }) {
       h += btn('sort', '', 'sort', 'icon ghost', ' aria-label="Order talks by their latest presentation" title="Order talks by their latest presentation"');
     } else if (s.kind !== 'text') h += btn('sort', '', 'sort', 'icon ghost', ' aria-label="Sort newest first" title="Sort newest first"');
     h += btn('settings', '', 'sliders', 'icon ghost', ' aria-label="Section settings" title="Section settings" aria-pressed="' + !!(sel && sel.t === 'settings' && sel.sec === s.id) + '"');
-    h += talks ? btn('add-open', 'Presentation', 'plus', 'pri') : btn('add', 'Entry', 'plus', 'pri');
+    h += talks ? btn('add-open', 'Presentation', 'plus', 'add') : btn('add', 'Entry', 'plus', 'add');
     h += '</div>';
     if (s.note) h += '<p class="lnote">' + esc(toPlain(s.note)) + '</p>';
     const items = f && !secHit(s, f) ? s.items.filter((it) => matchText(it, s.kind).includes(f)) : s.items;
