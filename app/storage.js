@@ -5,18 +5,30 @@
 //   save(cv, force)     -> resolves when written; rejects with err.conflict if the file changed elsewhere
 //   saveOut(name, body, type) -> writes an export (.tex, .docx) beside cv.json; resolves to where
 //   readPicked(doc)     -> { name, bytes } of a file just chosen in Google's picker
+//   snapshots()         -> [{ id, name, date }], newest first
+//   saveSnapshot(name, date, body) -> { id, name, date }   (body: { snapshot: {...}, cv })
+//   readSnapshot(id)    -> the body;  trashSnapshot(id)
+// Snapshots are frozen copies, "<date> <name>.json" in "Vita snapshots" beside cv.json.
 // Drive, with limited access (drive.file): Vita sees only files it made and ones chosen in
 // the picker. cv.json is marked appProperties vita=cv; a daily backup goes in "Vita backups"
 // beside it (last 30 kept).
 // Local (?local): this browser only, seeded from data/cv.json, for trying things out.
 
-import { today } from './model.js?v=2026-12-04.07';
+import { today } from './model.js?v=2026-12-04.08';
 
 export const FILE = 'cv.json';
 export const APP_FOLDER = 'Vita';
 export const TEX_OUT = 'Curriculum Vitae (Vita).tex';
 export const DOCX_OUT = 'Curriculum Vitae (Vita).docx';
 const BACKUPS = 'Vita backups';
+export const SNAPS = 'Vita snapshots';
+// "2026-12-04 Sent to Toronto.json" <-> { date, name }
+export const snapFile = (date, name) => date + ' ' + name.replace(/[\\/:*?"<>|]/g, '-') + '.json';
+export function snapInfo(file) {
+  const m = /^(\d{4}-\d{2}-\d{2}) (.*)\.json$/.exec(file.name || ''); if (!m) return null;
+  return { id: file.id, date: m[1], name: m[2] };
+}
+const newestFirst = (a, b) => (a.date === b.date ? (a.id < b.id ? 1 : -1) : a.date < b.date ? 1 : -1);
 const KEEP = 30;
 const CV_MARK = { vita: 'cv' }, FOLDER_MARK = { vita: 'folder' };
 
@@ -124,16 +136,41 @@ export function makeDriveStorage(drive, memo) {
     return (o.name || APP_FOLDER) + ' › ' + name;
   }
 
+  // Snapshots: beside cv.json, or in Vita's own folder if it can't write there.
+  let snapDir = null;
+  async function snapFolder(create) {
+    if (snapDir) return snapDir;
+    if (folderId) {
+      try { const f = await drive.folder(SNAPS, folderId, create, { vita: 'snapshots' }); if (f) return (snapDir = f); }
+      catch (e) { if (e.status !== 403 && e.status !== 404) throw e; }
+    }
+    const f = (await drive.findMarked('vita', 'snapshots'))[0] || (create ? await drive.folder(SNAPS, (await ownFolder()).id, true, { vita: 'snapshots' }) : null);
+    return (snapDir = f);
+  }
+  async function snapshots() {
+    const d = await snapFolder(false); if (!d) return [];
+    return (await drive.list(d.id)).map(snapInfo).filter(Boolean).sort(newestFirst);
+  }
+  async function saveSnapshot(name, date, body) {
+    const d = await snapFolder(true);
+    const r = await drive.create(snapFile(date, name), d.id, JSON.stringify(body, null, 1), 'application/json', { vita: 'snapshot' });
+    return { id: r.id, name, date, where: (d.name || SNAPS) + ' › ' + snapFile(date, name) };
+  }
+  const readSnapshot = async (id) => JSON.parse(await drive.readText(id));
+  const trashSnapshot = (id) => drive.trash(id);
+
   async function readPicked(doc) {
     await drive.settle(doc.id);
     return { name: doc.name, bytes: await drive.readBytes(doc.id) };
   }
 
-  return { open, setup, save, saveOut, readPicked, pick: (what) => drive.pick(what), kind: 'drive' };
+  return { open, setup, save, saveOut, readPicked, snapshots, saveSnapshot, readSnapshot, trashSnapshot, pick: (what) => drive.pick(what), kind: 'drive' };
 }
 
 export function makeLocalStorage(seedUrl = 'data/cv.json') {
-  const KEY = 'vita.local.cv';
+  const KEY = 'vita.local.cv', SKEY = 'vita.local.snaps';
+  const snaps = () => { try { return JSON.parse(localStorage.getItem(SKEY)) || []; } catch (e) { return []; } };
+  const putSnaps = (a) => localStorage.setItem(SKEY, JSON.stringify(a));
   return {
     kind: 'local',
     async open() {
@@ -145,6 +182,14 @@ export function makeLocalStorage(seedUrl = 'data/cv.json') {
     async setup(folder, cv) { localStorage.setItem(KEY, JSON.stringify(cv)); return 'this browser (local test copy)'; },
     async save(cv) { localStorage.setItem(KEY, JSON.stringify(cv)); },
     async saveOut() { throw new Error('Saving to Drive needs sign-in; use Download.'); },
-    reset() { localStorage.removeItem(KEY); },
+    reset() { localStorage.removeItem(KEY); localStorage.removeItem(SKEY); },
+    async snapshots() { return snaps().map(({ id, name, date }) => ({ id, name, date })).sort(newestFirst); },
+    async saveSnapshot(name, date, body) {
+      const id = 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      putSnaps([...snaps(), { id, name, date, body }]);
+      return { id, name, date, where: 'this browser' };
+    },
+    async readSnapshot(id) { const x = snaps().find((s) => s.id === id); if (!x) throw new Error('That snapshot is gone.'); return x.body; },
+    async trashSnapshot(id) { putSnaps(snaps().filter((s) => s.id !== id)); },
   };
 }

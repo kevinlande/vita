@@ -12,7 +12,7 @@
 // syncIn() brings another version's in. The open version's own record may lag behind until
 // then: always read it through these functions.
 
-import { newId } from './model.js?v=2026-12-04.07';
+import { newId } from './model.js?v=2026-12-04.08';
 
 const clone = (x) => (x == null ? x : JSON.parse(JSON.stringify(x)));
 
@@ -148,4 +148,21 @@ export function counts(cv) {
     }
   }
   return { secs, allSecs: cv.sections.length, entries, allEntries };
+}
+
+// A new version holding a snapshot's choices (what was in, the order, style, highlighting),
+// applied to today's entries. snap: the snapshot's CV; it was saved with its version open.
+export function versionFromSnapshot(cv, snap, name) {
+  const rec = clone(syncOut(clone(snap)).versions.find((v) => v.id === snap.current));
+  syncOut(cv);
+  const v = { ...rec, id: newId('v'), name };
+  const at = cv.versions.indexOf(currentVersion(cv));
+  cv.versions.splice(at + 1, 0, v);
+  syncIn(cv, v.id, true);
+  return v;
+}
+
+// What a snapshot holds: the whole CV as it is now, with the open version's name.
+export function snapshotOf(cv, name, date) {
+  return { snapshot: { name, date, version: currentVersion(cv).name, versionId: cv.current }, cv: forSave(cv) };
 }

@@ -4,10 +4,10 @@
 //   inspector - the fields of whatever is selected, or a form (add a presentation, settings)
 // The same selection drives click-to-edit on the page view (main.js).
 
-import { KINDS, formatPub, blankItem, newId, slug, sortNewestFirst, isLit, lastKey, today } from './model.js?v=2026-12-04.07';
-import { toPlain } from './text.js?v=2026-12-04.07';
-import { icon, KIND_ICON } from './icons.js?v=2026-12-04.07';
-import { currentVersion, inVersion, setIn, talkIn, counts } from './versions.js?v=2026-12-04.07';
+import { KINDS, formatPub, blankItem, newId, slug, sortNewestFirst, isLit, lastKey, today } from './model.js?v=2026-12-04.08';
+import { toPlain } from './text.js?v=2026-12-04.08';
+import { icon, KIND_ICON } from './icons.js?v=2026-12-04.08';
+import { currentVersion, inVersion, setIn, talkIn, counts } from './versions.js?v=2026-12-04.08';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const LABELS = {
@@ -57,7 +57,7 @@ function grip(what, can) {
 }
 const btn = (act, label, ic, cls = '', extra = '') => '<button type="button" class="b' + (cls ? ' ' + cls : '') + '" data-act="' + act + '"' + extra + '>' + (ic ? icon(ic) : '') + (label ? '<span>' + label + '</span>' : '') + '</button>';
 
-export function makeEditor(ws, { getCv, change, announce, onSelect }) {
+export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra }) {
   const side = ws.querySelector('#side'), list = ws.querySelector('#list'), insp = ws.querySelector('#insp');
   const expanded = new Set();
   let cur = null;   // the section shown in the list
@@ -124,6 +124,7 @@ export function makeEditor(ws, { getCv, change, announce, onSelect }) {
       h += '<div class="newsec" data-key="newsec"><input type="text" data-newsec-name aria-label="Name of the new section" placeholder="Section name">' +
         '<div class="acts">' + btn('sec-add-cancel', 'Cancel', '', 'ghost') + btn('sec-add-save', 'Add', '', 'pri') + '</div></div>';
     } else h += '<button type="button" class="nv addsec" data-act="sec-add">' + icon('plus') + '<span class="t">Add section</span></button>';
+    if (sideExtra) h += sideExtra();
     return h;
   }
 

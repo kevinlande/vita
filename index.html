@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="vita-version" content="2026-12-04.07">
+<meta name="vita-version" content="2026-12-04.08">
 <title>Vita</title>
 <meta name="description" content="Your CV as data: edit it, print it, export LaTeX.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Vita">
-<link rel="stylesheet" href="app/style.css?v=2026-12-04.07">
+<link rel="stylesheet" href="app/style.css?v=2026-12-04.08">
 <style id="printcss"></style>
 <script src="config.js"></script>
 <script src="https://accounts.google.com/gsi/client" async></script>
-<script type="module" src="app/main.js?v=2026-12-04.07"></script>
+<script type="module" src="app/main.js?v=2026-12-04.08"></script>
 </head>
 <body>
 <header class="bar">
@@ -21,6 +21,11 @@
     <div id="vtablist" class="vtablist" role="group" aria-label="Versions"></div>
     <button type="button" class="b icon ghost" id="vaddBtn" aria-label="New version" title="New version" aria-expanded="false" aria-controls="vnew"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
     <div class="pop vmenu" id="vmenu" hidden></div>
+    <div class="pop vnew" id="snapnew" hidden>
+      <label class="fld"><span>Name of the snapshot</span><input type="text" id="snName" placeholder="e.g. Sent to Toronto"></label>
+      <p class="hint" id="snHint"></p>
+      <div class="acts end"><button type="button" class="b ghost" id="snCancel">Cancel</button><button type="button" class="b pri" id="snSave">Save snapshot</button></div>
+    </div>
     <div class="pop vnew" id="vnew" hidden>
       <label class="fld"><span>Name of the new version</span><input type="text" id="vnName" placeholder="e.g. Job market 2027"></label>
       <fieldset class="vnfrom"><legend>Start from</legend>
@@ -64,6 +69,8 @@
       <button type="button" data-do="texDrive" data-drive>Save .tex to Drive</button>
       <button type="button" data-do="json">Download .json</button>
       <hr>
+      <button type="button" data-do="snap">Save a snapshot…</button>
+      <hr>
       <button type="button" data-do="importDrive" data-drive>Import from Google Drive…</button>
       <label class="btn">Import a .tex or .json…<input type="file" id="open" accept=".json,.tex"></label>
       <button type="button" data-do="signout" data-drive>Sign out</button>
@@ -76,6 +83,7 @@
   <aside id="stylep" class="stylep" aria-labelledby="styleH" hidden></aside>
   <section class="main" aria-label="Entries">
     <div id="list" class="list"></div>
+    <div id="snapbar" class="snapbar" role="region" aria-labelledby="snapH" hidden></div>
     <div id="pagewrap" class="pagewrap">
       <div class="paper" id="paper"></div>
       <div id="ptools" class="ptools" role="toolbar" aria-label="Selected entry" hidden>
