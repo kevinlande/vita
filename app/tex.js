@@ -1,8 +1,8 @@
 // Vita JSON -> a .tex file in the original CV's style (same preamble and commands).
 
-import { PREAMBLE } from './tex-preamble.js';
-import { toTex } from './text.js';
-import { grouped, formatPub, visibleSections, isLit, eventsByDate, talkTitle, sortNewestFirst } from './model.js';
+import { PREAMBLE } from './tex-preamble.js?v=2026-12-04.04';
+import { toTex } from './text.js?v=2026-12-04.04';
+import { grouped, formatPub, visibleSections, isLit, eventsByDate, talkTitle, sortNewestFirst } from './model.js?v=2026-12-04.04';
 
 // Highlighting (only added when something is lit): rows get a cyan band, references a cyan box.
 const HL_MACROS = String.raw`

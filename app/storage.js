@@ -1,61 +1,100 @@
 // Where the CV lives. Two backends with one interface:
-//   open()          -> { cv, where, report? }   (report: notes from a first import of the .tex)
-//   save(cv, force) -> resolves when written; rejects with err.conflict if the file changed elsewhere
-//   saveTex(text)   -> writes "Curriculum Vitae (Vita).tex" beside cv.json
-// Drive: My Drive / Curriculum Vitae / cv.json, with a daily backup in "Vita backups" (last 30 kept).
+//   open()              -> { cv, where } or { cv: null, setup: true } (nothing found: first run)
+//   setup(folder, cv)   -> makes cv.json (in `folder` {id,name} chosen in the picker, or a new
+//                          "Vita" folder in My Drive) and resolves to where it is
+//   save(cv, force)     -> resolves when written; rejects with err.conflict if the file changed elsewhere
+//   saveOut(name, body, type) -> writes an export (.tex, .docx) beside cv.json; resolves to where
+//   readPicked(doc)     -> { name, bytes } of a file just chosen in Google's picker
+// Drive, with limited access (drive.file): Vita sees only files it made and ones chosen in
+// the picker. cv.json is marked appProperties vita=cv; a daily backup goes in "Vita backups"
+// beside it (last 30 kept).
 // Local (?local): this browser only, seeded from data/cv.json, for trying things out.
 
-import { importTex } from './importtex.js';
-import { today } from './model.js';
+import { today } from './model.js?v=2026-12-04.04';
 
-export const FOLDER = 'Curriculum Vitae';
 export const FILE = 'cv.json';
+export const APP_FOLDER = 'Vita';
 export const TEX_OUT = 'Curriculum Vitae (Vita).tex';
+export const DOCX_OUT = 'Curriculum Vitae (Vita).docx';
 const BACKUPS = 'Vita backups';
 const KEEP = 30;
+const CV_MARK = { vita: 'cv' }, FOLDER_MARK = { vita: 'folder' };
 
-function decode(bytes) {
+export function decode(bytes) {
   const u = new TextDecoder('utf-8').decode(bytes);
   return u.includes('�') ? new TextDecoder('latin1').decode(bytes) : u;
 }
 
-export function makeDriveStorage(drive) {
-  let folderId = null, fileId = null, seen = null, backedUp = null;
+// memo: where the id of cv.json is remembered on this device ({ get, set }).
+export function makeDriveStorage(drive, memo) {
+  let folderId = null, folderName = '', fileId = null, seen = null, backedUp = null;
+  const where = (name) => (folderName ? folderName + ' › ' : '') + name;
+
+  async function use(file) {
+    fileId = file.id; seen = file.modifiedTime;
+    folderId = (file.parents || [])[0] || null;
+    folderName = '';
+    if (folderId) try { folderName = (await drive.meta(folderId)).name; } catch (e) { /* a folder Vita can't see */ }
+    if (memo) memo.set('cvId', fileId);
+    return { cv: JSON.parse(await drive.readText(file.id)), where: where(FILE) };
+  }
 
   async function open() {
-    const f = await drive.folder(FOLDER, 'root', true);
-    folderId = f.id;
-    const file = await drive.find(FILE, folderId);
-    if (file) {
-      fileId = file.id; seen = file.modifiedTime;
-      return { cv: JSON.parse(await drive.readText(file.id)), where: 'My Drive › ' + FOLDER + ' › ' + FILE };
+    // 1. The one this device used last; 2. the one Vita marked; 3. a cv.json Vita made
+    // before it marked them (it can see only its own).
+    const id = memo && memo.get('cvId');
+    if (id) {
+      try { const f = await drive.meta(id); if (f && !f.trashed) return use(f); } catch (e) { if (e.status && e.status !== 404 && e.status !== 403) throw e; }
     }
-    // First time: start from the LaTeX CV in the same folder.
-    const texes = (await drive.list(folderId, '.tex')).filter((x) => /\.tex$/i.test(x.name) && x.name !== TEX_OUT);
-    const tex = texes.find((x) => x.name === 'Curriculum Vitae.tex') || texes[0];
-    if (!tex) return { cv: null, where: 'My Drive › ' + FOLDER };
-    const r = importTex(decode(await drive.readBytes(tex.id)));
-    return { cv: r.cv, report: r.report, fresh: true, from: tex.name, where: 'My Drive › ' + FOLDER + ' › ' + FILE };
+    let f = (await drive.findMarked('vita', 'cv'))[0];
+    if (!f) {
+      f = (await drive.findMarked(null, null, FILE))[0];
+      if (f) await drive.mark(f.id, CV_MARK);
+    }
+    if (f) return use(f);
+    return { cv: null, setup: true };
+  }
+
+  async function ownFolder() {
+    const have = (await drive.findMarked('vita', 'folder'))[0];
+    if (have) return have;
+    return drive.folder(APP_FOLDER, 'root', true, FOLDER_MARK);
+  }
+
+  async function setup(folder, cv) {
+    const f = folder || await ownFolder();
+    folderId = f.id; folderName = f.name || APP_FOLDER;
+    const body = JSON.stringify(cv, null, 1);
+    let r;
+    try { r = await drive.create(FILE, folderId, body, 'application/json', CV_MARK); }
+    catch (e) {
+      if (!folder) throw e;
+      // A chosen folder Vita may not write into: use its own instead.
+      const o = await ownFolder(); folderId = o.id; folderName = o.name || APP_FOLDER;
+      r = await drive.create(FILE, folderId, body, 'application/json', CV_MARK);
+    }
+    fileId = r.id; seen = r.modifiedTime;
+    if (memo) memo.set('cvId', fileId);
+    return where(FILE);
   }
 
   async function backup() {
     const day = today();
-    if (!fileId || backedUp === day) return;
-    const bf = await drive.folder(BACKUPS, folderId, true);
-    const name = 'cv ' + day + '.json';
-    const have = await drive.list(bf.id, 'cv ');
-    if (!have.some((x) => x.name === name)) await drive.copy(fileId, name, bf.id);
-    const old = have.filter((x) => x.name !== name).sort((a, b) => a.name < b.name ? 1 : -1).slice(KEEP - 1);
-    for (const x of old) await drive.trash(x.id);
+    if (!fileId || !folderId || backedUp === day) return;
+    try {
+      const bf = await drive.folder(BACKUPS, folderId, true);
+      const name = 'cv ' + day + '.json';
+      const have = await drive.list(bf.id, 'cv ');
+      if (!have.some((x) => x.name === name)) await drive.copy(fileId, name, bf.id);
+      const old = have.filter((x) => x.name !== name).sort((a, b) => a.name < b.name ? 1 : -1).slice(KEEP - 1);
+      for (const x of old) await drive.trash(x.id);
+    } catch (e) { console.warn('Backup skipped:', e.message); }
     backedUp = day;
   }
 
   async function save(cv, force) {
+    if (!fileId) throw new Error('No cv.json yet.');
     const body = JSON.stringify(cv, null, 1);
-    if (!fileId) {
-      const r = await drive.create(FILE, folderId, body, 'application/json');
-      fileId = r.id; seen = r.modifiedTime; return;
-    }
     if (!force) {
       const m = await drive.meta(fileId);
       if (seen && m.modifiedTime !== seen) {
@@ -68,14 +107,29 @@ export function makeDriveStorage(drive) {
     seen = r.modifiedTime;
   }
 
-  async function saveTex(text) {
-    const old = await drive.find(TEX_OUT, folderId);
-    if (old) await drive.update(old.id, text, 'application/x-tex');
-    else await drive.create(TEX_OUT, folderId, text, 'application/x-tex');
-    return 'My Drive › ' + FOLDER + ' › ' + TEX_OUT;
+  // Beside cv.json; if Vita can't write there, in its own Vita folder.
+  async function saveOut(name, body, type) {
+    if (folderId) {
+      try {
+        const old = await drive.find(name, folderId);
+        if (old) await drive.update(old.id, body, type);
+        else await drive.create(name, folderId, body, type);
+        return where(name);
+      } catch (e) { if (e.status !== 403 && e.status !== 404) throw e; }
+    }
+    const o = await ownFolder();
+    const old = await drive.find(name, o.id);
+    if (old) await drive.update(old.id, body, type);
+    else await drive.create(name, o.id, body, type);
+    return (o.name || APP_FOLDER) + ' › ' + name;
   }
 
-  return { open, save, saveTex, kind: 'drive' };
+  async function readPicked(doc) {
+    await drive.settle(doc.id);
+    return { name: doc.name, bytes: await drive.readBytes(doc.id) };
+  }
+
+  return { open, setup, save, saveOut, readPicked, pick: (what) => drive.pick(what), kind: 'drive' };
 }
 
 export function makeLocalStorage(seedUrl = 'data/cv.json') {
@@ -85,11 +139,12 @@ export function makeLocalStorage(seedUrl = 'data/cv.json') {
     async open() {
       let cv = null;
       try { cv = JSON.parse(localStorage.getItem(KEY)); } catch (e) { /* none */ }
-      if (!cv) { const r = await fetch(seedUrl); if (r.ok) cv = await r.json(); }
-      return { cv, where: 'this browser (local test copy)' };
+      if (!cv && seedUrl) { const r = await fetch(seedUrl); if (r.ok) cv = await r.json(); }
+      return cv ? { cv, where: 'this browser (local test copy)' } : { cv: null, setup: true };
     },
+    async setup(folder, cv) { localStorage.setItem(KEY, JSON.stringify(cv)); return 'this browser (local test copy)'; },
     async save(cv) { localStorage.setItem(KEY, JSON.stringify(cv)); },
-    async saveTex() { throw new Error('Saving .tex to Drive needs sign-in; use Download .tex.'); },
+    async saveOut() { throw new Error('Saving to Drive needs sign-in; use Download.'); },
     reset() { localStorage.removeItem(KEY); },
   };
 }

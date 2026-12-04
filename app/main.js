@@ -1,12 +1,14 @@
 // Vita: open the CV (Drive, or ?local for a test copy in this browser), edit it,
 // preview it, save it, and export it.
-import { renderCv, printCss } from './render.js';
-import { toTexFile } from './tex.js';
-import { importTex } from './importtex.js';
-import { today, upgrade, rangePresets, isLit } from './model.js';
-import { makeAuth, makeDrive } from './google.js';
-import { makeDriveStorage, makeLocalStorage } from './storage.js';
-import { makeEditor } from './editor.js';
+import { renderCv, printCss } from './render.js?v=2026-12-04.04';
+import { toTexFile } from './tex.js?v=2026-12-04.04';
+import { importTex } from './importtex.js?v=2026-12-04.04';
+import { today, upgrade, rangePresets, isLit } from './model.js?v=2026-12-04.04';
+import { makeAuth, makeDrive, store } from './google.js?v=2026-12-04.04';
+import { makeDriveStorage, makeLocalStorage, decode, TEX_OUT, DOCX_OUT } from './storage.js?v=2026-12-04.04';
+import { toDocx } from './docx.js?v=2026-12-04.04';
+import { defaultStyle } from './importtex.js?v=2026-12-04.04';
+import { makeEditor } from './editor.js?v=2026-12-04.04';
 
 const $ = (id) => document.getElementById(id);
 const local = new URLSearchParams(location.search).has('local');
@@ -43,18 +45,50 @@ let previewTimer;
 function preview() {
   const date = today();
   $('paper').innerHTML = renderCv(cv, { date });
-  for (const el of $('paper').querySelectorAll('[data-id]')) { el.tabIndex = 0; el.title = 'Edit this entry'; }
+  for (const el of $('paper').querySelectorAll('[data-id]')) { el.tabIndex = 0; el.setAttribute('role', 'button'); el.title = 'Select to edit'; }
   $('printcss').textContent = printCss(cv, date);
+  markSel();
 }
+// Click to edit: a click on the page selects that entry (its fields open on the right) and
+// shows a small toolbar over it. Enter or Space does the same from the keyboard.
 $('paper').addEventListener('click', (e) => {
-  const el = e.target.closest('[data-id]'); if (!el) return;
-  e.preventDefault();
-  setView('edit'); editor.reveal(el.dataset.id);
+  const el = e.target.closest('[data-id]');
+  if (e.target.closest('a')) e.preventDefault();
+  if (!el) { editor.deselect(); return; }
+  editor.select(el.dataset.id);
 });
-// Entries in the preview can be reached with Tab and opened with Enter.
 $('paper').addEventListener('keydown', (e) => {
-  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-id]')) { e.preventDefault(); setView('edit'); editor.reveal(e.target.dataset.id); }
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-id]')) {
+    e.preventDefault(); editor.select(e.target.dataset.id);
+    const b = $('ptools').querySelector('[data-pt="edit"]'); if (!$('ptools').hidden) b.focus();
+  }
 });
+// Outline the selected entry on the page and put the toolbar above it.
+function markSel() {
+  const paper = $('paper'), tools = $('ptools'), wrap = $('pagewrap');
+  for (const el of paper.querySelectorAll('.psel')) el.classList.remove('psel');
+  const info = editor.selInfo();
+  const el = info && paper.querySelector('[data-id="' + info.id + '"]');
+  if (!el) { tools.hidden = true; return; }
+  el.classList.add('psel');
+  const q = (k) => tools.querySelector('[data-pt="' + k + '"]');
+  q('hl').hidden = !info.hasHl; q('hl').setAttribute('aria-pressed', String(info.always));
+  q('up').hidden = q('down').hidden = !info.canMove;
+  q('up').setAttribute('aria-disabled', String(!info.canUp)); q('down').setAttribute('aria-disabled', String(!info.canDown));
+  tools.hidden = false;
+  if (document.getElementById('ws').dataset.view !== 'page') return;
+  const r = el.getBoundingClientRect(), w = wrap.getBoundingClientRect();
+  let top = r.top - w.top + wrap.scrollTop - tools.offsetHeight - 8;
+  if (top < wrap.scrollTop + 4) top = r.bottom - w.top + wrap.scrollTop + 8;
+  const left = Math.max(8, Math.min(r.right - w.left + wrap.scrollLeft - tools.offsetWidth, wrap.clientWidth - tools.offsetWidth - 8));
+  tools.style.top = top + 'px'; tools.style.left = left + 'px';
+}
+$('ptools').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-pt]'); if (!b || b.getAttribute('aria-disabled') === 'true') return;
+  editor.act(b.dataset.pt);
+  if (b.dataset.pt !== 'edit' && !$('ptools').hidden) { const again = $('ptools').querySelector('[data-pt="' + b.dataset.pt + '"]'); if (again && !again.hidden) again.focus(); }
+});
+window.addEventListener('resize', () => markSel());
 
 /* ---------------------------------------------------------------- saving */
 let saveTimer = null, saving = false, again = false, dirty = false;
@@ -93,7 +127,7 @@ function change(kind) {
   if (!$('hlpop').hidden) hlFill();
 }
 function announce(t) { $('sr').textContent = ''; setTimeout(() => { $('sr').textContent = t; }, 30); }
-const editor = makeEditor($('editor'), { getCv: () => cv, change, announce });
+const editor = makeEditor($('ws'), { getCv: () => cv, change, announce, onSelect: () => requestAnimationFrame(markSel) });
 
 // ⌘Z in a field you've typed in undoes the typing (the browser's own undo); elsewhere it
 // undoes the last change to the CV.
@@ -102,18 +136,26 @@ document.addEventListener('input', (e) => { if (e.target.matches('input, textare
 document.addEventListener('keydown', (e) => {
   if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 'z') return;
   const t = e.target;
-  if (t.matches('input:not([type=checkbox]), textarea') && (typedIn.has(t) || !t.closest('#editor') || t.id === 'filter')) return;
+  if (t.matches('input:not([type=checkbox]), textarea') && (typedIn.has(t) || !t.closest('#ws') || t.id === 'filter')) return;
   e.preventDefault(); if (e.shiftKey) step(redo, undo); else step(undo, redo);
 });
 $('undo').onclick = () => step(undo, redo);
 $('redo').onclick = () => step(redo, undo);
 
 /* ---------------------------------------------------------------- view */
+// List: the chosen section's entries. Page: the CV itself, click any line to edit it.
 function setView(v) {
-  document.querySelector('.split').dataset.view = v;
+  const ws = $('ws');
+  ws.dataset.view = v;
+  if (ws.dataset.pane === 'side') ws.dataset.pane = 'main';
   for (const b of document.querySelectorAll('#view button')) b.setAttribute('aria-pressed', String(b.dataset.view === v));
+  if (v === 'page') requestAnimationFrame(markSel);
 }
 $('view').addEventListener('click', (e) => { const b = e.target.closest('[data-view]'); if (b) setView(b.dataset.view); });
+document.addEventListener('keydown', (e) => {
+  if (e.key.toLowerCase() !== 'p' || e.metaKey || e.ctrlKey || e.altKey || e.target.matches('input, textarea, select, [contenteditable]')) return;
+  e.preventDefault(); setView($('ws').dataset.view === 'page' ? 'list' : 'page');
+});
 
 /* ---------------------------------------------------------------- export menu */
 function download(name, text, type) {
@@ -215,36 +257,127 @@ $('more').addEventListener('click', async (e) => {
   $('more').hidden = true;
   switch (b.dataset.do) {
     case 'print': {
-      const was = document.querySelector('.split').dataset.view;
-      setView('preview');
+      const was = $('ws').dataset.view;
+      setView('page');
       setTimeout(() => { window.print(); setView(was); }, 50);
       break;
     }
     case 'tex': download('Curriculum Vitae.tex', toTexFile(cv), 'application/x-tex'); break;
     case 'json': download('cv.json', JSON.stringify(cv, null, 1), 'application/json'); break;
-    case 'texDrive':
-      try { toast('Saved to ' + await storage.saveTex(toTexFile(cv))); } catch (err) { toast(err.message, 6000); }
+    case 'docx': download('Curriculum Vitae.docx', toDocx(cv), DOCX); break;
+    case 'texDrive': case 'docxDrive': {
+      const tex = b.dataset.do === 'texDrive';
+      status('Saving to Drive…');
+      try { toast('Saved to ' + await storage.saveOut(tex ? TEX_OUT : DOCX_OUT, tex ? toTexFile(cv) : toDocx(cv), tex ? 'application/x-tex' : DOCX), 5000); }
+      catch (err) { toast(err.message, 6000); }
+      status(dirty ? 'Edited' : 'Saved', dirty ? '' : 'ok');
       break;
+    }
+    case 'importDrive': {
+      const got = await fromDrive(); if (!got) break;
+      const next = readCv(got.name, got.bytes); if (!next) break;
+      if (!confirm('Replace the CV with ' + got.name + '? (Undo brings the current one back.)')) break;
+      pushUndo(); cv = upgrade(next); change('Imported ' + got.name); editor.render();
+      break;
+    }
     case 'signout':
       if (dirty) await save();
       if (auth) auth.signOut();
+      store.set('cvId', null);
       location.reload();
       break;
   }
 });
+const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+// A .tex or .json (bytes) as a CV, or null after saying why not.
+function readCv(name, bytes) {
+  let next;
+  try { next = /\.tex$/i.test(name) ? importTex(decode(bytes)).cv : JSON.parse(decode(bytes)); } catch (err) { toast('Couldn’t read ' + name + ': ' + err.message, 6000); return null; }
+  if (!next || !Array.isArray(next.sections)) { toast(name + ' isn’t a Vita CV (a .tex or Vita’s .json).', 6000); return null; }
+  return next;
+}
+// A file chosen in Google's picker: { name, bytes }, or null if none.
+async function fromDrive() {
+  try {
+    const doc = await storage.pick('cv'); if (!doc) return null;
+    if (!/\.(tex|json)$/i.test(doc.name)) { toast(doc.name + ' isn’t a .tex or .json.', 6000); return null; }
+    status('Reading ' + doc.name + '…');
+    const got = await storage.readPicked(doc);
+    if (cv) status(dirty ? 'Edited' : 'Saved', dirty ? '' : 'ok'); else status('Not set up yet');
+    return got;
+  } catch (err) { toast(err.message, 7000); status('Couldn’t read it', 'bad'); return null; }
+}
 $('open').addEventListener('change', async (e) => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-  const buf = new Uint8Array(await f.arrayBuffer());
-  let text = new TextDecoder('utf-8').decode(buf);
-  if (text.includes('�')) text = new TextDecoder('latin1').decode(buf);
-  let next;
-  try { next = /\.tex$/i.test(f.name) ? importTex(text).cv : JSON.parse(text); } catch (err) { toast('Couldn’t read ' + f.name + ': ' + err.message, 6000); return; }
-  if (!next || !Array.isArray(next.sections)) { toast(f.name + ' isn’t a Vita CV.'); return; }
+  const next = readCv(f.name, new Uint8Array(await f.arrayBuffer()));
+  if (!next) return;
+  if (cv === null) { firstCv(next, f.name); return; }
   if (!confirm('Replace the CV with ' + f.name + '? (Undo brings the current one back.)')) return;
   pushUndo(); cv = upgrade(next); change('Imported ' + f.name); editor.render();
 });
 
 /* ---------------------------------------------------------------- start */
+function show(next, where) {
+  cv = upgrade(next); snapshot(); undo.length = redo.length = 0; buttons();
+  $('ws').classList.remove('setting-up');
+  editor.render(); preview();
+  $('status').title = 'Kept in ' + where;
+}
+function blankCv() {
+  const sec = (id, title, kind, more) => ({ id, title, kind, items: [], ...more });
+  return {
+    version: 2, person: { name: '', citeName: '', address: [], email: '', website: '' }, style: defaultStyle(),
+    sections: [sec('employment', 'Employment', 'entries'), sec('education', 'Education', 'entries'),
+      sec('publications', 'Publications', 'publications'), sec('talks', 'Talks', 'talks', { order: 'date' })],
+  };
+}
+// First run: nothing found. Choose where cv.json goes and what it starts from.
+let setupFolder = null;   // {id, name} chosen in the picker; null: a new "Vita" folder
+function showSetup() {
+  status('Not set up yet');
+  $('ws').classList.add('setting-up');
+  $('side').innerHTML = ''; $('insp').innerHTML = '';
+  $('list').innerHTML = '<section class="setup" aria-labelledby="setupH">' +
+    '<h2 id="setupH">Set up your CV</h2>' +
+    (local ? '<p>This is a test copy kept in this browser only.</p>' :
+      '<p>Vita keeps your CV as <b>cv.json</b> in a folder in your Google Drive. It can see only the files it makes and the ones you choose in Google’s picker; the rest of your Drive stays out of its reach.</p>' +
+      '<fieldset><legend>Keep it in</legend>' +
+      '<label><input type="radio" name="sfold" value="new" checked> A new folder in My Drive called <b>Vita</b></label>' +
+      '<label><input type="radio" name="sfold" value="pick"> A folder I choose in Google Drive… <span id="sfName" class="muted"></span></label>' +
+      '</fieldset>') +
+    '<fieldset><legend>Start from</legend><div class="starts">' +
+    (local ? '' : '<button type="button" class="b pri" data-start="drive">My CV in Google Drive (.tex or .json)…</button>') +
+    '<button type="button" class="b' + (local ? ' pri' : '') + '" data-start="file">A .tex or .json on this computer…</button>' +
+    '<button type="button" class="b ghost" data-start="blank">A blank CV</button>' +
+    '</div></fieldset></section>';
+}
+async function firstCv(next, from) {
+  status('Setting up…');
+  try {
+    const where = await storage.setup(setupFolder, upgrade(next));
+    show(next, where); status(local ? 'Local test copy' : 'Saved', local ? '' : 'ok');
+    toast((from ? 'Made your CV from ' + from + '. ' : '') + 'It’s kept in ' + where + '.', 7000);
+    const first = document.querySelector('#side [data-act="pick"], #side button'); if (first) first.focus();
+  } catch (e) { status('Couldn’t set up: ' + e.message, 'bad'); }
+}
+$('list').addEventListener('change', async (e) => {
+  if (e.target.name !== 'sfold') return;
+  if (e.target.value === 'new') { setupFolder = null; $('sfName').textContent = ''; return; }
+  try {
+    const f = await storage.pick('folder');
+    if (f) { setupFolder = f; $('sfName').textContent = '(' + f.name + ')'; announce('Chosen: ' + f.name); return; }
+  } catch (err) { toast(err.message, 7000); }
+  setupFolder = null; $('sfName').textContent = '';
+  document.querySelector('input[name="sfold"][value="new"]').checked = true;
+});
+$('list').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-start]'); if (!b || cv) return;
+  if (b.dataset.start === 'file') { $('open').click(); return; }
+  if (b.dataset.start === 'blank') { firstCv(blankCv(), null); return; }
+  const got = await fromDrive(); if (!got) return;
+  const next = readCv(got.name, got.bytes); if (next) firstCv(next, got.name);
+});
+
 function need(t) {
   const el = $('need');
   if (!t) { el.hidden = true; return; }
@@ -254,28 +387,19 @@ async function start() {
   status(local ? 'Local test copy' : 'Opening…');
   try {
     const r = await storage.open();
-    if (!r.cv) {
-      $('editor').innerHTML = '<div class="empty"><p>No CV found in ' + r.where + '.</p><p>Put your LaTeX CV there as <b>Curriculum Vitae.tex</b> and reload, or use <b>Export ▾ → Import</b>.</p></div>';
-      status('No CV yet'); return;
-    }
-    cv = upgrade(r.cv); snapshot(); undo.length = redo.length = 0; buttons();
-    editor.render(); preview();
-    if (r.fresh) {
-      status('Imported, not saved yet');
-      toast('Made your CV data from ' + r.from + '. It will be saved as cv.json beside it.', 7000);
-      scheduleSave();
-    } else status(local ? 'Local test copy' : 'Saved', local ? '' : 'ok');
-    $('status').title = 'Kept in ' + r.where;
-    if (r.report && r.report.length) console.warn('Import notes:', r.report);
+    if (!r.cv) { showSetup(); return; }
+    show(r.cv, r.where);
+    status(local ? 'Local test copy' : 'Saved', local ? '' : 'ok');
   } catch (e) {
     status('Couldn’t open: ' + e.message, 'bad');
   }
 }
 
-if (local) storage = makeLocalStorage();
+// (?local&fresh: an empty test copy, to try the first run.)
+if (local) storage = makeLocalStorage(new URLSearchParams(location.search).has('fresh') ? null : undefined);
 else {
   auth = makeAuth({ clientId: window.VITA_CONFIG.clientId, onNeed: need });
-  storage = makeDriveStorage(makeDrive(auth));
+  storage = makeDriveStorage(makeDrive(auth), store);
 }
 if (local) for (const b of document.querySelectorAll('[data-drive]')) b.hidden = true;
 $('hlName').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('hlSave').click(); } });

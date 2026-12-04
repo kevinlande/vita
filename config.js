@@ -2,4 +2,7 @@
 // SETUP.md). It isn't secret: Google only accepts it from the origins listed there.
 window.VITA_CONFIG = {
   clientId: '789682218462-98mjugngb46ttd01ucp9dcj71ufspjgn.apps.googleusercontent.com',
+  // Google's picker key (Linden's, kept out of git in bibdesk-web/pages/picker-key.txt);
+  // tools/publish.sh puts it in the published copy.
+  pickerKey: 'AIzaSyCJ4i0w4SpEo6DS9Y9OjMUWgPYzeUIIg7g',
 };

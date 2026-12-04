@@ -2,8 +2,8 @@
 // left margin column (small caps), name and rule on top, "Lande CV (date), N of M"
 // at the foot of each printed page.
 
-import { toHtml } from './text.js';
-import { grouped, formatPub, visibleSections, today, isLit, eventsByDate, talkTitle, sortNewestFirst } from './model.js';
+import { toHtml } from './text.js?v=2026-12-04.04';
+import { grouped, formatPub, visibleSections, today, isLit, eventsByDate, talkTitle, sortNewestFirst } from './model.js?v=2026-12-04.04';
 
 const h = toHtml;
 
