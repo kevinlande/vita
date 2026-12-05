@@ -2,11 +2,11 @@
 // (cvstyle.js): typeface, size, colour, spacing, references, refereed marks, header and footer,
 // and the layout (tex-layout.js redefines the commands for headings above and other dates).
 
-import { PREAMBLE } from './tex-preamble.js?v=2026-12-05.11';
-import { layoutTex, sectionTex, nameBlockTex, aosTex, datedTex, original } from './tex-layout.js?v=2026-12-05.11';
-import { toTex } from './text.js?v=2026-12-05.11';
-import { grouped, visibleSections, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex } from './model.js?v=2026-12-05.11';
-import { resolveStyle, metrics, formatPubStyled, refMark, aosSections, showNote, runningOf, slotParts, fieldText, sectionOf, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-05.11';
+import { PREAMBLE } from './tex-preamble.js?v=2026-12-05.12';
+import { layoutTex, sectionTex, nameBlockTex, aosTex, datedTex, original } from './tex-layout.js?v=2026-12-05.12';
+import { toTex } from './text.js?v=2026-12-05.12';
+import { grouped, visibleSections, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex } from './model.js?v=2026-12-05.12';
+import { resolveStyle, metrics, formatPubStyled, refMark, aosSections, showNote, runningOf, slotParts, fieldText, sectionOf, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-05.12';
 
 // Highlighting (only added when something is lit): rows get a cyan band, references a cyan box.
 const HL_MACROS = String.raw`
@@ -93,11 +93,18 @@ function body(s, cv, o) {
     const own = s.kind !== 'list' && o.dates === 'after' ? '\\par' : '';
     if (g.group) out.push((gi ? '\n\\vspace{6pt}\n' : '') + groupLine(g.group) + own + (s.kind === 'list' ?'\n\\vspace{6pt}\n' : ''));
     g.subs.forEach((sg, si) => {
-      if (sg.subgroup) out.push((si ? '\\vspace{6pt}\n' : '') + '\\emph{' + toTex(sg.subgroup) + ':}' + own + '\n');
-      for (const it of sg.items) {
-        if (s.kind === 'list') out.push((lit(it) ? '\\hlbox{' + toTex(it.text) + '}' : toTex(it.text)) + '\n');
-        else out.push(cmd(it) + '{' + toTex(it.date) + '}{' + toTex(it.text) + '}');
-      }
+      // As on the page: with dates on the left, a subgroup whose first entry has no date sits in
+      // its date column; otherwise it's a line of its own. A label in the date column ("Affiliations:")
+      // is a line of its own unless dates are on the left.
+      const first = sg.items[0], inCol = s.kind !== 'list' && o.dates === 'left' && first && !first.date;
+      if (sg.subgroup && !inCol) out.push((si ? '\\vspace{6pt}\n' : '') + '\\emph{' + toTex(sg.subgroup) + ':}' + own + '\n');
+      sg.items.forEach((it, k) => {
+        if (s.kind === 'list') { out.push((lit(it) ? '\\hlbox{' + toTex(it.text) + '}' : toTex(it.text)) + '\n'); return; }
+        const label = !!it.date && !/\d/.test(it.date) && o.dates !== 'left';
+        if (label) out.push('\\textit{' + toTex(it.date.replace(/\*/g, '')) + '}' + (o.dates === 'after' ? '\\par' : '') + '\n');
+        const date = sg.subgroup && inCol && k === 0 ? '\\emph{' + toTex(sg.subgroup) + '}:' : label ? '' : toTex(it.date);
+        out.push(cmd(it) + '{' + date + '}{' + toTex(it.text) + '}');
+      });
     });
   });
   return out.join('\n');

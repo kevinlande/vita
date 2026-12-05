@@ -1,25 +1,25 @@
 // Vita: open the CV (Drive, or ?local for a test copy in this browser), edit it,
 // preview it, save it, and export it.
-import { renderCv, printCss } from './render.js?v=2026-12-05.11';
-import { toTexFile } from './tex.js?v=2026-12-05.11';
-import { importTex } from './importtex.js?v=2026-12-05.11';
-import { today, upgrade, rangePresets, isLit, HL_COLORS } from './model.js?v=2026-12-05.11';
-import { makeAuth, makeDrive, store } from './google.js?v=2026-12-05.11';
-import { makeDriveStorage, makeLocalStorage, decode, FIRST_TITLE } from './storage.js?v=2026-12-05.11';
-import { toDocx } from './docx.js?v=2026-12-05.11';
-import { defaultStyle } from './importtex.js?v=2026-12-05.11';
-import { makeEditor } from './editor.js?v=2026-12-05.11';
-import { makeStylePanel } from './stylepanel.js?v=2026-12-05.11';
-import { resolveStyle, metrics, styleUpdate, updateStyle } from './cvstyle.js?v=2026-12-05.11';
-import { ensureVersions, syncIn, currentVersion, isFirst, addVersion, removeVersion, setMode, forSave, exportName, versionFromSnapshot, snapshotOf } from './versions.js?v=2026-12-05.11';
-import { icon } from './icons.js?v=2026-12-05.11';
-import { docxLines } from './importdocx.js?v=2026-12-05.11';
-import { pdfLines } from './importpdf.js?v=2026-12-05.11';
-import { checkOrcid, suggestOrcid, orcidOk } from './orcid.js?v=2026-12-05.11';
-import { makeOrcidSheet } from './orcidsheet.js?v=2026-12-05.11';
-import { texLines, isVitaTex } from './importtexlines.js?v=2026-12-05.11';
-import { makeReview } from './importreview.js?v=2026-12-05.11';
-import { mergeInto } from './importfind.js?v=2026-12-05.11';
+import { renderCv, printCss } from './render.js?v=2026-12-05.12';
+import { toTexFile } from './tex.js?v=2026-12-05.12';
+import { importTex } from './importtex.js?v=2026-12-05.12';
+import { today, upgrade, rangePresets, isLit, HL_COLORS } from './model.js?v=2026-12-05.12';
+import { makeAuth, makeDrive, store } from './google.js?v=2026-12-05.12';
+import { makeDriveStorage, makeLocalStorage, decode, FIRST_TITLE } from './storage.js?v=2026-12-05.12';
+import { toDocx } from './docx.js?v=2026-12-05.12';
+import { defaultStyle } from './importtex.js?v=2026-12-05.12';
+import { makeEditor } from './editor.js?v=2026-12-05.12';
+import { makeStylePanel } from './stylepanel.js?v=2026-12-05.12';
+import { resolveStyle, metrics, styleUpdate, updateStyle } from './cvstyle.js?v=2026-12-05.12';
+import { ensureVersions, syncIn, currentVersion, isFirst, addVersion, removeVersion, setMode, forSave, exportName, versionFromSnapshot, snapshotOf } from './versions.js?v=2026-12-05.12';
+import { icon } from './icons.js?v=2026-12-05.12';
+import { docxLines } from './importdocx.js?v=2026-12-05.12';
+import { pdfLines } from './importpdf.js?v=2026-12-05.12';
+import { checkOrcid, suggestOrcid, orcidOk } from './orcid.js?v=2026-12-05.12';
+import { makeOrcidSheet } from './orcidsheet.js?v=2026-12-05.12';
+import { texLines, isVitaTex } from './importtexlines.js?v=2026-12-05.12';
+import { makeReview } from './importreview.js?v=2026-12-05.12';
+import { mergeInto } from './importfind.js?v=2026-12-05.12';
 
 const $ = (id) => document.getElementById(id);
 const local = new URLSearchParams(location.search).has('local');

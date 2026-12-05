@@ -2,9 +2,9 @@
 // original CV's layout: section names in a left margin column (small caps), name and rule
 // on top, "Lande CV (date), N of M" at the foot of each printed page.
 
-import { toHtml } from './text.js?v=2026-12-05.11';
-import { grouped, visibleSections, today, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex } from './model.js?v=2026-12-05.11';
-import { resolveStyle, metrics, formatPubStyled, refMark, aosSections, showNote, runningOf, slotParts, fieldText, sectionOf, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-05.11';
+import { toHtml } from './text.js?v=2026-12-05.12';
+import { grouped, visibleSections, today, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex } from './model.js?v=2026-12-05.12';
+import { resolveStyle, metrics, formatPubStyled, refMark, aosSections, showNote, runningOf, slotParts, fieldText, sectionOf, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-05.12';
 
 const h = toHtml;
 
@@ -64,7 +64,8 @@ function sectionBody(s, cv, o) {
           const sub = sg.subgroup && k === 0 && !it.date;
           // A label in the date column ("*Affiliations*:") goes on a line of its own unless dates are on the left.
           const label = !!it.date && !/\d/.test(it.date);
-          if (o.dates !== 'left' && sub) out += '<div class="sghead">' + h(sg.subgroup) + ':</div>';
+          // A subgroup that can't sit in the date column gets a line of its own (as in the .tex and Word).
+          if (sg.subgroup && k === 0 && (o.dates !== 'left' || it.date)) out += '<div class="sghead">' + h(sg.subgroup) + ':</div>';
           if (o.dates !== 'left' && label) out += '<div class="sghead">' + h(it.date) + '</div>';
           const date = o.dates !== 'left' && label ? '' : sub && o.dates === 'left' ? '<em>' + h(sg.subgroup) + '</em>:' : h(it.date);
           out += row('row' + lit(it), date, h(it.text), o, ' data-id="' + it.id + '"');

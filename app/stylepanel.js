@@ -7,10 +7,10 @@
 import { OPTIONS, PRESETS, SIZES, resolveStyle, matchPreset, styleFor, styleFrom, styleUpdate, updateStyle,
   sizeNow, setSize, resetSize, resetStyle, changes, limitsOf, upgradeStyle, MM_PER, ACCENTS,
   setRunning, runningOf, slotParts, fieldText, TOKENS, SECTION_SIZES, setSectionValue, sectionSizeNow, aosSections,
-  styleFile, readStyleFile, applyStyle, sameStyle } from './cvstyle.js?v=2026-12-05.11';
-import { today, visibleSections } from './model.js?v=2026-12-05.11';
-import { renderCv } from './render.js?v=2026-12-05.11';
-import { icon } from './icons.js?v=2026-12-05.11';
+  styleFile, readStyleFile, applyStyle, sameStyle } from './cvstyle.js?v=2026-12-05.12';
+import { today, visibleSections } from './model.js?v=2026-12-05.12';
+import { renderCv } from './render.js?v=2026-12-05.12';
+import { icon } from './icons.js?v=2026-12-05.12';
 
 const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 const OPT = Object.fromEntries(OPTIONS.flatMap((g) => g.items).map((x) => [x.k, x]));
@@ -88,7 +88,7 @@ export function makeStylePanel(el, { getCv, change, onClose }) {
   function running(o, cv) {
     const run = runningOf(o); if (!run) return '';
     const slots = (which, name) => '<div class="slots" role="group" aria-label="' + name + '">' + SLOTS.map(([k, side]) =>
-      '<input type="text" data-run="running.' + which + '.' + k + '" value="' + esc(run[which][k]) + '" aria-label="' + name + ', ' + side + '" placeholder="' + side[0].toUpperCase() + side.slice(1) + '" maxlength="120" spellcheck="false">').join('') + '</div>';
+      '<label class="slot"><span class="sl">' + side[0].toUpperCase() + side.slice(1) + '</span><input type="text" data-run="running.' + which + '.' + k + '" value="' + esc(run[which][k]) + '" aria-label="' + name + ', ' + side + '" maxlength="120" spellcheck="false"></label>').join('') + '</div>';
     const check = (path, label, on) => '<label class="chk"><input type="checkbox" data-runb="' + path + '"' + (on ? ' checked' : '') + '> ' + label + '</label>';
     const prev = (which, rule, page) => '<div class="rp ' + which + (rule ? ' rule' : '') + '">' + SLOTS.map(([k]) => '<span>' + esc(runText(run[which][k], cv, page)) + '</span>').join('') + '</div>';
     const ff = /firefox/i.test(navigator.userAgent);

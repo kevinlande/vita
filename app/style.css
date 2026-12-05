@@ -787,8 +787,10 @@ details.paste .acts { margin-top: 6px; }
 .stylep .runed > .lbl { margin-top: 2px; }
 .stylep .runed .slots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
 .stylep .runed .slots input { min-width: 0; height: 30px; border: 1px solid var(--line2); border-radius: 6px; padding: 0 6px; font: inherit; font-size: 12px; background: var(--bg); color: var(--text); }
-.stylep .runed .slots input:nth-child(2) { text-align: center; }
-.stylep .runed .slots input:nth-child(3) { text-align: right; }
+.stylep .runed .slot { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.stylep .runed .slot .sl { font-size: 11px; color: var(--muted); }
+.stylep .runed .slot:nth-child(2) .sl, .stylep .runed .slot:nth-child(2) input { text-align: center; }
+.stylep .runed .slot:nth-child(3) .sl, .stylep .runed .slot:nth-child(3) input { text-align: right; }
 .stylep .runed .slots input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
 .stylep .runed .chks { display: flex; flex-wrap: wrap; gap: 2px 14px; margin: 5px 0 10px; font-size: 12.5px; }
 .stylep .runed .chk { display: inline-flex; align-items: center; gap: 5px; }
@@ -806,7 +808,7 @@ details.paste .acts { margin-top: 6px; }
 .stylep .runed .rbody { height: 26px; margin: 4px 0; background: repeating-linear-gradient(#fff 0 4px, #e4e1ea 4px 6px); }
 .stylep .hint.warn { color: var(--text); }
 @media (pointer: coarse) { .stylep .runed .slots input { height: 44px; font-size: 16px; } .stylep .runed .chk { min-height: 44px; } .stylep .runed .tok { min-height: 44px; padding: 4px 12px; } }
-@media (max-width: 599px) and (pointer: coarse) { .stylep .runed .slots { grid-template-columns: minmax(0, 1fr); } .stylep .runed .slots input:nth-child(n) { text-align: left; } }
+@media (max-width: 599px) and (pointer: coarse) { .stylep .runed .slots { grid-template-columns: minmax(0, 1fr); } .stylep .runed .slot:nth-child(n) .sl, .stylep .runed .slot:nth-child(n) input { text-align: left; } }
 /* Style panel: one section's own changes */
 .stylep .secpick { width: 100%; height: 30px; border: 1px solid var(--line2); border-radius: 6px; background: var(--bg); color: var(--text); font: inherit; font-size: 12.5px; padding: 0 6px; }
 .stylep .snew { display: inline-flex; align-items: center; gap: 6px; margin: 8px 0 4px; font-size: 12.5px; }
