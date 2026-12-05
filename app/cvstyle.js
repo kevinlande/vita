@@ -1,10 +1,13 @@
-import { boldSelf, meFinder, pubVenue } from './model.js?v=2026-12-05.07';
+import { boldSelf, meFinder, pubVenue } from './model.js?v=2026-12-05.08';
 // CV styles: the presets, the options a style is made of, and the pieces of text that
 // change with them (references, refereed marks). Used by render.js (page and PDF),
 // docx.js (Word) and tex.js (.tex), and by the Style panel.
 //
-// cv.style = { preset, header, heads, dates, aos, density, font, fontSize, accent, cite, me,
-//              ref, footer, paper }   (older files have only preset/paper/fontSize/footer)
+// cv.style = { base: 'margin@1', set: { 'text.size': 11, ... } }: a built-in style at the
+// version the CV chose it, plus only what the user changed (dotted paths into the style tree).
+// A Vita update never changes how a CV looks: a newer version of its style is offered, not
+// applied (styleUpdate / updateStyle). Older files hold a flat object ({ preset, header, heads,
+// ..., paper }, or just preset/paper/fontSize/footer); upgradeStyle turns them into this shape.
 
 export const OPTIONS = [
   { group: 'Layout', items: [
@@ -31,23 +34,75 @@ export const OPTIONS = [
 ];
 
 export const PRESETS = [
-  { id: 'margin', name: 'Margin', sub: 'Headings in the margin, in small caps: your LaTeX CV.',
+  { id: 'margin', v: 1, name: 'Margin', sub: 'Headings in the margin, in small caps: your LaTeX CV.',
     o: { header: 'split', heads: 'margin', dates: 'left', aos: 'section', density: 'normal', font: 'lm', fontSize: 10, accent: 'none', cite: 'apa', me: 'bold', ref: 'star', footer: 'full' } },
-  { id: 'market', name: 'Centred, AOS first', sub: 'Centred name, AOS/AOC first, ruled headings, dates right.',
+  { id: 'market', v: 1, name: 'Centred, AOS first', sub: 'Centred name, AOS/AOC first, ruled headings, dates right.',
     o: { header: 'center', heads: 'ruled', dates: 'right', aos: 'top', density: 'normal', font: 'times', fontSize: 11, accent: 'none', cite: 'title', me: 'plain', ref: 'word', footer: 'num' } },
-  { id: 'humanities', name: 'Humanities', sub: 'Centred capitals, Garamond, Chicago references.',
+  { id: 'humanities', v: 1, name: 'Humanities', sub: 'Centred capitals, Garamond, Chicago references.',
     o: { header: 'center', heads: 'caps', dates: 'left', aos: 'top', density: 'airy', font: 'garamond', fontSize: 12, accent: 'none', cite: 'chicago', me: 'plain', ref: 'word', footer: 'num' } },
-  { id: 'modern', name: 'Modern', sub: 'Colour bars and dates in a left column (like moderncv).',
+  { id: 'modern', v: 1, name: 'Modern', sub: 'Colour bars and dates in a left column (like moderncv).',
     o: { header: 'left', heads: 'bar', dates: 'left', aos: 'section', density: 'normal', font: 'sans', fontSize: 10, accent: 'navy', cite: 'apa', me: 'bold', ref: 'star', footer: 'full' } },
-  { id: 'ruled', name: 'Ruled', sub: 'Large name, ruled headings, dates flush right.',
+  { id: 'ruled', v: 1, name: 'Ruled', sub: 'Large name, ruled headings, dates flush right.',
     o: { header: 'left', heads: 'ruled', dates: 'right', aos: 'top', density: 'normal', font: 'palatino', fontSize: 11, accent: 'burgundy', cite: 'chicago', me: 'bold', ref: 'star', footer: 'full' } },
-  { id: 'compact', name: 'Compact', sub: 'Dense, small headings, dates after: a short CV.',
+  { id: 'compact', v: 1, name: 'Compact', sub: 'Dense, small headings, dates after: a short CV.',
     o: { header: 'left', heads: 'run', dates: 'after', aos: 'top', density: 'compact', font: 'times', fontSize: 10, accent: 'none', cite: 'title', me: 'plain', ref: 'none', footer: 'none' } },
 ];
 const STYLE_KEYS = Object.keys(PRESETS[0].o);
+// Earlier versions of the presets, kept so a CV that chose one keeps looking the same.
+// When a preset changes, copy its old { id, v, o } here and raise its v above.
+export const OLD_PRESETS = [];
 
-// Every option filled in (older files: preset 'classic' and footer true are the margin style).
-export function resolveStyle(st = {}) {
+/* ---------------------------------------------------------------- the style tree */
+// Where each choice lives in the tree. Numbers are in mm (lengths) and pt (type).
+const PATHS = { paper: 'page.size', font: 'text.font', fontSize: 'text.size', accent: 'text.accent', density: 'text.density',
+  header: 'header.layout', aos: 'header.aos', heads: 'heads.place', dates: 'dates.place', cite: 'entries.cite', me: 'entries.me', ref: 'entries.ref', footer: 'running.footer' };
+// What the tree holds beyond the choices above (not yet used by the outputs).
+export const DEFAULTS = { page: { size: 'letter', margins: { top: 25.4, right: 25.4, bottom: 25.4, left: 25.4 } } };
+// Allowed ranges for numbers; choices must be one of the panel's options.
+export const LIMITS = {
+  'page.margins.top': [5, 50], 'page.margins.right': [5, 50], 'page.margins.bottom': [5, 50], 'page.margins.left': [5, 50],
+};
+const CHOICES = Object.fromEntries(OPTIONS.flatMap((g) => g.items).map((x) => [PATHS[x.k], x.v.map(([v]) => String(v))]));
+const clone = (x) => JSON.parse(JSON.stringify(x));
+const getPath = (o, path) => path.split('.').reduce((a, k) => (a == null ? undefined : a[k]), o);
+function setPath(o, path, v) { const ks = path.split('.'); let a = o; for (const k of ks.slice(0, -1)) a = a[k] = a[k] && typeof a[k] === 'object' ? a[k] : {}; a[ks[ks.length - 1]] = v; }
+// Every path to a value: { 'page.margins.top': 25.4, ... }
+function flatten(o, pre = '', out = {}) {
+  for (const [k, v] of Object.entries(o)) { const p = pre ? pre + '.' + k : k; if (v && typeof v === 'object' && !Array.isArray(v)) flatten(v, p, out); else out[p] = v; }
+  return out;
+}
+// Flat options (as the outputs and the panel use them) <-> the tree.
+export function toTree(o) { const t = clone(DEFAULTS); for (const [k, p] of Object.entries(PATHS)) if (o[k] != null) setPath(t, p, o[k]); return t; }
+function fromTree(t) { const o = {}; for (const [k, p] of Object.entries(PATHS)) o[k] = getPath(t, p); return o; }
+
+// 'margin@2' -> { id: 'margin', v: 2 }; a missing or unknown preset is Margin.
+function parseBase(base) {
+  const [id, v] = String(base || '').split('@');
+  const p = PRESETS.find((x) => x.id === id) || PRESETS[0];
+  return { p, v: +v || p.v };
+}
+function presetOpts(base) {
+  const { p, v } = parseBase(base);
+  const old = v !== p.v && OLD_PRESETS.find((x) => x.id === p.id && x.v === v);
+  return { ...(old ? old.o : p.o), paper: 'letter' };
+}
+// A value is kept only if it's a known option or a number in range; otherwise the preset's stands.
+function clampTo(t, fallback) {
+  for (const [path, v] of Object.entries(flatten(t))) {
+    if (CHOICES[path]) { if (!CHOICES[path].includes(String(v))) setPath(t, path, getPath(fallback, path)); }
+    else if (LIMITS[path]) { const [lo, hi] = LIMITS[path]; const n = +v; setPath(t, path, Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : getPath(fallback, path)); }
+  }
+  return t;
+}
+// The paths where a differs from b.
+function diffSet(a, b) {
+  const fa = flatten(a), fb = flatten(b), out = {};
+  for (const [p, v] of Object.entries(fa)) if (String(v) !== String(fb[p])) out[p] = v;
+  return out;
+}
+
+// Older files' flat style, every option filled in (preset 'classic' and footer true are the margin style).
+function legacyOpts(st) {
   const base = PRESETS.find((p) => p.id === st.preset) || PRESETS[0];
   const o = { ...base.o, paper: 'letter' };
   for (const [k, v] of Object.entries(st)) if (v != null && k !== 'preset') o[k] = v;
@@ -56,10 +111,56 @@ export function resolveStyle(st = {}) {
   o.fontSize = +o.fontSize || 10;
   return o;
 }
+// Any stored style -> { base, set }.
+export function upgradeStyle(st) {
+  if (st && typeof st === 'object' && st.base) return { base: st.base, set: st.set && typeof st.set === 'object' ? st.set : {} };
+  const o = legacyOpts(st && typeof st === 'object' ? st : {});
+  const id = PRESETS.some((p) => p.id === (st && st.preset)) ? st.preset : matchPreset(o) || 'margin';
+  const p = PRESETS.find((x) => x.id === id);
+  const set = diffSet(toTree(o), toTree(presetOpts(id + '@' + p.v)));
+  if (set['text.size'] != null) set['text.size'] = +set['text.size'];
+  return { base: id + '@' + p.v, set };
+}
+
+// Every option filled in, flat, for the outputs and the panel. Its tree is o.tree.
+export function resolveStyle(st = {}) {
+  const s = upgradeStyle(st);
+  const fallback = toTree(presetOpts(s.base)), t = clone(fallback);
+  for (const [path, v] of Object.entries(s.set)) if (getPath(DEFAULTS, path) !== undefined || Object.values(PATHS).includes(path)) setPath(t, path, v);
+  clampTo(t, fallback);
+  const o = fromTree(t);
+  o.fontSize = +o.fontSize || 10;
+  Object.defineProperty(o, 'tree', { value: t, enumerable: false });
+  return o;
+}
 // The preset these options match, or null (custom).
 export function matchPreset(o) {
   const p = PRESETS.find((x) => STYLE_KEYS.every((k) => String(x.o[k]) === String(o[k])));
   return p ? p.id : null;
+}
+// A built-in style, at its current version, on the given paper.
+export function styleFor(id, paper = 'letter') {
+  const p = PRESETS.find((x) => x.id === id) || PRESETS[0];
+  return { base: p.id + '@' + p.v, set: paper === 'a4' ? { 'page.size': 'a4' } : {} };
+}
+// The stored style for these options: the CV's own preset (at its version) plus what differs,
+// or another preset when the options now match it exactly.
+export function styleFrom(o, prev) {
+  const cur = upgradeStyle(prev), m = matchPreset(o);
+  const base = m && m !== parseBase(cur.base).p.id ? styleFor(m).base : cur.base;
+  const set = diffSet(toTree(o), toTree(presetOpts(base)));
+  if (set['text.size'] != null) set['text.size'] = +set['text.size'];
+  return { base, set };
+}
+// A newer version of the CV's built-in style, if Vita has one: { id, name, v }.
+export function styleUpdate(st) {
+  const { p, v } = parseBase(upgradeStyle(st).base);
+  return v < p.v ? { id: p.id, name: p.name, v: p.v } : null;
+}
+// The CV's style moved to the newest version of its preset, keeping the user's own changes.
+export function updateStyle(st) {
+  const s = upgradeStyle(st), { p } = parseBase(s.base);
+  return { base: p.id + '@' + p.v, set: { ...s.set } };
 }
 
 export const FONTS = {

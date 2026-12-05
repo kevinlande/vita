@@ -1,25 +1,25 @@
 // Vita: open the CV (Drive, or ?local for a test copy in this browser), edit it,
 // preview it, save it, and export it.
-import { renderCv, printCss } from './render.js?v=2026-12-05.07';
-import { toTexFile } from './tex.js?v=2026-12-05.07';
-import { importTex } from './importtex.js?v=2026-12-05.07';
-import { today, upgrade, rangePresets, isLit, HL_COLORS } from './model.js?v=2026-12-05.07';
-import { makeAuth, makeDrive, store } from './google.js?v=2026-12-05.07';
-import { makeDriveStorage, makeLocalStorage, decode, FIRST_TITLE } from './storage.js?v=2026-12-05.07';
-import { toDocx } from './docx.js?v=2026-12-05.07';
-import { defaultStyle } from './importtex.js?v=2026-12-05.07';
-import { makeEditor } from './editor.js?v=2026-12-05.07';
-import { makeStylePanel } from './stylepanel.js?v=2026-12-05.07';
-import { resolveStyle } from './cvstyle.js?v=2026-12-05.07';
-import { ensureVersions, syncIn, currentVersion, isFirst, addVersion, removeVersion, setMode, forSave, exportName, versionFromSnapshot, snapshotOf } from './versions.js?v=2026-12-05.07';
-import { icon } from './icons.js?v=2026-12-05.07';
-import { docxLines } from './importdocx.js?v=2026-12-05.07';
-import { pdfLines } from './importpdf.js?v=2026-12-05.07';
-import { checkOrcid, suggestOrcid, orcidOk } from './orcid.js?v=2026-12-05.07';
-import { makeOrcidSheet } from './orcidsheet.js?v=2026-12-05.07';
-import { texLines, isVitaTex } from './importtexlines.js?v=2026-12-05.07';
-import { makeReview } from './importreview.js?v=2026-12-05.07';
-import { mergeInto } from './importfind.js?v=2026-12-05.07';
+import { renderCv, printCss } from './render.js?v=2026-12-05.08';
+import { toTexFile } from './tex.js?v=2026-12-05.08';
+import { importTex } from './importtex.js?v=2026-12-05.08';
+import { today, upgrade, rangePresets, isLit, HL_COLORS } from './model.js?v=2026-12-05.08';
+import { makeAuth, makeDrive, store } from './google.js?v=2026-12-05.08';
+import { makeDriveStorage, makeLocalStorage, decode, FIRST_TITLE } from './storage.js?v=2026-12-05.08';
+import { toDocx } from './docx.js?v=2026-12-05.08';
+import { defaultStyle } from './importtex.js?v=2026-12-05.08';
+import { makeEditor } from './editor.js?v=2026-12-05.08';
+import { makeStylePanel } from './stylepanel.js?v=2026-12-05.08';
+import { resolveStyle, styleUpdate, updateStyle } from './cvstyle.js?v=2026-12-05.08';
+import { ensureVersions, syncIn, currentVersion, isFirst, addVersion, removeVersion, setMode, forSave, exportName, versionFromSnapshot, snapshotOf } from './versions.js?v=2026-12-05.08';
+import { icon } from './icons.js?v=2026-12-05.08';
+import { docxLines } from './importdocx.js?v=2026-12-05.08';
+import { pdfLines } from './importpdf.js?v=2026-12-05.08';
+import { checkOrcid, suggestOrcid, orcidOk } from './orcid.js?v=2026-12-05.08';
+import { makeOrcidSheet } from './orcidsheet.js?v=2026-12-05.08';
+import { texLines, isVitaTex } from './importtexlines.js?v=2026-12-05.08';
+import { makeReview } from './importreview.js?v=2026-12-05.08';
+import { mergeInto } from './importfind.js?v=2026-12-05.08';
 
 const $ = (id) => document.getElementById(id);
 const local = new URLSearchParams(location.search).has('local');
@@ -977,6 +977,17 @@ function show(next, where) {
   $('status').title = 'Kept in ' + where;
   loadSnaps(); loadCvs();
   setTimeout(orcidDaily, 3000);
+  setTimeout(styleNews, 1500);
+}
+// A newer version of the CV's built-in style: offered once per version, never applied unasked.
+// (Not now: the toast goes; the Style panel keeps an Update line.)
+function styleNews() {
+  const u = cv && styleUpdate(cv.style), key = u && 'vita.styleSeen.' + (cvId || 'local') + '.' + u.id + '@' + u.v;
+  if (!u || localStorage.getItem(key)) return;
+  localStorage.setItem(key, '1');
+  toast('A style update for ' + u.name + ' is available.', 12000, () => {
+    cv.style = updateStyle(cv.style); change('Style updated: ' + u.name);
+  }, 'Update');
 }
 // A CV with a template's sections, empty, ready to fill.
 const templateSections = (t) => TEMPLATES[t].map(([title, kind]) => ({ id: slugify(title), title, kind, items: [], ...(kind === 'talks' ? { order: 'date' } : {}) }));

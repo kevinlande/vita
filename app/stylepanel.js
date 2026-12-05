@@ -2,10 +2,10 @@
 // the options a style is made of. Shown beside the page view; every choice is a change
 // to cv.style (with undo) and the page redraws.
 
-import { OPTIONS, PRESETS, resolveStyle, matchPreset, ACCENTS } from './cvstyle.js?v=2026-12-05.07';
-import { renderCv } from './render.js?v=2026-12-05.07';
-import { icon } from './icons.js?v=2026-12-05.07';
-import { currentVersion } from './versions.js?v=2026-12-05.07';
+import { OPTIONS, PRESETS, resolveStyle, matchPreset, styleFor, styleFrom, styleUpdate, updateStyle, ACCENTS } from './cvstyle.js?v=2026-12-05.08';
+import { renderCv } from './render.js?v=2026-12-05.08';
+import { icon } from './icons.js?v=2026-12-05.08';
+import { currentVersion } from './versions.js?v=2026-12-05.08';
 
 const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 
@@ -22,7 +22,8 @@ export function makeStylePanel(el, { getCv, change, onClose }) {
     const cur = matchPreset(resolveStyle(cv.style));
     if (!thumbs) {
       const s = sample(cv);
-      thumbs = PRESETS.map((p) => renderCv({ ...s, style: { ...(cv.style && cv.style.paper ? { paper: cv.style.paper } : {}), preset: p.id } }, {}));
+      const paper = resolveStyle(cv.style).paper;
+      thumbs = PRESETS.map((p) => renderCv({ ...s, style: styleFor(p.id, paper) }, {}));
     }
     return PRESETS.map((p, i) =>
       '<button type="button" class="preset" data-preset="' + p.id + '" aria-pressed="' + (p.id === cur) + '" aria-describedby="pd-' + p.id + '">' +
@@ -45,11 +46,12 @@ export function makeStylePanel(el, { getCv, change, onClose }) {
     if (fresh) thumbs = '';
     const o = resolveStyle(cv.style);
     const cur = matchPreset(o);
-    const pre = PRESETS.find((p) => p.id === cur);
+    const pre = PRESETS.find((p) => p.id === cur), upd = styleUpdate(cv.style);
     el.innerHTML = '<div class="shead"><button type="button" class="b icon ghost" data-close aria-label="Close style">' + icon('x') + '</button>' +
       '<h2 id="styleH" tabindex="-1">' + (cv.versions && cv.versions.length > 1 ? 'Style for ' + esc(currentVersion(cv).name) : 'CV style') + '</h2><button type="button" class="b" data-close>Done</button></div>' +
       '<p class="lead">Start from a style, then adjust it. Used for the page, the PDF and Word; the .tex keeps its margin layout but takes the type, colour, references and footer.</p>' +
       '<p class="now">Now: <b>' + (pre ? esc(pre.name) : 'Custom') + '</b></p>' +
+      (upd ? '<p class="supd" role="status">A style update for ' + esc(upd.name) + ' is available. <button type="button" class="linkish" data-supd>Update</button></p>' : '') +
       '<div class="presets" role="group" aria-label="Styles">' + cards(cv) + '</div>' + controls(o);
     el.scrollTop = top;
     if (again) { const b = el.querySelector(again); if (b) b.focus({ preventScroll: true }); }
@@ -57,10 +59,10 @@ export function makeStylePanel(el, { getCv, change, onClose }) {
   el.addEventListener('click', (e) => {
     const cv = getCv(); if (!cv) return;
     if (e.target.closest('[data-close]')) { onClose(); return; }
+    if (e.target.closest('[data-supd]')) { const u = styleUpdate(cv.style); cv.style = updateStyle(cv.style); thumbs = ''; change('Style updated: ' + u.name); render(); return; }
     const p = e.target.closest('[data-preset]');
     if (p) {
-      const paper = resolveStyle(cv.style).paper;
-      cv.style = { ...PRESETS.find((x) => x.id === p.dataset.preset).o, preset: p.dataset.preset, paper };
+      cv.style = styleFor(p.dataset.preset, resolveStyle(cv.style).paper);
       change('Style: ' + PRESETS.find((x) => x.id === p.dataset.preset).name);
       render(); return;
     }
@@ -68,7 +70,7 @@ export function makeStylePanel(el, { getCv, change, onClose }) {
     if (b) {
       const o = resolveStyle(cv.style);
       o[b.dataset.k] = b.dataset.k === 'fontSize' ? +b.dataset.v : b.dataset.v;
-      cv.style = { ...o, preset: matchPreset(o) || 'custom' };
+      cv.style = styleFrom(o, cv.style);
       if (b.dataset.k === 'paper') thumbs = '';
       const lab = b.closest('.srow').querySelector('.lbl').textContent;
       change(lab + ': ' + b.textContent.trim());
