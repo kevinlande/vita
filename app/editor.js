@@ -5,12 +5,12 @@
 //   inspector - the fields of whatever is selected, or a form (add a presentation, settings)
 // The same selection drives click-to-edit on the page view (main.js).
 
-import { dashDate, KINDS, formatPub, blankItem, newId, slug, sortNewestFirst, isLit, lastKey, today, inlineSep, splitInlineSection } from './model.js?v=2026-12-05.05';
-import { toPlain } from './text.js?v=2026-12-05.05';
-import { cleanOrcid, crossrefWork, toRef, normDoi } from './orcid.js?v=2026-12-05.05';
-import { knownKind } from './importfind.js?v=2026-12-05.05';
-import { icon, KIND_ICON } from './icons.js?v=2026-12-05.05';
-import { currentVersion, inVersion, setIn, talkIn, counts, isFirst } from './versions.js?v=2026-12-05.05';
+import { dashDate, KINDS, formatPub, blankItem, newId, slug, sortNewestFirst, isLit, lastKey, today, inlineSep, splitInlineSection } from './model.js?v=2026-12-05.06';
+import { toPlain } from './text.js?v=2026-12-05.06';
+import { cleanOrcid, crossrefWork, toRef, normDoi } from './orcid.js?v=2026-12-05.06';
+import { knownKind } from './importfind.js?v=2026-12-05.06';
+import { icon, KIND_ICON } from './icons.js?v=2026-12-05.06';
+import { currentVersion, inVersion, setIn, talkIn, counts, isFirst } from './versions.js?v=2026-12-05.06';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const LABELS = {
@@ -191,7 +191,6 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
   function listSection(cv, s, f) {
     const lit = litCount(s, cv), talks = s.kind === 'talks', hid = 'lt-' + esc(s.id);
     let h = '<section class="lsec' + (s.hidden ? ' hid' : '') + '" id="ls-' + esc(s.id) + '" data-sec="' + esc(s.id) + '" aria-labelledby="' + hid + '"><div class="lhead" data-sec="' + esc(s.id) + '" data-key="lh-' + esc(s.id) + '">' +
-      '<button type="button" class="b icon ghost back" data-act="back-side" aria-label="All sections">' + icon('back') + '</button>' +
       '<h2 class="ltitle" id="' + hid + '">' + esc(toPlain(s.title)) + '</h2>' + hidTag(s.hidden) +
       '<span class="cnt">' + countOf(s) + (lit ? ' · <b class="newc">' + lit + ' new</b>' : '') + '</span><span class="sp"></span>';
     if (talks) {

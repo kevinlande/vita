@@ -1,25 +1,25 @@
 // Vita: open the CV (Drive, or ?local for a test copy in this browser), edit it,
 // preview it, save it, and export it.
-import { renderCv, printCss } from './render.js?v=2026-12-05.05';
-import { toTexFile } from './tex.js?v=2026-12-05.05';
-import { importTex } from './importtex.js?v=2026-12-05.05';
-import { today, upgrade, rangePresets, isLit, HL_COLORS } from './model.js?v=2026-12-05.05';
-import { makeAuth, makeDrive, store } from './google.js?v=2026-12-05.05';
-import { makeDriveStorage, makeLocalStorage, decode, FIRST_TITLE } from './storage.js?v=2026-12-05.05';
-import { toDocx } from './docx.js?v=2026-12-05.05';
-import { defaultStyle } from './importtex.js?v=2026-12-05.05';
-import { makeEditor } from './editor.js?v=2026-12-05.05';
-import { makeStylePanel } from './stylepanel.js?v=2026-12-05.05';
-import { resolveStyle } from './cvstyle.js?v=2026-12-05.05';
-import { ensureVersions, syncIn, currentVersion, isFirst, addVersion, removeVersion, setMode, forSave, exportName, versionFromSnapshot, snapshotOf } from './versions.js?v=2026-12-05.05';
-import { icon } from './icons.js?v=2026-12-05.05';
-import { docxLines } from './importdocx.js?v=2026-12-05.05';
-import { pdfLines } from './importpdf.js?v=2026-12-05.05';
-import { checkOrcid, suggestOrcid, orcidOk } from './orcid.js?v=2026-12-05.05';
-import { makeOrcidSheet } from './orcidsheet.js?v=2026-12-05.05';
-import { texLines, isVitaTex } from './importtexlines.js?v=2026-12-05.05';
-import { makeReview } from './importreview.js?v=2026-12-05.05';
-import { mergeInto } from './importfind.js?v=2026-12-05.05';
+import { renderCv, printCss } from './render.js?v=2026-12-05.06';
+import { toTexFile } from './tex.js?v=2026-12-05.06';
+import { importTex } from './importtex.js?v=2026-12-05.06';
+import { today, upgrade, rangePresets, isLit, HL_COLORS } from './model.js?v=2026-12-05.06';
+import { makeAuth, makeDrive, store } from './google.js?v=2026-12-05.06';
+import { makeDriveStorage, makeLocalStorage, decode, FIRST_TITLE } from './storage.js?v=2026-12-05.06';
+import { toDocx } from './docx.js?v=2026-12-05.06';
+import { defaultStyle } from './importtex.js?v=2026-12-05.06';
+import { makeEditor } from './editor.js?v=2026-12-05.06';
+import { makeStylePanel } from './stylepanel.js?v=2026-12-05.06';
+import { resolveStyle } from './cvstyle.js?v=2026-12-05.06';
+import { ensureVersions, syncIn, currentVersion, isFirst, addVersion, removeVersion, setMode, forSave, exportName, versionFromSnapshot, snapshotOf } from './versions.js?v=2026-12-05.06';
+import { icon } from './icons.js?v=2026-12-05.06';
+import { docxLines } from './importdocx.js?v=2026-12-05.06';
+import { pdfLines } from './importpdf.js?v=2026-12-05.06';
+import { checkOrcid, suggestOrcid, orcidOk } from './orcid.js?v=2026-12-05.06';
+import { makeOrcidSheet } from './orcidsheet.js?v=2026-12-05.06';
+import { texLines, isVitaTex } from './importtexlines.js?v=2026-12-05.06';
+import { makeReview } from './importreview.js?v=2026-12-05.06';
+import { mergeInto } from './importfind.js?v=2026-12-05.06';
 
 const $ = (id) => document.getElementById(id);
 const local = new URLSearchParams(location.search).has('local');
@@ -49,7 +49,7 @@ function pushUndo() {
   if (lastSnap && lastSnap !== JSON.stringify(cv)) { undo.push(lastSnap); if (undo.length > 100) undo.shift(); redo.length = 0; }
   snapshot(); buttons();
 }
-function buttons() { $('undo').disabled = !undo.length; $('redo').disabled = !redo.length; }
+function buttons() { $('undo').disabled = !undo.length; $('redo').disabled = !redo.length; document.querySelector('#more [data-do="redo"]').disabled = !redo.length; }
 function step(from, to) {
   if (!from.length) return;
   if (!toastUndoFn && !$('toastUndo').hidden) $('toast').hidden = true;   // its Undo is spent
@@ -630,6 +630,9 @@ $('more').addEventListener('click', async (e) => {
   const b = e.target.closest('[data-do]'); if (!b || !cv) return;
   $('more').hidden = true;
   switch (b.dataset.do) {
+    case 'redo': closePops(); $('redo').click(); return;
+    case 'style': closePops(); $('styleBtn').click(); return;
+    case 'hl': togglePop($('hlpop'), $('moreBtn')); $('hlpop').querySelector('select, input, button')?.focus(); return;
     case 'print': {
       const was = $('ws').dataset.view, title = document.title;
       setView('page'); document.title = shownName();

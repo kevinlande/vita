@@ -2,10 +2,10 @@
 // style (cvstyle.js) it follows the typeface, size, colour, references, refereed marks,
 // AOS/AOC lines and footer; headings stay in the margin and dates on the left.
 
-import { PREAMBLE } from './tex-preamble.js?v=2026-12-05.05';
-import { toTex } from './text.js?v=2026-12-05.05';
-import { grouped, visibleSections, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex } from './model.js?v=2026-12-05.05';
-import { resolveStyle, formatPubStyled, refMark, aosSections, showNote, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-05.05';
+import { PREAMBLE } from './tex-preamble.js?v=2026-12-05.06';
+import { toTex } from './text.js?v=2026-12-05.06';
+import { grouped, visibleSections, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex } from './model.js?v=2026-12-05.06';
+import { resolveStyle, formatPubStyled, refMark, aosSections, showNote, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-05.06';
 
 // Highlighting (only added when something is lit): rows get a cyan band, references a cyan box.
 const HL_MACROS = String.raw`
