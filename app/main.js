@@ -1,17 +1,21 @@
 // Vita: open the CV (Drive, or ?local for a test copy in this browser), edit it,
 // preview it, save it, and export it.
-import { renderCv, printCss } from './render.js?v=2026-12-04.09';
-import { toTexFile } from './tex.js?v=2026-12-04.09';
-import { importTex } from './importtex.js?v=2026-12-04.09';
-import { today, upgrade, rangePresets, isLit } from './model.js?v=2026-12-04.09';
-import { makeAuth, makeDrive, store } from './google.js?v=2026-12-04.09';
-import { makeDriveStorage, makeLocalStorage, decode, FIRST_TITLE } from './storage.js?v=2026-12-04.09';
-import { toDocx } from './docx.js?v=2026-12-04.09';
-import { defaultStyle } from './importtex.js?v=2026-12-04.09';
-import { makeEditor } from './editor.js?v=2026-12-04.09';
-import { makeStylePanel } from './stylepanel.js?v=2026-12-04.09';
-import { ensureVersions, syncIn, currentVersion, isFirst, addVersion, removeVersion, setMode, forSave, exportName, versionFromSnapshot, snapshotOf } from './versions.js?v=2026-12-04.09';
-import { icon } from './icons.js?v=2026-12-04.09';
+import { renderCv, printCss } from './render.js?v=2026-12-04.10';
+import { toTexFile } from './tex.js?v=2026-12-04.10';
+import { importTex } from './importtex.js?v=2026-12-04.10';
+import { today, upgrade, rangePresets, isLit } from './model.js?v=2026-12-04.10';
+import { makeAuth, makeDrive, store } from './google.js?v=2026-12-04.10';
+import { makeDriveStorage, makeLocalStorage, decode, FIRST_TITLE } from './storage.js?v=2026-12-04.10';
+import { toDocx } from './docx.js?v=2026-12-04.10';
+import { defaultStyle } from './importtex.js?v=2026-12-04.10';
+import { makeEditor } from './editor.js?v=2026-12-04.10';
+import { makeStylePanel } from './stylepanel.js?v=2026-12-04.10';
+import { ensureVersions, syncIn, currentVersion, isFirst, addVersion, removeVersion, setMode, forSave, exportName, versionFromSnapshot, snapshotOf } from './versions.js?v=2026-12-04.10';
+import { icon } from './icons.js?v=2026-12-04.10';
+import { docxLines } from './importdocx.js?v=2026-12-04.10';
+import { texLines, isVitaTex } from './importtexlines.js?v=2026-12-04.10';
+import { makeReview } from './importreview.js?v=2026-12-04.10';
+import { mergeInto } from './importfind.js?v=2026-12-04.10';
 
 const $ = (id) => document.getElementById(id);
 const local = new URLSearchParams(location.search).has('local');
@@ -144,8 +148,10 @@ const editor = makeEditor($('ws'), { getCv: () => cv, change, announce, onSelect
 // undoes the last change to the CV.
 const typedIn = new WeakSet();
 document.addEventListener('input', (e) => { if (e.target.matches('input, textarea')) typedIn.add(e.target); }, true);
+// A sheet (New CV, the import review) is open: the workspace's keys wait.
+const sheetOpen = () => !!document.querySelector('.scrim:not([hidden])');
 document.addEventListener('keydown', (e) => {
-  if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 'z') return;
+  if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 'z' || sheetOpen()) return;
   const t = e.target;
   if (t.matches('input:not([type=checkbox]), textarea') && (typedIn.has(t) || !t.closest('#ws') || t.id === 'filter')) return;
   e.preventDefault(); if (e.shiftKey) step(redo, undo); else step(undo, redo);
@@ -164,7 +170,7 @@ function setView(v) {
 }
 $('view').addEventListener('click', (e) => { const b = e.target.closest('[data-view]'); if (!b) return; if (styling()) closeStyle(); if (viewing && b.dataset.view === 'list') closeSnap(); setView(b.dataset.view); });
 document.addEventListener('keydown', (e) => {
-  if (e.key.toLowerCase() !== 'p' || e.metaKey || e.ctrlKey || e.altKey || e.target.matches('input, textarea, select, [contenteditable]')) return;
+  if (e.key.toLowerCase() !== 'p' || e.metaKey || e.ctrlKey || e.altKey || sheetOpen() || e.target.matches('input, textarea, select, [contenteditable]')) return;
   e.preventDefault();
   if (styling()) { closeStyle(); return; }
   if (viewing) { closeSnap(); return; }
@@ -397,7 +403,7 @@ $('side').addEventListener('click', (e) => {
   if (e.target.closest('[data-snapmore]')) { snapsAll = true; editor.render(); const l = [...document.querySelectorAll('#side [data-snap]')]; if (l[3]) l[3].focus(); }
 });
 // Escape closes the snapshot (after any open menu). Runs before the menus' own handler.
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && viewing && !document.querySelector('.pop:not([hidden])') && !e.target.matches('input, textarea, select')) closeSnap(); }, true);
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && viewing && !sheetOpen() && !document.querySelector('.pop:not([hidden])') && !e.target.matches('input, textarea, select')) closeSnap(); }, true);
 
 /* ---------------------------------------------------------------- export menu */
 function download(name, text, type) {
@@ -524,10 +530,7 @@ $('more').addEventListener('click', async (e) => {
       break;
     }
     case 'importDrive': {
-      const got = await fromDrive(); if (!got) break;
-      const next = readCv(got.name, got.bytes); if (!next) break;
-      if (!confirm('Replace the CV with ' + got.name + '? (Undo brings the current one back.)')) break;
-      pushUndo(); cv = ensureVersions(upgrade(next)); change('Imported ' + got.name); editor.render(); renderTabs();
+      const got = await fromDrive(); if (got) importInto(got.name, got.bytes);
       break;
     }
     case 'signout':
@@ -539,18 +542,40 @@ $('more').addEventListener('click', async (e) => {
   }
 });
 const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
-// A .tex or .json (bytes) as a CV, or null after saying why not.
-function readCv(name, bytes) {
-  let next;
-  try { next = /\.tex$/i.test(name) ? importTex(decode(bytes)).cv : JSON.parse(decode(bytes)); } catch (err) { toast('Couldn’t read ' + name + ': ' + err.message, 6000); return null; }
-  if (!next || !Array.isArray(next.sections)) { toast(name + ' isn’t a Vita CV (a .tex or Vita’s .json).', 6000); return null; }
-  return next;
+// A file (bytes) to import: { cv } when it's read exactly (Vita's .json and .tex), { lines }
+// when it goes through the review (Word, other LaTeX CVs), or null after saying why not.
+const IMPORTABLE = /\.(tex|json|docx)$/i;
+async function readFile(name, bytes) {
+  try {
+    if (/\.json$/i.test(name)) {
+      const next = JSON.parse(decode(bytes));
+      if (!next || !Array.isArray(next.sections)) { toast(name + ' isn’t a Vita .json.', 6000); return null; }
+      return { cv: next };
+    }
+    if (/\.tex$/i.test(name)) {
+      const src = decode(bytes);
+      if (isVitaTex(src)) return { cv: importTex(src).cv };
+      const lines = texLines(src);
+      if (!lines.length) { toast('Found nothing to read in ' + name + '.', 6000); return null; }
+      return { lines };
+    }
+    if (/\.docx$/i.test(name)) {
+      const lines = await docxLines(bytes);
+      if (!lines.length) { toast(name + ' has no text Vita can read.', 6000); return null; }
+      return { lines };
+    }
+    if (/\.pdf$/i.test(name)) { toast('PDFs can’t be imported yet. Open it in Word or Google Docs and save it as .docx, then import that.', 9000); return null; }
+    if (/\.doc$/i.test(name)) { toast('That’s an old Word file (.doc). Save it as .docx in Word, then import that.', 8000); return null; }
+    toast(name + ' isn’t a file Vita can import (.docx, .tex or .json).', 6000); return null;
+  } catch (err) { toast('Couldn’t read ' + name + ': ' + err.message, 7000); return null; }
 }
+const review = makeReview($('review'), { announce });
+const baseName = (n) => n.replace(/\.(tex|json|docx)$/i, '');
 // A file chosen in Google's picker: { name, bytes }, or null if none.
 async function fromDrive() {
   try {
     const doc = await storage.pick('cv'); if (!doc) return null;
-    if (!/\.(tex|json)$/i.test(doc.name)) { toast(doc.name + ' isn’t a .tex or .json.', 6000); return null; }
+    if (!IMPORTABLE.test(doc.name) && doc.mimeType !== 'application/vnd.google-apps.document') { await readFile(doc.name, null); return null; }
     status('Reading ' + doc.name + '…');
     const got = await storage.readPicked(doc);
     if (cv) status(dirty ? 'Edited' : 'Saved', dirty ? '' : 'ok'); else status('Not set up yet');
@@ -559,12 +584,35 @@ async function fromDrive() {
 }
 $('open').addEventListener('change', async (e) => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-  const next = readCv(f.name, new Uint8Array(await f.arrayBuffer()));
-  if (!next) return;
-  if (cv === null) { firstCv(next, f.name); return; }
-  if (!confirm('Replace the CV with ' + f.name + '? (Undo brings the current one back.)')) return;
-  pushUndo(); cv = ensureVersions(upgrade(next)); change('Imported ' + f.name); editor.render(); renderTabs();
+  importInto(f.name, new Uint8Array(await f.arrayBuffer()));
 });
+// Import from inside a CV (or at the first run). Vita's own files replace the CV, as before;
+// anything else goes through the review, then into a new CV or added to this one.
+async function importInto(name, bytes) {
+  const got = await readFile(name, bytes); if (!got) return;
+  if (cv === null) {
+    if (got.cv) { firstCv(got.cv, name); return; }
+    review.open({ name, lines: got.lines, button: 'Use this CV', onDone: (next) => firstCv(withStyle(next), name) });
+    return;
+  }
+  if (got.cv) {
+    if (!confirm('Replace the CV with ' + name + '? (Undo brings the current one back.)')) return;
+    pushUndo(); cv = ensureVersions(upgrade(got.cv)); change('Imported ' + name); editor.render(); renderTabs();
+    return;
+  }
+  review.open({ name, lines: got.lines, canAdd: true, into: 'new', onDone: async (next, into) => {
+    if (into === 'add') {
+      pushUndo();
+      const r = mergeInto(cv, next);
+      change('Imported ' + name); editor.render(); renderTabs();
+      toast('Added ' + r.secs + ' section' + (r.secs === 1 ? '' : 's') + ' and ' + r.items + ' entr' + (r.items === 1 ? 'y' : 'ies') + (r.same ? ' (' + r.same + ' already there)' : '') + '.', 6000, true);
+      return;
+    }
+    await makeCv(uniqueTitle(next.person.name ? next.person.name + ' CV' : baseName(name)), withStyle(next));
+  } });
+}
+// A CV from a file starts in the open CV's style (or the default).
+const withStyle = (next) => { if (!next.style) next.style = JSON.parse(JSON.stringify((cv && cv.style) || defaultStyle())); return next; };
 
 /* ---------------------------------------------------------------- several CVs */
 // The CVs at the top of the sidebar: the open one ticked; ⋯ for rename, duplicate, delete.
@@ -707,8 +755,7 @@ $('newcv').addEventListener('click', async (e) => {
   if (opt && !e.target.closest('input, button, label')) { const r = opt.querySelector('input[name="ncFrom"]'); r.checked = true; ncSync(); }
   if (e.target.closest('#ncPickLocal')) { $('ncFile').click(); return; }
   if (e.target.closest('#ncPickDrive')) {
-    const got = await fromDrive(); if (!got) return;
-    const next = readCv(got.name, got.bytes); if (next) ncChosen(next, got.name);
+    const got = await fromDrive(); if (got) ncFile(got.name, got.bytes);
     return;
   }
   if (e.target.closest('#ncCreate')) createNewCv();
@@ -716,11 +763,21 @@ $('newcv').addEventListener('click', async (e) => {
 function ncChosen(next, name) {
   ncFileCv = next; $('ncFileName').textContent = name;
   document.querySelector('input[name="ncFrom"][value="file"]').checked = true; ncSync();
-  if (!$('ncName').value.trim()) { $('ncName').value = name.replace(/\.(tex|json)$/i, ''); }
+  if (!$('ncName').value.trim()) { $('ncName').value = baseName(name); }
+}
+// A file chosen in the New CV sheet: Vita's own are taken as they are; others are reviewed
+// first, and Create CV in the review makes the CV.
+async function ncFile(name, bytes) {
+  const got = await readFile(name, bytes); if (!got) return;
+  if (got.cv) { ncChosen(got.cv, name); return; }
+  $('newcv').hidden = true;
+  review.open({ name, lines: got.lines, button: 'Create CV',
+    onClose: () => { $('newcv').hidden = false; $('ncPickLocal').focus(); },
+    onDone: (next) => { $('newcv').hidden = false; ncChosen(next, name); createNewCv(); } });
 }
 $('ncFile').addEventListener('change', async (e) => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-  const next = readCv(f.name, new Uint8Array(await f.arrayBuffer())); if (next) ncChosen(next, f.name);
+  ncFile(f.name, new Uint8Array(await f.arrayBuffer()));
 });
 // Keep Tab inside the sheet; Escape closes it.
 $('newcv').addEventListener('keydown', (e) => {
@@ -747,17 +804,22 @@ async function createNewCv() {
       sections: TEMPLATES[t].map(([title, kind]) => ({ id: slugify(title), title, kind, items: [], ...(kind === 'talks' ? { order: 'date' } : {}) })) };
   }
   if (other) next.person = blankPerson;
-  const title = uniqueTitle(name);
+  if (from === 'file') withStyle(next);
+  $('ncCreate').disabled = true;
+  if (await makeCv(uniqueTitle(name), next)) { $('newcv').hidden = true; ncBack = null; }
+  $('ncCreate').disabled = false;
+}
+// Save next as a new CV called title and open it. -> true when made.
+async function makeCv(title, next) {
   next.title = title;
-  $('ncCreate').disabled = true; status('Making the CV…');
+  status('Making the CV…');
   try {
     if (dirty) await save();
     const r = await storage.createCv(title, forSave(ensureVersions(upgrade(next))));
-    $('newcv').hidden = true; ncBack = null;
     await loadCvs(); await switchCv(r.id, true);
     toast('Made “' + title + '”.', 5000);
-  } catch (err) { toast('Couldn’t make it: ' + err.message, 7000); status(dirty ? 'Edited' : 'Saved', dirty ? '' : 'ok'); }
-  $('ncCreate').disabled = false;
+    return true;
+  } catch (err) { toast('Couldn’t make it: ' + err.message, 7000); status(dirty ? 'Edited' : 'Saved', dirty ? '' : 'ok'); return false; }
 }
 
 /* ---------------------------------------------------------------- start */
@@ -792,8 +854,8 @@ function showSetup() {
       '<label><input type="radio" name="sfold" value="pick"> A folder I choose in Google Drive… <span id="sfName" class="muted"></span></label>' +
       '</fieldset>') +
     '<fieldset><legend>Start from</legend><div class="starts">' +
-    (local ? '' : '<button type="button" class="b pri" data-start="drive">My CV in Google Drive (.tex or .json)…</button>') +
-    '<button type="button" class="b' + (local ? ' pri' : '') + '" data-start="file">A .tex or .json on this computer…</button>' +
+    (local ? '' : '<button type="button" class="b pri" data-start="drive">My CV in Google Drive (Word, Google Doc, .tex)…</button>') +
+    '<button type="button" class="b' + (local ? ' pri' : '') + '" data-start="file">My CV on this computer (Word, .tex)…</button>' +
     '<button type="button" class="b ghost" data-start="blank">A blank CV</button>' +
     '</div></fieldset></section>';
 }
@@ -820,8 +882,7 @@ $('list').addEventListener('click', async (e) => {
   const b = e.target.closest('[data-start]'); if (!b || cv) return;
   if (b.dataset.start === 'file') { $('open').click(); return; }
   if (b.dataset.start === 'blank') { firstCv(blankCv(), null); return; }
-  const got = await fromDrive(); if (!got) return;
-  const next = readCv(got.name, got.bytes); if (next) firstCv(next, got.name);
+  const got = await fromDrive(); if (got) importInto(got.name, got.bytes);
 });
 
 function need(t) {

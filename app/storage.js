@@ -18,7 +18,7 @@
 // beside it (last 30 kept).
 // Local (?local): this browser only, seeded from data/cv.json, for trying things out.
 
-import { today } from './model.js?v=2026-12-04.09';
+import { today } from './model.js?v=2026-12-04.10';
 
 export const FILE = 'cv.json';
 export const APP_FOLDER = 'Vita';
@@ -203,6 +203,7 @@ export function makeDriveStorage(drive, memo) {
 
   async function readPicked(doc) {
     await drive.settle(doc.id);
+    if (doc.mimeType === 'application/vnd.google-apps.document') return { name: doc.name + '.docx', bytes: await drive.exportDocx(doc.id) };
     return { name: doc.name, bytes: await drive.readBytes(doc.id) };
   }
 

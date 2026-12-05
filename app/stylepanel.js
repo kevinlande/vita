@@ -2,10 +2,10 @@
 // the options a style is made of. Shown beside the page view; every choice is a change
 // to cv.style (with undo) and the page redraws.
 
-import { OPTIONS, PRESETS, resolveStyle, matchPreset, ACCENTS } from './cvstyle.js?v=2026-12-04.09';
-import { renderCv } from './render.js?v=2026-12-04.09';
-import { icon } from './icons.js?v=2026-12-04.09';
-import { currentVersion } from './versions.js?v=2026-12-04.09';
+import { OPTIONS, PRESETS, resolveStyle, matchPreset, ACCENTS } from './cvstyle.js?v=2026-12-04.10';
+import { renderCv } from './render.js?v=2026-12-04.10';
+import { icon } from './icons.js?v=2026-12-04.10';
+import { currentVersion } from './versions.js?v=2026-12-04.10';
 
 const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 

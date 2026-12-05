@@ -125,6 +125,8 @@ export function makeDrive(auth) {
   }
   async function readText(id) { return (await call(DRIVE + 'files/' + id + '?alt=media')).text(); }
   async function readBytes(id) { return new Uint8Array(await (await call(DRIVE + 'files/' + id + '?alt=media')).arrayBuffer()); }
+  // A Google Doc as a Word file (a picked Doc can be exported with drive.file).
+  async function exportDocx(id) { return new Uint8Array(await (await call(DRIVE + 'files/' + id + '/export?mimeType=' + encodeURIComponent('application/vnd.openxmlformats-officedocument.wordprocessingml.document'))).arrayBuffer()); }
   async function update(id, body, type) {
     return (await call(UPLOAD + 'files/' + id + '?uploadType=media&fields=id,modifiedTime', { method: 'PATCH', headers: { 'Content-Type': type }, body })).json();
   }
@@ -195,7 +197,7 @@ export function makeDrive(auth) {
         .setOAuthToken(t)
         .setDeveloperKey(cfg.pickerKey)
         .setAppId(cfg.clientId.split('-')[0])
-        .setTitle(folders ? 'Choose the folder to keep your CV in' : 'Choose your CV (.tex or .json)')
+        .setTitle(folders ? 'Choose the folder to keep your CV in' : 'Choose your CV (Word, Google Doc, .tex or .json)')
         .setCallback((d) => {
           if (d.action === P.Action.PICKED) { const x = d.docs[0]; ok({ id: x.id, name: x.name, mimeType: x.mimeType }); }
           else if (d.action === P.Action.CANCEL) ok(null);
@@ -203,5 +205,5 @@ export function makeDrive(auth) {
         .build().setVisible(true);
     });
   }
-  return { find, findMarked, mark, folder, meta, readText, readBytes, update, create, copy, rename, list, trash, untrash, settle, pick };
+  return { find, findMarked, mark, folder, meta, readText, readBytes, exportDocx, update, create, copy, rename, list, trash, untrash, settle, pick };
 }
