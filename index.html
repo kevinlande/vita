@@ -3,20 +3,22 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="vita-version" content="2026-12-05.04">
+<meta name="vita-version" content="2026-12-05.05">
 <title>Vita</title>
 <meta name="description" content="Your CV as data: edit it, print it, export LaTeX.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Vita">
-<link rel="stylesheet" href="app/style.css?v=2026-12-05.04">
+<link rel="icon" href="app/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="app/icon-180.png">
+<link rel="stylesheet" href="app/style.css?v=2026-12-05.05">
 <style id="printcss"></style>
 <script src="config.js"></script>
 <script src="https://accounts.google.com/gsi/client" async></script>
-<script type="module" src="app/main.js?v=2026-12-05.04"></script>
+<script type="module" src="app/main.js?v=2026-12-05.05"></script>
 </head>
 <body>
 <header class="bar">
-  <div class="brand"><svg class="logo" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h4"/></svg><h1>Vita</h1><span id="status" class="status"></span></div>
+  <div class="brand"><img class="logo" src="app/favicon.svg" width="20" height="20" alt=""><h1>Vita</h1><span id="status" class="status"></span></div>
   <div class="menu vtabs" id="vtabs">
     <div id="vtablist" class="vtablist" role="group" aria-label="Versions"></div>
     <button type="button" class="b ghost vadd" id="vaddBtn" title="Another version of this CV, such as a 2-page one for a grant" aria-expanded="false" aria-controls="vnew"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Version</span></button>

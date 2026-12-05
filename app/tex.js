@@ -2,10 +2,10 @@
 // style (cvstyle.js) it follows the typeface, size, colour, references, refereed marks,
 // AOS/AOC lines and footer; headings stay in the margin and dates on the left.
 
-import { PREAMBLE } from './tex-preamble.js?v=2026-12-05.04';
-import { toTex } from './text.js?v=2026-12-05.04';
-import { grouped, visibleSections, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex } from './model.js?v=2026-12-05.04';
-import { resolveStyle, formatPubStyled, refMark, aosSections, showNote, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-05.04';
+import { PREAMBLE } from './tex-preamble.js?v=2026-12-05.05';
+import { toTex } from './text.js?v=2026-12-05.05';
+import { grouped, visibleSections, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex } from './model.js?v=2026-12-05.05';
+import { resolveStyle, formatPubStyled, refMark, aosSections, showNote, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-05.05';
 
 // Highlighting (only added when something is lit): rows get a cyan band, references a cyan box.
 const HL_MACROS = String.raw`
@@ -115,6 +115,8 @@ export function toTexFile(cv) {
     extra.push('\\definecolor{accent}{HTML}{' + ACCENTS[o.accent] + '}', '\\hypersetup{allcolors=accent}',
       '\\let\\oldsection\\section', '\\renewcommand{\\section}[2]{\\oldsection{\\color{accent}#1}{#2}}');
   }
+  // The ORCID iD icon (orcidlink, TeX Live 2021 and later; without it, no icon).
+  if (p.orcid) extra.push('\\IfFileExists{orcidlink.sty}{\\usepackage{orcidlink}}{\\providecommand{\\orcidlink}[1]{ORCID:}}');
   if (extra.length) pre += '\n' + extra.join('\n') + '\n';
   const anyLit = cv.highlight && cv.highlight.on;
   const lines = [pre + (anyLit ? HL_MACROS.replace('\\definecolor{hl}{rgb}{0.62,0.94,0.94}', '\\definecolor{hl}{HTML}{' + hlHex(cv.highlight) + '}') : ''), '\\begin{document}', '',
@@ -123,6 +125,7 @@ export function toTexFile(cv) {
   const right = [];
   if (p.email) right.push('\\textit{E-mail:} \\email{' + toTex(p.email) + '}');
   if (p.website) right.push('\\textit{Website:} \\href{' + p.website + '}{' + toTex(p.website) + '}');
+  if (p.orcid) right.push('\\orcidlink{' + p.orcid + '}\\,\\href{https://orcid.org/' + p.orcid + '}{' + p.orcid + '}');
   const n = Math.max(p.address.length, right.length);
   lines.push('\\section{Contact Information}',
     '\\newlength{\\rcollength}\\setlength{\\rcollength}{2.35in}%',

@@ -2,10 +2,10 @@
 // CV (tick); "Not mine" hides a work for good. Add and update applies the ticked ones as one
 // change (Undo takes it back). The checking itself is in orcid.js.
 
-import { checkOrcid, guessSection, orcidOk } from './orcid.js?v=2026-12-05.04';
-import { newId, today } from './model.js?v=2026-12-05.04';
-import { formatPubStyled, resolveStyle } from './cvstyle.js?v=2026-12-05.04';
-import { toHtml, toPlain } from './text.js?v=2026-12-05.04';
+import { checkOrcid, guessSection, orcidOk } from './orcid.js?v=2026-12-05.05';
+import { newId, today } from './model.js?v=2026-12-05.05';
+import { formatPubStyled, resolveStyle } from './cvstyle.js?v=2026-12-05.05';
+import { toHtml, toPlain } from './text.js?v=2026-12-05.05';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const LABEL = { doi: 'DOI', year: 'Year', venue: 'Venue', status: 'Status' };
@@ -17,7 +17,7 @@ function insertAt(s, ref) {
   return i < 0 ? s.items.length : i;
 }
 
-export function makeOrcidSheet(root, { getCv, change, announce, render }) {
+export function makeOrcidSheet(root, { getCv, change, announce, render, toDetails }) {
   let found = null, back = null;
   const pubSecs = () => getCv().sections.filter((s) => s.kind === 'publications');
 
@@ -58,7 +58,8 @@ export function makeOrcidSheet(root, { getCv, change, announce, render }) {
   }
   function summary() {
     const n = found.works.length, a = found.added.length, c = found.changed.length;
-    return n + ' work' + (n === 1 ? '' : 's') + ' on ORCID: ' + [a && a + ' new', c && c + ' with updates', found.same && found.same + ' already in your CV', found.ignored && found.ignored + ' set aside'].filter(Boolean).join(', ') + '.';
+    const rest = [found.same && found.same + ' already in your CV as they are', found.ignored && found.ignored + ' set aside'].filter(Boolean);
+    return n + ' work' + (n === 1 ? '' : 's') + ' on ORCID' + (a || c ? '' : ', all in your CV') + (rest.length && (a || c) ? '; ' + rest.join(', ') : rest.length && found.ignored ? ' (' + found.ignored + ' set aside)' : '') + '.';
   }
 
   function apply() {
@@ -96,6 +97,7 @@ export function makeOrcidSheet(root, { getCv, change, announce, render }) {
     if (b.dataset.o === 'close') close();
     else if (b.dataset.o === 'apply') apply();
     else if (b.dataset.o === 'ignore') ignore(b.closest('.orcrow'));
+    else if (b.dataset.o === 'details') { back = null; close(); if (toDetails) toDetails(); }
   });
   root.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); return; }
@@ -110,7 +112,10 @@ export function makeOrcidSheet(root, { getCv, change, announce, render }) {
     back = from || document.activeElement;
     const cv = getCv();
     root.hidden = false;
-    if (!orcidOk(cv.person.orcid)) { frame('<p>Add your ORCID iD in <b>Your details</b> first.</p>', false); root.querySelector('[data-o="close"]').focus(); return; }
+    if (!orcidOk(cv.person.orcid)) {
+      frame('<p>Vita needs your ORCID iD to look up your publications.</p><p><button type="button" class="b pri" data-o="details">Add it in Your details</button></p>', false);
+      root.querySelector('[data-o="details"]').focus(); return;
+    }
     if (result) found = result;
     else {
       frame('<p class="hint" role="status" id="orcProg">Asking ORCID…</p>', false);

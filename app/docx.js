@@ -4,10 +4,10 @@
 // put headings above their entries. Highlighted entries are shaded cyan; the footer is
 // "Lande CV (date), page N of M", a page number, or nothing. Word, Pages and Google Docs open it.
 
-import { parseInline, fullUrl } from './text.js?v=2026-12-05.04';
-import { grouped, visibleSections, today, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex } from './model.js?v=2026-12-05.04';
-import { resolveStyle, formatPubStyled, refMark, aosSections, showNote, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-05.04';
-import { zip } from './zip.js?v=2026-12-05.04';
+import { parseInline, fullUrl } from './text.js?v=2026-12-05.05';
+import { grouped, visibleSections, today, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex } from './model.js?v=2026-12-05.05';
+import { resolveStyle, formatPubStyled, refMark, aosSections, showNote, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-05.05';
+import { zip } from './zip.js?v=2026-12-05.05';
 
 const LINK = '00004D';
 let HL = '9FF0F0';   // the highlight colour, set from the CV in toDocx
@@ -47,6 +47,7 @@ export function toDocx(cv, opts = {}) {
     if (f.spacing) s.push('<w:spacing w:val="' + f.spacing + '"/>');
     if (f.sz) s.push('<w:sz w:val="' + f.sz + '"/><w:szCs w:val="' + f.sz + '"/>');
     if (f.shd) s.push('<w:shd w:val="clear" w:color="auto" w:fill="' + HL + '"/>');
+    if (f.fill) s.push('<w:shd w:val="clear" w:color="auto" w:fill="' + f.fill + '"/>');
     return s.length ? '<w:rPr>' + s.join('') + '</w:rPr>' : '';
   };
   const text = (t, f = {}) => {
@@ -189,12 +190,15 @@ export function toDocx(cv, opts = {}) {
   /* ---- the document ---- */
   const mail = p.email ? runs('[' + p.email + '](mailto:' + p.email + ')') : '';
   const web = p.website ? runs('[' + p.website + '](' + p.website + ')') : '';
+  // ORCID iD: a green "iD" mark (Word has no icon to hand) and the iD, linked to the record.
+  const orcid = p.orcid ? text(' iD ', { b: true, color: 'FFFFFF', fill: 'A6CE39', sz: size - 2 }) + text(' ') + runs('[' + p.orcid + '](https://orcid.org/' + p.orcid + ')') : '';
   if (o.header === 'split') {
     parts.push(para(text(p.name, { b: true, sz: size + 4 }) + text('\t') + text('Curriculum Vitae', { b: true, i: true, sz: size + 4 }) + text(' | ' + date, { b: true, sz: size + 4 }),
       { tabs: [{ pos: textW, right: true }], border: true, after: 14 * TW }));
     const right = [];
     if (mail) right.push(text('E-mail: ', { i: true }) + mail);
     if (web) right.push(text('Website: ', { i: true }) + web);
+    if (orcid) right.push(orcid);
     const contactW = Math.round(2.35 * IN);
     const contact = table([W - contactW, contactW], [
       para((p.address || []).map((l, i) => (i ? br : '') + runs(l)).join('')),
@@ -205,7 +209,7 @@ export function toDocx(cv, opts = {}) {
   } else {
     const addr = (p.address || []).join(', ');
     const sep = text(' · ');
-    const contact = [mail, web].filter(Boolean).join(sep);
+    const contact = [mail, web, orcid].filter(Boolean).join(sep);
     if (o.header === 'center') {
       parts.push(para(text(p.name, { caps: true, color: coloured ? AC : null, sz: Math.round(size * 1.9) }), { jc: 'center' }));
       if (addr) parts.push(para(runs(addr), { jc: 'center' }));

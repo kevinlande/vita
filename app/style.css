@@ -368,6 +368,8 @@ body.moving, body.moving * { -webkit-user-select: none !important; user-select: 
 .cv .body { min-width: 0; }
 .cv .para { margin: 0; }
 .cv .contact { display: grid; grid-template-columns: 1fr 2.35in; }
+.cv .orcid a { white-space: nowrap; }
+.cv .orcid-ic { display: inline-block; width: 1em; height: 1em; vertical-align: -.14em; margin-right: .3em; }
 .cv .ghead { font-weight: bold; margin: 0 0 3pt; }
 .cv .ghead a { color: var(--link); }
 .cv.accent .ghead a { color: inherit; }

@@ -5,11 +5,12 @@
 //   inspector - the fields of whatever is selected, or a form (add a presentation, settings)
 // The same selection drives click-to-edit on the page view (main.js).
 
-import { KINDS, formatPub, blankItem, newId, slug, sortNewestFirst, isLit, lastKey, today, inlineSep, splitInlineSection } from './model.js?v=2026-12-05.04';
-import { toPlain } from './text.js?v=2026-12-05.04';
-import { cleanOrcid, crossrefWork, toRef, normDoi } from './orcid.js?v=2026-12-05.04';
-import { icon, KIND_ICON } from './icons.js?v=2026-12-05.04';
-import { currentVersion, inVersion, setIn, talkIn, counts, isFirst } from './versions.js?v=2026-12-05.04';
+import { dashDate, KINDS, formatPub, blankItem, newId, slug, sortNewestFirst, isLit, lastKey, today, inlineSep, splitInlineSection } from './model.js?v=2026-12-05.05';
+import { toPlain } from './text.js?v=2026-12-05.05';
+import { cleanOrcid, crossrefWork, toRef, normDoi } from './orcid.js?v=2026-12-05.05';
+import { knownKind } from './importfind.js?v=2026-12-05.05';
+import { icon, KIND_ICON } from './icons.js?v=2026-12-05.05';
+import { currentVersion, inVersion, setIn, talkIn, counts, isFirst } from './versions.js?v=2026-12-05.05';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const LABELS = {
@@ -135,6 +136,7 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
     if (f) return h;
     if (newSec) {
       h += '<div class="newsec" data-key="newsec"><input type="text" data-newsec-name aria-label="Name of the new section" placeholder="Section name">' +
+        '<label class="fld"><span>Kind</span><select data-newsec-kind>' + Object.entries(KINDS).map(([k, v]) => '<option value="' + k + '"' + (k === 'entries' ? ' selected' : '') + '>' + v.label + '</option>').join('') + '</select></label>' +
         '<div class="acts">' + btn('sec-add-cancel', 'Cancel', '', 'ghost') + btn('sec-add-save', 'Add', '', 'pri') + '</div></div>';
     } else h += '<button type="button" class="nv addsec" data-act="sec-add">' + icon('plus') + '<span class="t">Add section</span></button>';
     if (sideExtra) h += sideExtra();
@@ -142,13 +144,15 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
   }
 
   /* ------------------------------------------------------------ list */
+  // A section none of whose entries has a date gets no date column in the list.
+  const undated = (s) => s.kind === 'text' || !s.items.some((it) => String(it.date || (s.kind === 'publications' ? it.year : '') || '').trim());
   function itemRow(it, s, cv, canDrag) {
     const on = sel && sel.t === 'item' && sel.id === it.id;
     const sm = summary(it, s.kind, cv);
     const lit = hlOn() && isLit(it, s.kind, cv.highlight);
     return '<li class="item' + (on ? ' sel' : '') + (it.hidden ? ' hid' : '') + '" data-key="' + it.id + '" data-item="' + it.id + '" data-id="' + it.id + '"><div class="line">' +
       grip(short(sm.main, 40), canDrag) + '<button type="button" class="sum" data-act="select"' + (on ? ' aria-current="true"' : '') + '>' +
-      (s.kind === 'text' ? '' : '<span class="d">' + esc(sm.date) + '</span>') + '<span class="m' + (s.kind === 'publications' ? ' serif' : '') + '">' + esc(sm.main) + '</span>' +
+      (undated(s) ? '' : '<span class="d">' + esc(sm.date) + '</span>') + '<span class="m' + (s.kind === 'publications' ? ' serif' : '') + '">' + esc(sm.main) + '</span>' +
       (lit ? '<span class="tag">new</span>' : '') + hidTag(it.hidden) + '</button>' + eyeBtn(it.hidden, short(sm.main)) + '</div></li>';
   }
   function eventRow(ev, talk, cv) {
@@ -260,7 +264,7 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
       '<label class="fld"><span>Title</span><input type="text" data-s="title" value="' + esc(s.title) + '"></label>' +
       '<label class="fld"><span>Note under the title</span><input type="text" data-s="note" value="' + esc(s.note || '') + '"></label>' +
       '<div class="two"><label class="fld"><span>Kind</span><select data-s="kind"' + (s.kind === 'talks' ? ' disabled' : '') + '>' + kinds + '</select></label>' +
-      '<label class="fld"><span>Date column</span><select data-s="dateWidth"><option value="">Narrow</option><option value="60"' + (s.dateWidth === 60 ? ' selected' : '') + '>Wide, indented</option></select></label></div>' +
+      (s.kind === 'entries' ? '<label class="fld"><span>Date column</span><select data-s="dateWidth"><option value="">Narrow</option><option value="60"' + (s.dateWidth === 60 ? ' selected' : '') + '>Wide, indented</option></select></label>' : '') + '</div>' +
       '<label class="chk"><input type="checkbox" data-s="columns"' + (s.columns ? ' checked' : '') + '> Two columns</label>' +
       (s.kind === 'list' ? '<div class="two"><label class="chk"><input type="checkbox" data-s="inline"' + (s.inline ? ' checked' : '') + '> On one line in the CV</label>' +
         '<label class="fld"><span>Between entries</span><select data-s="sep"' + (s.inline ? '' : ' disabled') + '><option value="; "' + (inlineSep(s) === '; ' ? ' selected' : '') + '>Semicolon (A; B)</option>' +
@@ -420,9 +424,26 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
   ws.addEventListener('input', (e) => {
     const t = e.target;
     if (t.id === 'filter') { filter = t.value; render(); return; }
+    // A new section's kind follows its name ("Publications", "Invited Talks") until it's chosen by hand.
+    if (t.matches('[data-newsec-name]')) {
+      const k = side.querySelector('[data-newsec-kind]'), guess = knownKind(t.value);
+      if (k && !k.dataset.chosen) k.value = guess === 'publications' || guess === 'talks' || guess === 'list' || guess === 'text' ? guess : 'entries';
+      return;
+    }
     const cv = getCv();
     if (t.dataset.p) {
-      if (t.dataset.p === 'orcid') { const v = cleanOrcid(t.value); if (v) cv.person.orcid = v; else delete cv.person.orcid; if (v || !t.value.trim()) { change('typing'); renderSoon(); } return; }
+      if (t.dataset.p === 'orcid') {
+        const v = cleanOrcid(t.value), had = !!cv.person.orcid;
+        if (v) cv.person.orcid = v; else delete cv.person.orcid;
+        if (v || !t.value.trim() || had) { change('typing'); renderSoon(); }
+        // The button and hint follow what's typed now, not when the form opened.
+        const b = insp.querySelector('[data-act="orcid-find"], [data-act="orcid-check"]');
+        if (b && (b.dataset.act === 'orcid-check') !== !!v) b.outerHTML = v ? btn('orcid-check', 'Check now') : btn('orcid-find', 'Find mine');
+        const hint = insp.querySelector('#pOrcidHint');
+        if (hint) hint.textContent = v ? 'Vita checks ORCID once a day for publications to add or update; you choose what goes in.'
+          : t.value.trim() ? 'Not a whole ORCID iD yet: 16 digits in fours, the last may be X.' : 'With it, Vita checks ORCID once a day for new publications and updates to yours.';
+        return;
+      }
       cv.person[t.dataset.p] = t.dataset.p === 'address' ? t.value.split('\n').map((x) => x.trim()).filter(Boolean) : t.value;
       change('typing'); return;
     }
@@ -465,6 +486,11 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
 
   /* ------------------------------------------------------------ selects and checkboxes */
   ws.addEventListener('change', (e) => {
+    if (e.target.matches('[data-newsec-kind]')) { e.target.dataset.chosen = '1'; return; }
+    // Date ranges typed with a hyphen get a dash once the field is left.
+    if ((e.target.dataset.f === 'date' || e.target.dataset.e === 'date') && dashDate(e.target.value) !== e.target.value) {
+      e.target.value = dashDate(e.target.value); e.target.dispatchEvent(new Event('input', { bubbles: true }));
+    }
     const t = e.target; const s = secOf(t); if (!s) return;
     if (t.dataset.s === 'kind') { convertKind(s, t.value); change(); render(); return; }
     if (t.dataset.s === 'dateWidth') { if (t.value) s.dateWidth = 60; else delete s.dateWidth; change(); return; }
@@ -539,7 +565,8 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
         const input = side.querySelector('[data-newsec-name]'); const title = input.value.trim();
         if (!title) { input.focus(); announce('Type a name for the section first.'); return; }
         let id = slug(title) || 'section'; while (cv.sections.some((x) => x.id === id)) id += '-2';
-        cv.sections.push({ id, title, kind: 'entries', items: [] });
+        const kind = side.querySelector('[data-newsec-kind]').value || 'entries';
+        cv.sections.push({ id, title, kind, items: [], ...(kind === 'talks' ? { order: 'date' } : {}) });
         newSec = false; setSel(null); cur = id; change('Added “' + title + '”');
         refocus = '#side [data-key="' + id + '"] [data-act="pick"]'; render(); return;
       }
@@ -788,7 +815,9 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
     }
   }
 
-  return { render, select, selInfo, act, deselect: () => { setSel(null); render(); } };
+  // Open Your details with the ORCID iD field ready to type in.
+  function details(focus) { ws.dataset.pane = 'insp'; setSel({ t: 'person' }); render(); const el = focus && insp.querySelector(focus); if (el) el.focus(); }
+  return { render, select, selInfo, act, details, deselect: () => { setSel(null); render(); } };
 }
 
 // Changing a section's kind keeps what it can: text <-> title, date <-> year.

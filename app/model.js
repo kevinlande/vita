@@ -280,6 +280,11 @@ export function spans(str) {
   return out;
 }
 
+// A typed range gets an en dash: "2021-present" -> "2021–present", "Jan 2020 - Mar 2021" -> "Jan 2020–Mar 2021".
+export function dashDate(d) {
+  return String(d).replace(/([0-9]|\b[A-Z][a-z]{2}\.?)\s*(?:-{1,2}|—|–)\s*(?=[0-9]|[A-Z][a-z]{2}\b|present\b|current\b|now\b|$)/gi, '$1–');
+}
+
 // Highlight colours: light enough that black text stays easy to read, on screen and in print.
 export const HL_COLORS = [['cyan', 'Cyan', '9FF0F0'], ['yellow', 'Yellow', 'FFF09E'], ['green', 'Green', 'C4F0BE'],
   ['pink', 'Pink', 'FFD0DE'], ['lilac', 'Lilac', 'DDD3F4'], ['grey', 'Grey', 'E2E2E2']];
