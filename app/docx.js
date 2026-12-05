@@ -4,10 +4,10 @@
 // put headings above their entries. Highlighted entries are shaded cyan; the footer is
 // "Lande CV (date), page N of M", a page number, or nothing. Word, Pages and Google Docs open it.
 
-import { parseInline, fullUrl } from './text.js?v=2026-12-05.13';
-import { grouped, visibleSections, today, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex } from './model.js?v=2026-12-05.13';
-import { resolveStyle, metrics, formatPubStyled, refMark, aosSections, showNote, runningOf, slotParts, fieldText, sectionOf, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-05.13';
-import { zip } from './zip.js?v=2026-12-05.13';
+import { parseInline, fullUrl } from './text.js?v=2026-12-05.14';
+import { grouped, visibleSections, today, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex } from './model.js?v=2026-12-05.14';
+import { resolveStyle, metrics, formatPubStyled, refMark, aosSections, showNote, runningOf, slotParts, fieldText, sectionOf, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-05.14';
+import { zip } from './zip.js?v=2026-12-05.14';
 
 const LINK = '00004D';
 let HL = '9FF0F0';   // the highlight colour, set from the CV in toDocx
@@ -93,7 +93,9 @@ export function toDocx(cv, opts = {}) {
     return '<w:p><w:pPr>' + s.join('') + '</w:pPr>' + content + '</w:p>';
   }
   const lit = (it, kind) => !!(hl && hl.on && isLit(it, kind, hl));
-  const cell = (w, content) => '<w:tc><w:tcPr><w:tcW w:w="' + w + '" w:type="dxa"/></w:tcPr>' + (content || para('')) + '</w:tc>';
+  // A cell ends with a paragraph (Word's rule): a hairline one after a table.
+  const tail = (c) => /<\/w:tbl>$/.test(c) ? c + '<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"/></w:pPr></w:p>' : c;
+  const cell = (w, content) => '<w:tc><w:tcPr><w:tcW w:w="' + w + '" w:type="dxa"/></w:tcPr>' + (tail(content) || para('')) + '</w:tc>';
   const table = (cols, cells, width = textW) => '<w:tbl><w:tblPr><w:tblW w:w="' + width + '" w:type="dxa"/><w:tblLayout w:type="fixed"/>' +
     '<w:tblBorders><w:top w:val="nil"/><w:left w:val="nil"/><w:bottom w:val="nil"/><w:right w:val="nil"/><w:insideH w:val="nil"/><w:insideV w:val="nil"/></w:tblBorders>' +
     '<w:tblCellMar><w:left w:w="0" w:type="dxa"/><w:right w:w="80" w:type="dxa"/></w:tblCellMar></w:tblPr>' +
@@ -115,9 +117,25 @@ export function toDocx(cv, opts = {}) {
     }
     if (o.dates === 'after') return para(runs(md + (date ? ', ' + date : '')), { left: indent + 240, hanging: 240, shd: q.shd, keepLines: true, after: q.after ?? cur.eg });
     const wide = q.wide && margin;
-    const left = indent + (wide ? WIDE : cur.date);
-    return para(dRuns + text('\t') + runs(md), { left, hanging: wide ? WIDE : cur.date, tabs: [left], shd: q.shd, keepLines: true, after: q.after ?? cur.eg });
+    const col = wide ? WIDE : cur.date, gap = tw(m.date.gap);
+    // A date too wide for its column ("2021–present" in a narrow one) wraps in it, as on the page:
+    // a borderless two-cell row instead of the tab, which can't wrap.
+    if (!q.dateRuns && date && dateWidth(date) > col - gap) {
+      const after = q.after ?? cur.eg, rest = W - indent - base - (margin ? 80 : 0) - col;
+      const tc = (w, p) => '<w:tc><w:tcPr><w:tcW w:w="' + w + '" w:type="dxa"/>' + (q.shd ? '<w:shd w:val="clear" w:color="auto" w:fill="' + HL + '"/>' : '') + '</w:tcPr>' + p + '</w:tc>';
+      const b0 = base; base = 0;   // the row is indented as a whole
+      const row = tc(col, para(dRuns, { right: gap, after })) + tc(rest, para(runs(md), { after }));
+      base = b0;
+      return '<w:tbl><w:tblPr><w:tblW w:w="' + (col + rest) + '" w:type="dxa"/><w:tblInd w:w="' + (indent + base) + '" w:type="dxa"/><w:tblLayout w:type="fixed"/>' +
+        '<w:tblBorders><w:top w:val="nil"/><w:left w:val="nil"/><w:bottom w:val="nil"/><w:right w:val="nil"/><w:insideH w:val="nil"/><w:insideV w:val="nil"/></w:tblBorders>' +
+        '<w:tblCellMar><w:left w:w="0" w:type="dxa"/><w:right w:w="0" w:type="dxa"/></w:tblCellMar></w:tblPr>' +
+        '<w:tblGrid><w:gridCol w:w="' + col + '"/><w:gridCol w:w="' + rest + '"/></w:tblGrid><w:tr><w:trPr><w:cantSplit/></w:trPr>' + row + '</w:tr></w:tbl>';
+    }
+    const left = indent + col;
+    return para(dRuns + text('\t') + runs(md), { left, hanging: col, tabs: [left], shd: q.shd, keepLines: true, after: q.after ?? cur.eg });
   }
+  // About how wide a date prints, in twips (a serif's figures and dashes are half an em; letters a bit less).
+  const dateWidth = (d) => [...String(d).replace(/\*\*|\*/g, '')].reduce((w, c) => w + (/[\d–—-]/.test(c) ? .5 : c === ' ' ? .25 : /[A-Z]/.test(c) ? .68 : .46), 0) * tw(o.fontSize);
 
   /* ---- section bodies, as in render.js ---- */
   function body(s) {

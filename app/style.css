@@ -383,11 +383,11 @@ body.moving, body.moving * { -webkit-user-select: none !important; user-select: 
 .cv .contact { display: grid; grid-template-columns: 1fr 2.35in; }
 .cv .orcid a { white-space: nowrap; }
 .cv .orcid-ic { display: inline-block; width: 1em; height: 1em; vertical-align: -.14em; margin-right: .3em; }
-.cv .ghead { font-weight: bold; margin: 0 0 3pt; }
+.cv .ghead { font-weight: bold; margin: 0 0 3pt; break-after: avoid; }
 .cv .ghead a { color: var(--link); }
 .cv.accent .ghead a { color: inherit; }
 .cv .grp + .grp { margin-top: var(--rg); }
-.cv .sghead { font-style: italic; margin-top: var(--rg); }
+.cv .sghead { font-style: italic; margin-top: var(--rg); break-after: avoid; }
 .cv .line { margin: 0 0 var(--eg); }
 /* dated rows: date left (default), right, or after */
 .cv .row { display: grid; grid-template-columns: var(--dw, 4.2em) 1fr; column-gap: var(--dg, 1.2em); break-inside: avoid; text-align: justify; margin-bottom: var(--eg); }

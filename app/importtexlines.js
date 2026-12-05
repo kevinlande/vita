@@ -3,7 +3,7 @@
 // \cvsection), res.cls-style and plain article CVs (\section, itemize, tabular).
 // Everything else becomes text with the commands taken out.
 
-import { texToMd, tidy, readGroup, readOpt } from './text.js?v=2026-12-05.13';
+import { texToMd, tidy, readGroup, readOpt } from './text.js?v=2026-12-05.14';
 
 const md = (tex) => tidy(texToMd(String(tex || '').replace(/\\(begin|end)\s*\{[^}]*\}/g, ' ').replace(/\\item\b\s*/g, '; ').replace(/^\s*;\s*/, ''))).replace(/\n/g, ' ').replace(/^[;\s]+/, '');
 
