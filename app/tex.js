@@ -2,11 +2,11 @@
 // (cvstyle.js): typeface, size, colour, spacing, references, refereed marks, header and footer,
 // and the layout (tex-layout.js redefines the commands for headings above and other dates).
 
-import { PREAMBLE } from './tex-preamble.js?v=2026-12-05.17';
-import { layoutTex, sectionTex, nameBlockTex, contactTex, aosTex, datedTex, original } from './tex-layout.js?v=2026-12-05.17';
-import { toTex } from './text.js?v=2026-12-05.17';
-import { grouped, visibleSections, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex } from './model.js?v=2026-12-05.17';
-import { resolveStyle, metrics, fitHeads, formatPubStyled, refMark, aosSections, showNote, runningOf, slotParts, fieldText, sectionOf, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-05.17';
+import { PREAMBLE } from './tex-preamble.js?v=2026-12-05.18';
+import { layoutTex, sectionTex, sectionDef, nameBlockTex, contactTex, aosTex, datedTex, original } from './tex-layout.js?v=2026-12-05.18';
+import { toTex } from './text.js?v=2026-12-05.18';
+import { grouped, visibleSections, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex } from './model.js?v=2026-12-05.18';
+import { resolveStyle, metrics, fitHeads, formatPubStyled, refMark, aosSections, showNote, runningOf, slotParts, fieldText, sectionOf, withSection, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-05.18';
 
 // Highlighting (only added when something is lit): rows get a cyan band, references a cyan box.
 const HL_MACROS = String.raw`
@@ -160,9 +160,11 @@ export function toTexFile(cv) {
   if (p.orcid) extra.push('\\IfFileExists{orcidlink.sty}{\\usepackage{orcidlink}}{\\providecommand{\\orcidlink}[1]{ORCID:}}');
   if (extra.length) pre += '\n' + extra.join('\n') + '\n';
   const anyLit = cv.highlight && cv.highlight.on;
+  // Sections with their own date placement or heading style.
+  const sos = visibleSections(cv).map((s) => withSection(o, s.id)).filter((x) => x !== o);
   const hlMacros = HL_MACROS.replace(/p\{42pt\}/g, 'p{' + m.date.width + 'pt}').replace(/p\{60pt\}/g, 'p{' + m.date.wide + 'pt}');
   const lines = [pre + (anyLit ? hlMacros.replace('\\definecolor{hl}{rgb}{0.62,0.94,0.94}', '\\definecolor{hl}{HTML}{' + hlHex(cv.highlight) + '}') : '') +
-    (original(o) && o.header === 'split' && o.aos !== 'top' && !m.entryGap && !m.hd.own && !m.hangSet && !Object.keys(o.sections).length ? '' : layoutTex(o, m, anyLit)), '\\begin{document}', '',
+    (original(o) && o.header === 'split' && o.aos !== 'top' && !m.entryGap && !m.hd.own && !m.hangSet && !Object.keys(o.sections).length ? '' : layoutTex(o, m, anyLit, sos)), '\\begin{document}', '',
     ...(run && !run.firstHead ? ['\\thispagestyle{vitafirst}'] : [])];
   if (o.header !== 'split') lines.push(...nameBlockTex(cv, o, m), '{\\raggedright', '');
   else {
@@ -187,12 +189,16 @@ export function toTexFile(cv) {
     const sx = sectionOf(o, s.id);
     if (sx.newPage) lines.push('\\clearpage');
     if (sx.sectionGap != null && sx.sectionGap !== m.sectionGap) lines.push('\\vspace{' + r2(sx.sectionGap - m.sectionGap) + 'pt}');
-    const local = (sx.dateW != null && o.dates === 'left') || sx.entryGap != null ? datedTex(o, m, anyLit, { dateW: o.dates === 'left' ? sx.dateW : null, entryGap: sx.entryGap }) : null;
-    let b = body(s, cv, o);
-    if (local) b = '\\begingroup' + local.map((l) => l + '%\n').join('') + b + '\n\\endgroup';
-    // Colour-bar headings: the entries are indented past the bar.
-    if (o.heads === 'bar') lines.push(sectionTitle(s, o), '\\begin{barbody}', b, '\\end{barbody}', '');
-    else lines.push(sectionTitle(s, o), b, '');
+    // Its own date placement and heading style (withSection): the commands for it, in the group too.
+    const so = withSection(o, s.id), own = so !== o;
+    const local = own || (sx.dateW != null && o.dates === 'left') || sx.entryGap != null ? datedTex(so, m, anyLit, { dateW: so.dates === 'left' ? sx.dateW : null, entryGap: sx.entryGap, section: own }) : null;
+    if (so.heads !== o.heads) local.unshift(sectionDef(so, { ...m, hd: metrics(so).hd }));
+    const group = (x) => local ? '\\begingroup' + local.map((l) => l + '%\n').join('') + x + '\n\\endgroup' : x;
+    // Colour-bar headings: the entries are indented past the bar. A section's own placement
+    // takes in its heading too; otherwise the group is the entries'.
+    const b = own ? body(s, cv, so) : group(body(s, cv, so));
+    const sec = [sectionTitle(s, so), ...(so.heads === 'bar' ? ['\\begin{barbody}', b, '\\end{barbody}'] : [b])];
+    lines.push(own ? group(sec.join('\n')) : sec.join('\n'), '');
   }
   lines.push('}', '\\end{document}', '');
   // initials: "K.J. Lande" style spacing after abbreviations inside names

@@ -373,19 +373,18 @@ body.moving, body.moving * { -webkit-user-select: none !important; user-select: 
 .cv.f-lm.hd-margin .sec h2, .cv.f-lm.hdr-center .cvhead .name { font-family: "Latin Modern Roman Caps", var(--cv-font); font-variant: normal; }
 .cv:not(.hd-margin) .sec h2 { break-after: avoid; }
 .cv:not(.hd-margin) .sec h2 .note { display: inline; margin-left: .4em; font-weight: normal; font-size: .9em; }
-.cv.hd-ruled .sec h2 { font-weight: bold; font-size: 1.08em; border-bottom: 1px solid var(--ac); padding-bottom: 1px; margin-bottom: 4pt; }
-.cv.hd-caps .sec h2 { text-align: center; text-transform: uppercase; letter-spacing: .14em; font-size: .92em; margin-bottom: 6pt; }
-.cv.hd-bar .sec h2 { display: grid; grid-template-columns: .95in 1fr; column-gap: .14in; align-items: center; font-size: 1.15em; font-weight: 500; margin-bottom: 4pt; }
-.cv.hd-bar .sec h2::before { content: ""; height: .3em; background: var(--ac); }
-.cv.hd-bar .sec h2 .note { grid-column: 2; margin-left: 0; }
-.cv.hd-run .sec h2 { font-weight: bold; text-transform: uppercase; letter-spacing: .05em; font-size: .92em; margin-bottom: 2pt; }
-.cv.hd-bar .sec > .body { padding-left: calc(.95in + .14in); }
+.cv .sec.hd-ruled h2 { font-weight: bold; font-size: 1.08em; border-bottom: 1px solid var(--ac); padding-bottom: 1px; margin-bottom: 4pt; }
+.cv .sec.hd-caps h2 { text-align: center; text-transform: uppercase; letter-spacing: .14em; font-size: .92em; margin-bottom: 6pt; }
+.cv .sec.hd-bar h2 { display: grid; grid-template-columns: .95in 1fr; column-gap: .14in; align-items: center; font-size: 1.15em; font-weight: 500; margin-bottom: 4pt; }
+.cv .sec.hd-bar h2::before { content: ""; height: .3em; background: var(--ac); }
+.cv .sec.hd-bar h2 .note { grid-column: 2; margin-left: 0; }
+.cv .sec.hd-run h2 { font-weight: bold; text-transform: uppercase; letter-spacing: .05em; font-size: .92em; margin-bottom: 2pt; }
+.cv .sec.hd-bar > .body { padding-left: calc(.95in + .14in); }
 /* Your own headings (hown, from the Style panel): size, weight, capitals, letter spacing, and above
    the entries their alignment, a rule under them and the space after. */
 .cv.hown .sec h2 { font-size: var(--hsz); font-weight: var(--hwt); text-transform: var(--htt); font-variant: var(--hfv); letter-spacing: var(--hls); }
-.cv.hown:not(.hd-margin):not(.hd-bar) .sec h2 { text-align: var(--hal); border-bottom: 0; padding-bottom: 0; margin-bottom: var(--hmb); }
-.cv.hown.hd-bar .sec h2 { margin-bottom: var(--hmb); }
-.cv.hown.hrule:not(.hd-margin):not(.hd-bar) .sec h2 { border-bottom: 1px solid var(--ac); padding-bottom: 1px; }
+.cv.hown:not(.hd-margin) .sec:not(.hd-bar) h2 { text-align: var(--hal); border-bottom: var(--hbd); padding-bottom: var(--hpb); margin-bottom: var(--hmb); }
+.cv.hown .sec.hd-bar h2 { margin-bottom: var(--hmb); }
 .cv.hown .sec h2 .note { text-transform: none; letter-spacing: 0; font-variant: normal; }
 .cv.f-lm.hown:not(.hc-small) .sec h2 { font-family: var(--cv-font); }
 .cv.f-lm.hown.hc-small .sec h2 .tt { font-family: "Latin Modern Roman Caps", var(--cv-font); font-variant: normal; }
@@ -404,12 +403,12 @@ body.moving, body.moving * { -webkit-user-select: none !important; user-select: 
 .cv .row { display: grid; grid-template-columns: var(--dw, 4.2em) 1fr; column-gap: var(--dg, 1.2em); break-inside: avoid; text-align: justify; margin-bottom: var(--eg); }
 .cv:not(.hd-margin) .row { grid-template-columns: var(--dw, 5.2em) 1fr; text-align: left; }
 .cv.hd-margin .grp.wide .row { grid-template-columns: var(--ww, 6em) 1fr; padding-left: .2in; }
-.cv.hd-bar.d-left .row { margin-left: calc(-.95in - .14in); grid-template-columns: .95in 1fr; column-gap: .14in; }
-.cv.d-left .row .date, .cv.d-left .talk .tdate { color: var(--dc, inherit); }
-.cv.hd-bar { --dc: var(--ac); }
-.cv.d-right .row { grid-template-columns: 1fr auto; column-gap: .25in; }
-.cv.d-right .row .date { grid-column: 2; grid-row: 1; text-align: right; white-space: nowrap; }
-.cv.d-right .row .what { grid-column: 1; grid-row: 1; }
+.cv .sec.hd-bar.d-left .row { margin-left: calc(-.95in - .14in); grid-template-columns: .95in 1fr; column-gap: .14in; }
+.cv .d-left .row .date, .cv .d-left .talk .tdate { color: var(--dc, inherit); }
+.cv .sec.hd-bar { --dc: var(--ac); }
+.cv .d-right .row { grid-template-columns: 1fr auto; column-gap: .25in; }
+.cv .d-right .row .date { grid-column: 2; grid-row: 1; text-align: right; white-space: nowrap; }
+.cv .d-right .row .what { grid-column: 1; grid-row: 1; }
 .cv .row.after { display: block; }
 /* references and plain lists */
 .cv .refs .ref { margin: 0 0 var(--rg); padding-left: 1em; text-indent: -1em; break-inside: avoid; }   /* padding, not margin: a highlight covers the first line too */
@@ -421,16 +420,16 @@ body.moving, body.moving * { -webkit-user-select: none !important; user-select: 
 .cv.bl-dash .k-list .refs .ref::before { content: "–\00a0\00a0"; }
 /* talks by date: date, title, then the venue under it */
 .cv .talk { display: grid; grid-template-columns: auto 1fr; column-gap: 8pt; margin-bottom: calc(var(--rg) - 2pt); break-inside: avoid; }
-.cv.hd-margin.d-left .talk .tdate { font-family: var(--cv-mono); }
+.cv.hd-margin .d-left .talk .tdate { font-family: var(--cv-mono); }
 .cv .tdate { grid-row: span 2; }
-.cv:not(.hd-margin).d-left .talk { grid-template-columns: var(--dw, 5.2em) 1fr; column-gap: var(--dg, 1.2em); }
-.cv.hd-bar.d-left .talk { margin-left: calc(-.95in - .14in); grid-template-columns: .95in 1fr; column-gap: .14in; }
+.cv:not(.hd-margin) .d-left .talk { grid-template-columns: var(--dw, 5.2em) 1fr; column-gap: var(--dg, 1.2em); }
+.cv .sec.hd-bar.d-left .talk { margin-left: calc(-.95in - .14in); grid-template-columns: .95in 1fr; column-gap: .14in; }
 .cv .tvenue { grid-column: 2; padding-left: 1.4em; }
 .cv:not(.hd-margin) .tvenue { padding-left: 0; }
-.cv.d-right .talk { grid-template-columns: 1fr auto; column-gap: .25in; }
-.cv.d-right .talk .tdate { grid-column: 2; grid-row: 1; text-align: right; white-space: nowrap; }
-.cv.d-right .talk .ttitle { grid-column: 1; grid-row: 1; }
-.cv.d-right .talk .tvenue { grid-column: 1; }
+.cv .d-right .talk { grid-template-columns: 1fr auto; column-gap: .25in; }
+.cv .d-right .talk .tdate { grid-column: 2; grid-row: 1; text-align: right; white-space: nowrap; }
+.cv .d-right .talk .ttitle { grid-column: 1; grid-row: 1; }
+.cv .d-right .talk .tvenue { grid-column: 1; }
 .cv .talk.after { display: block; }
 .cv .talk.after { padding-left: 1em; text-indent: -1em; }
 .cv .cols { margin: 0; padding: 0; list-style: none; }
@@ -438,13 +437,13 @@ body.moving, body.moving * { -webkit-user-select: none !important; user-select: 
 .cv .bytalk .tgroup { margin-bottom: var(--rg); break-inside: avoid; }
 .cv .bytalk .tgtitle { font-style: italic; }
 .cv .bytalk .row { padding-left: 1em; }
-.cv.hd-bar.d-left .bytalk .row { padding-left: 0; }
+.cv .sec.hd-bar.d-left .bytalk .row { padding-left: 0; }
 /* A phone-width preview: section names above their entries, contact details stacked, no justified gaps. */
 @media screen and (max-width: 600px) {
   .paper .cv.hd-margin .sec { grid-template-columns: 1fr; }
   .paper .cv.hd-margin .sec h2 { margin-bottom: 3pt; }
-  .paper .cv.hd-bar .sec > .body { padding-left: 0; }
-  .paper .cv.hd-bar.d-left .row, .paper .cv.hd-bar.d-left .talk { margin-left: 0; grid-template-columns: 5.2em 1fr; }
+  .paper .cv .sec.hd-bar > .body { padding-left: 0; }
+  .paper .cv .sec.hd-bar.d-left .row, .paper .cv .sec.hd-bar.d-left .talk { margin-left: 0; grid-template-columns: 5.2em 1fr; }
   .paper .cv .contact { grid-template-columns: 1fr; gap: 4pt; }
   .paper .cv .row { text-align: left; }
   .paper .cv .cvhead { flex-wrap: wrap; gap: 2pt 12pt; } .cv .cvhead .what { white-space: nowrap; }

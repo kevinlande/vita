@@ -2,9 +2,9 @@
 // original CV's layout: section names in a left margin column (small caps), name and rule
 // on top, "Lande CV (date), N of M" at the foot of each printed page.
 
-import { toHtml } from './text.js?v=2026-12-05.17';
-import { grouped, visibleSections, today, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex } from './model.js?v=2026-12-05.17';
-import { resolveStyle, metrics, fitHeads, formatPubStyled, refMark, aosSections, showNote, runningOf, slotParts, fieldText, sectionOf, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-05.17';
+import { toHtml } from './text.js?v=2026-12-05.18';
+import { grouped, visibleSections, today, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex } from './model.js?v=2026-12-05.18';
+import { resolveStyle, metrics, fitHeads, withSection, formatPubStyled, refMark, aosSections, showNote, runningOf, slotParts, fieldText, sectionOf, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-05.18';
 
 const h = toHtml;
 
@@ -85,12 +85,17 @@ export function styleAttrs(o, hl = '9FF0F0', m = metrics(o)) {
     '--lh:' + m.line + ';--gap:' + m.sectionGap + 'pt;--eg:' + m.entryGap + 'pt;--rg:' + m.groupGap + 'pt;' +
     '--hw:' + m.head.width + 'pt;--hg:' + m.head.gap + 'pt;--dw:' + m.date.width + 'pt;--dg:' + m.date.gap + 'pt;--ww:' + m.date.wide + 'pt;' +
     // Only what the user changed: their headings, name size, hanging indent.
-    (m.hd.own ? '--hsz:' + m.hd.size + 'em;--hwt:' + (m.hd.weight === 'bold' ? 700 : 400) + ';--htt:' + (m.hd.caps === 'all' ? 'uppercase' : 'none') +
-      ';--hfv:' + (m.hd.caps === 'small' ? 'small-caps' : 'normal') + ';--hls:' + m.hd.spacing + 'em;--hal:' + m.hd.align + ';--hmb:' + m.hd.after + 'pt;' : '') +
+    (m.hd.own ? hdVars(m.hd) : '') +
     (m.name.own ? '--nm:' + m.name.size + ';' : '') + (m.hangSet ? '--hang:' + m.hang + 'pt;' : '');
-  const more = (m.hd.own ? ' hown hc-' + m.hd.caps + (m.hd.rule ? ' hrule' : '') : '') + (m.name.own ? ' nown' : '') + (m.hangSet ? ' hang' : '') + (m.bullet !== 'none' ? ' bl-' + m.bullet : '');
+  const more = (m.hd.own ? ' hown hc-' + m.hd.caps : '') + (m.name.own ? ' nown' : '') + (m.hangSet ? ' hang' : '') + (m.bullet !== 'none' ? ' bl-' + m.bullet : '');
   return ' class="cv hd-' + o.heads + ' d-' + o.dates + ' hdr-' + o.header + ' dn-' + o.density + ' f-' + o.font + (o.accent !== 'none' ? ' accent' : '') + more + '" style=\'' + vars + '\'';
 }
+
+// Your own headings as CSS variables (on the article, or on a section with its own heading style).
+const hdVars = (hd) => '--hsz:' + hd.size + 'em;--hwt:' + (hd.weight === 'bold' ? 700 : 400) + ';--htt:' + (hd.caps === 'all' ? 'uppercase' : 'none') +
+  ';--hfv:' + (hd.caps === 'small' ? 'small-caps' : 'normal') + ';--hls:' + hd.spacing + 'em;--hal:' + hd.align + ';--hmb:' + hd.after + 'pt;--hbd:' + (hd.rule ? '1px solid var(--ac);--hpb:1px;' : '0;--hpb:0;');
+// A section's placement classes: its dates, and its headings' style when they're above the entries.
+const secCls = (so) => ' d-' + so.dates + (so.heads !== 'margin' ? ' hd-' + so.heads : '');
 
 export function renderCv(cv, opts = {}) {
   const o = resolveStyle(cv.style);
@@ -108,7 +113,7 @@ export function renderCv(cv, opts = {}) {
   const lines = nb.address ? p.address : [];
   if (o.header === 'split') {
     html += '<header class="cvhead"><span class="name">' + h(p.name) + '</span><span class="what"><em>Curriculum Vitae</em> | ' + h(date) + '</span></header>';
-    html += '<section class="sec contactsec"><h2>Contact Information</h2><div class="body contact"><div>' + lines.map(h).join('<br>') + '</div><div>' + shown.join('<br>') + '</div></div></section>';
+    html += '<section class="sec contactsec' + secCls(o) + '"><h2>Contact Information</h2><div class="body contact"><div>' + lines.map(h).join('<br>') + '</div><div>' + shown.join('<br>') + '</div></div></section>';
   } else {
     const contact = shown.join(' · ');
     const addr = lines.map(h).join(', ');
@@ -127,8 +132,11 @@ export function renderCv(cv, opts = {}) {
     const title = '<span class="tt">' + h(s.title) + '</span>' + (note ? '<span class="note">(' + h(note) + ')</span>' : '');
     // A section's own changes: its date column, the space before it and between its entries, a new page.
     const sx = sectionOf(o, s.id);
-    const own = (sx.dateW != null ? '--dw:' + sx.dateW + 'pt;' : '') + (sx.sectionGap != null ? '--gap:' + sx.sectionGap + 'pt;' : '') + (sx.entryGap != null ? '--eg:' + sx.entryGap + 'pt;' : '');
-    html += '<section class="sec k-' + s.kind + (sx.newPage ? ' newpage' : '') + '" data-sec="' + s.id + '"' + (own ? ' style="' + own + '"' : '') + '><h2>' + title + '</h2><div class="body">' + sectionBody(s, cv, o) + '</div></section>';
+    let own = (sx.dateW != null ? '--dw:' + sx.dateW + 'pt;' : '') + (sx.sectionGap != null ? '--gap:' + sx.sectionGap + 'pt;' : '') + (sx.entryGap != null ? '--eg:' + sx.entryGap + 'pt;' : '');
+    // Its own dates and headings, if set: the classes the layout's CSS reads are on each section.
+    const so = withSection(o, s.id), hd = so.heads !== o.heads && metrics(so).hd;
+    if (hd && hd.own) own += hdVars(hd);
+    html += '<section class="sec k-' + s.kind + secCls(so) + (sx.newPage ? ' newpage' : '') + '" data-sec="' + s.id + '"' + (own ? ' style="' + own + '"' : '') + '><h2>' + title + '</h2><div class="body">' + sectionBody(s, cv, so) + '</div></section>';
   }
   return html + '</article>';
 }

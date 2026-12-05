@@ -4,10 +4,10 @@
 // put headings above their entries. Highlighted entries are shaded cyan; the footer is
 // "Lande CV (date), page N of M", a page number, or nothing. Word, Pages and Google Docs open it.
 
-import { parseInline, fullUrl } from './text.js?v=2026-12-05.17';
-import { grouped, visibleSections, today, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex } from './model.js?v=2026-12-05.17';
-import { resolveStyle, metrics, fitHeads, formatPubStyled, refMark, aosSections, showNote, runningOf, slotParts, fieldText, sectionOf, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-05.17';
-import { zip } from './zip.js?v=2026-12-05.17';
+import { parseInline, fullUrl } from './text.js?v=2026-12-05.18';
+import { grouped, visibleSections, today, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex } from './model.js?v=2026-12-05.18';
+import { resolveStyle, metrics, fitHeads, formatPubStyled, refMark, aosSections, showNote, runningOf, slotParts, fieldText, sectionOf, withSection, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-05.18';
+import { zip } from './zip.js?v=2026-12-05.18';
 
 const LINK = '00004D';
 let HL = '9FF0F0';   // the highlight colour, set from the CV in toDocx
@@ -80,6 +80,7 @@ export function toDocx(cv, opts = {}) {
   function para(content, q = {}) {
     const s = [];
     if (base) q = { ...q, left: (q.left || 0) + base, tabs: q.tabs && q.tabs.map((t) => t.right ? t : (t.pos ?? t) + base) };
+    if (q.style) s.push('<w:pStyle w:val="' + q.style + '"/>');
     if (q.keepNext) s.push('<w:keepNext/>');
     if (q.keepLines) s.push('<w:keepLines/>');
     if (q.pageBreak) s.push('<w:pageBreakBefore/>');
@@ -105,11 +106,14 @@ export function toDocx(cv, opts = {}) {
   /* ---- dated lines ---- */
   const DATE = tw(m.date.width + m.date.gap), WIDE = tw(m.date.wide + m.date.gap), WIDE_IN = Math.round(.2 * IN);
   // The colour bar's column and gap (style.css, tex-layout.js): left dates sit under the bar.
-  const BAR_TW = Math.round(.95 * IN), BARGAP_TW = Math.round(.14 * IN), barLeft = o.heads === 'bar' && o.dates === 'left';
+  const BAR_TW = Math.round(.95 * IN), BARGAP_TW = Math.round(.14 * IN);
+  // The section being written: its own date placement and heading style, or the CV's (withSection).
+  let so, HD, barLeft, dcol;
+  const forSection = (x) => { so = x; HD = x === o ? m.hd : metrics(x).hd; barLeft = so.heads === 'bar' && so.dates === 'left'; dcol = so.heads === 'bar' && coloured ? AC : null; };
+  forSection(o);
   // The date column and the space after each entry, for the section being written (its own, or the CV's).
   let cur = { date: DATE, eg: tw(m.entryGap) };
   const RIGHT_COL = Math.round(1.05 * IN);
-  const dcol = o.heads === 'bar' && coloured ? AC : null;
   // date + text: in a left column (hanging indent), flush right (a right tab), or after the text
   function dated(date, md, q = {}) {
     const indent = q.indent || 0, after = q.after ?? cur.eg;
@@ -118,8 +122,8 @@ export function toDocx(cv, opts = {}) {
     const textParas = () => para(runs(md), { after: q.sub ? 0 : after }) + (q.sub ? para(runs(q.sub), { after }) : '');
     const full = W - indent - base - (margin ? 80 : 0);
     // Flush right: the date on the entry's first line and the shading under both, as on the page.
-    if (o.dates === 'right') return row(indent, q.shd, [[full - RIGHT_COL, textParas], [RIGHT_COL, () => para(date || q.dateRuns ? dRuns : '', { jc: 'right', after })]]);
-    if (o.dates === 'after') return para(runs(md + (date ? ', ' + date : '')), { left: indent + 240, hanging: 240, shd: q.shd, keepLines: true, after });
+    if (so.dates === 'right') return row(indent, q.shd, [[full - RIGHT_COL, textParas], [RIGHT_COL, () => para(date || q.dateRuns ? dRuns : '', { jc: 'right', after })]]);
+    if (so.dates === 'after') return para(runs(md + (date ? ', ' + date : '')), { left: indent + 240, hanging: 240, shd: q.shd, keepLines: true, after });
     const wide = q.wide && margin;
     // Under a colour bar, left dates take the bar's column (a section's own date column, if set).
     const pull = barLeft ? base : 0;
@@ -187,8 +191,8 @@ export function toDocx(cv, opts = {}) {
         const shd = lit(ev, 'talks');
         const title = o.ref === 'word' ? talkTitle(talk, ev) : refMark(talkTitle(talk, ev), ev.refereed, o);
         const venue = o.ref === 'word' ? refMark(ev.venue, ev.refereed, o) : ev.venue;
-        if (o.dates === 'after') { out.push(dated(ev.date, title.replace(/([^.?!”])$/, '$1.') + ' ' + venue, { shd, after: (D.rg - 2) * TW })); continue; }
-        if (o.dates === 'right') { out.push(dated(ev.date, title, { shd, sub: venue, after: (D.rg - 2) * TW })); continue; }
+        if (so.dates === 'after') { out.push(dated(ev.date, title.replace(/([^.?!”])$/, '$1.') + ' ' + venue, { shd, after: (D.rg - 2) * TW })); continue; }
+        if (so.dates === 'right') { out.push(dated(ev.date, title, { shd, sub: venue, after: (D.rg - 2) * TW })); continue; }
         out.push(dated(ev.date, title, { shd, after: 0 }).replace('<w:pPr>', '<w:pPr><w:keepNext/>'));
         const vLeft = barLeft ? (cur.date === DATE ? BAR_TW + BARGAP_TW : cur.date) - base : margin ? cur.date + 280 : cur.date;
         out.push(para(runs(venue), { left: vLeft, after: (D.rg - 2) * TW, shd, keepLines: true }));
@@ -205,10 +209,10 @@ export function toDocx(cv, opts = {}) {
           if (s.kind === 'list') { out.push(para(runs(it.text), { shd: lit(it, s.kind), after: cur.eg })); return; }
           const sub = sg.subgroup && k === 0 && !it.date;
           const label = !!it.date && !/\d/.test(it.date);
-          if (sg.subgroup && k === 0 && (o.dates !== 'left' || it.date)) out.push(para(runs(sg.subgroup + ':', { i: true }), { keepNext: true }));
-          if (o.dates !== 'left' && label) out.push(para(runs(it.date), { keepNext: true }));
-          const d = o.dates !== 'left' && label ? '' : it.date;
-          out.push(dated(d, it.text, { wide, indent: wide && margin ? WIDE_IN : 0, shd: lit(it, s.kind), dateRuns: sub && o.dates === 'left' ? runs(sg.subgroup, { i: true }) + text(':') : null }));
+          if (sg.subgroup && k === 0 && (so.dates !== 'left' || it.date)) out.push(para(runs(sg.subgroup + ':', { i: true }), { keepNext: true }));
+          if (so.dates !== 'left' && label) out.push(para(runs(it.date), { keepNext: true }));
+          const d = so.dates !== 'left' && label ? '' : it.date;
+          out.push(dated(d, it.text, { wide, indent: wide && margin ? WIDE_IN : 0, shd: lit(it, s.kind), dateRuns: sub && so.dates === 'left' ? runs(sg.subgroup, { i: true }) + text(':') : null }));
         });
       }
     });
@@ -218,7 +222,7 @@ export function toDocx(cv, opts = {}) {
   /* ---- a section: margin table, or a heading above ---- */
   // A heading in the margin: small capitals, or your own.
   function marginHead() {
-    const H = m.hd, color = coloured ? AC : null;
+    const H = HD, color = coloured ? AC : null;
     return H.own ? { b: H.weight === 'bold', caps: H.caps === 'small', allCaps: H.caps === 'all', sz: Math.round(size * H.size), spacing: Math.round(H.spacing * o.fontSize * H.size * 20), color } : { caps: true, color };
   }
   function heading(title, note) {
@@ -226,34 +230,35 @@ export function toDocx(cv, opts = {}) {
     const col = coloured ? AC : null;
     // Your own headings: the size, weight, capitals and letter spacing; above the entries, also the
     // alignment, a rule and the space after.
-    const H = m.hd, own = { b: H.weight === 'bold', caps: H.caps === 'small', allCaps: H.caps === 'all', color: col,
+    const H = HD, own = { b: H.weight === 'bold', caps: H.caps === 'small', allCaps: H.caps === 'all', color: col,
       sz: Math.round(size * H.size), spacing: Math.round(H.spacing * o.fontSize * H.size * 20) };
-    if (H.own && o.heads !== 'bar') return para(runs(title, own) + (nt ? text(' ') + runs(nt, { sz: size - 2 }) : ''),
-      { keepNext: true, border: H.rule ? col || true : false, jc: H.align === 'center' ? 'center' : null, after: Math.round(H.after * TW) });
-    if (o.heads === 'ruled') return para(runs(title, { b: true, color: col, sz: Math.round(size * 1.08) }) + (nt ? text(' ') + runs(nt, { sz: size - 2 }) : ''), { keepNext: true, border: col || true, after: 4 * TW });
-    if (o.heads === 'caps') return para(runs(title, { allCaps: true, spacing: 28, color: col, sz: size - 1 }) + (nt ? text(' ') + runs(nt, { sz: size - 2 }) : ''), { keepNext: true, jc: 'center', after: 6 * TW });
-    if (o.heads === 'bar') {
+    if (H.own && so.heads !== 'bar') return para(runs(title, own) + (nt ? text(' ') + runs(nt, { sz: size - 2 }) : ''),
+      { style: 'Heading1', keepNext: true, border: H.rule ? col || true : false, jc: H.align === 'center' ? 'center' : null, after: Math.round(H.after * TW) });
+    if (so.heads === 'ruled') return para(runs(title, { b: true, color: col, sz: Math.round(size * 1.08) }) + (nt ? text(' ') + runs(nt, { sz: size - 2 }) : ''), { style: 'Heading1', keepNext: true, border: col || true, after: 4 * TW });
+    if (so.heads === 'caps') return para(runs(title, { allCaps: true, spacing: 28, color: col, sz: size - 1 }) + (nt ? text(' ') + runs(nt, { sz: size - 2 }) : ''), { style: 'Heading1', keepNext: true, jc: 'center', after: 6 * TW });
+    if (so.heads === 'bar') {
       // As on the page: a bar in the dates' column, level with the title, and the title after the gap.
       const tsz = Math.round(size * (H.own ? H.size : 1.15)), line = tsz / 2 * 1.2 * TW, barH = Math.round(tsz / 2 * .3 * TW);
       const bar = () => '<w:p><w:pPr><w:keepNext/><w:shd w:val="clear" w:color="auto" w:fill="' + (col || '000000') + '"/><w:spacing w:before="' + Math.round((line - barH) / 2) + '" w:after="0" w:line="' + barH + '" w:lineRule="exact"/></w:pPr></w:p>';
-      const t = () => para(runs(title, H.own ? { ...own, sz: tsz } : { color: col, sz: tsz }) + (nt ? br + runs(nt, { color: col, sz: size - 2 }) : ''), { keepNext: true, left: BARGAP_TW, after: Math.round(H.after * TW) });
+      const t = () => para(runs(title, H.own ? { ...own, sz: tsz } : { color: col, sz: tsz }) + (nt ? br + runs(nt, { color: col, sz: size - 2 }) : ''), { style: 'Heading1', keepNext: true, left: BARGAP_TW, after: Math.round(H.after * TW) });
       return row(0, false, [[BAR_TW, bar], [textW - BAR_TW, t]]);
     }
-    return para(runs(title, { b: true, allCaps: true, spacing: 10, color: col, sz: size - 1 }) + (nt ? text(' ') + runs(nt, { sz: size - 2 }) : ''), { keepNext: true, after: 2 * TW });
+    return para(runs(title, { b: true, allCaps: true, spacing: 10, color: col, sz: size - 1 }) + (nt ? text(' ') + runs(nt, { sz: size - 2 }) : ''), { style: 'Heading1', keepNext: true, after: 2 * TW });
   }
   const parts = [];
   // sx: the section's own changes (sectionOf): the space before it, a new page.
   function section(title, note, content, sx = {}) {
     const gap = sx.sectionGap ?? D.gap;
     if (margin) {
-      const t = para(runs(title, marginHead()) + (note ? br + runs('(' + note + ')', { caps: true }) : ''), { keepNext: true });
+      const t = para(runs(title, marginHead()) + (note ? br + runs('(' + note + ')', { caps: true }) : ''), { style: 'Heading1', keepNext: true });
       parts.push(para('', { after: (gap - 12) * TW > 0 ? Math.round((gap - 12) * TW) : 0, pageBreak: sx.newPage }));
       parts.push(table([leftW, rightW], [t, content || para('')]));
     } else {
       // The space before: on the heading's paragraph, or (a colour bar's row) a hairline one before it.
-      let hd = o.heads === 'bar' ? '<w:p><w:pPr><w:keepNext/><w:spacing w:before="' + Math.round(gap * TW) + '" w:after="0" w:line="20" w:lineRule="exact"/></w:pPr></w:p>' + heading(title, note)
+      let hd = so.heads === 'bar' ? '<w:p><w:pPr><w:keepNext/><w:spacing w:before="' + Math.round(gap * TW) + '" w:after="0" w:line="20" w:lineRule="exact"/></w:pPr></w:p>' + heading(title, note)
         : heading(title, note).replace('w:before="0"', 'w:before="' + Math.round(gap * TW) + '"');
-      if (sx.newPage) hd = hd.replace('<w:pPr>', '<w:pPr><w:pageBreakBefore/>');
+      // (after the style and keep-with-next, as Word's schema orders them)
+      if (sx.newPage) hd = hd.replace(/<w:pPr>((?:<w:pStyle [^>]*\/>)?(?:<w:keepNext\/>)?(?:<w:keepLines\/>)?)/, '<w:pPr>$1<w:pageBreakBefore/>');
       parts.push(hd, content);
     }
   }
@@ -276,7 +281,7 @@ export function toDocx(cv, opts = {}) {
       para(lines.map((l, i) => (i ? br : '') + runs(l)).join('')),
       para(right.join(br)),
     ], W) + para('');
-    if (margin) parts.push(table([leftW, rightW], [para(text('Contact Information', marginHead())), contact]));
+    if (margin) parts.push(table([leftW, rightW], [para(text('Contact Information', marginHead()), { style: 'Heading1' }), contact]));
     else section('Contact Information', '', contact);
   } else {
     const addr = lines.join(', ');
@@ -300,12 +305,14 @@ export function toDocx(cv, opts = {}) {
   }
   for (const s of visibleSections(cv)) {
     if (!s.items.length || (top.aos && s.id === top.aos.id) || (top.aoc && s.id === top.aoc.id)) continue;
-    base = o.heads === 'bar' ? BAR_TW + BARGAP_TW : 0;
+    forSection(withSection(o, s.id));
+    base = so.heads === 'bar' ? BAR_TW + BARGAP_TW : 0;
     const sx = sectionOf(o, s.id);
     cur = { date: sx.dateW != null ? tw(sx.dateW + m.date.gap) : DATE, eg: tw(sx.entryGap ?? m.entryGap) };
     const b = body(s) || para('');
     base = 0;
     section(s.title, showNote(s, o), b, sx);
+    forSection(o);
   }
 
   const NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
@@ -331,6 +338,8 @@ export function toDocx(cv, opts = {}) {
     '<w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="' + FONT + '" w:hAnsi="' + FONT + '" w:eastAsia="' + FONT + '" w:cs="' + FONT + '"/><w:sz w:val="' + size + '"/><w:szCs w:val="' + size + '"/><w:lang w:val="en-CA"/></w:rPr></w:rPrDefault>' +
     '<w:pPrDefault><w:pPr><w:spacing w:after="0" w:line="' + D.line + '" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>' +
     '<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>' +
+    // Section headings are Word's Heading 1 (the navigation pane, outline, screen readers), looking as set.
+    '<w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:uiPriority w:val="9"/><w:qFormat/><w:pPr><w:keepNext/><w:outlineLvl w:val="0"/></w:pPr></w:style>' +
     '<w:style w:type="character" w:styleId="Hyperlink"><w:name w:val="Hyperlink"/><w:rPr><w:color w:val="' + (coloured ? AC : LINK) + '"/><w:u w:val="none"/></w:rPr></w:style>' +
     '<w:style w:type="table" w:default="1" w:styleId="TableNormal"><w:name w:val="Normal Table"/><w:tblPr><w:tblInd w:w="0" w:type="dxa"/><w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="0" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="0" w:type="dxa"/></w:tblCellMar></w:tblPr></w:style>' +
     '</w:styles>';

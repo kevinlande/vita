@@ -6,11 +6,11 @@
 
 import { OPTIONS, PRESETS, SIZES, resolveStyle, matchPreset, styleFor, styleFrom, styleUpdate, updateStyle,
   sizeNow, setSize, resetSize, resetStyle, changes, limitsOf, upgradeStyle, MM_PER, ACCENTS,
-  setRunning, runningOf, slotParts, fieldText, TOKENS, SECTION_SIZES, setSectionValue, sectionSizeNow, aosSections,
-  styleFile, readStyleFile, applyStyle, sameStyle, HEAD_KEYS, CONTACT, styleValueNow, setStyleValue, fitHeads, metrics } from './cvstyle.js?v=2026-12-05.17';
-import { today, visibleSections } from './model.js?v=2026-12-05.17';
-import { renderCv } from './render.js?v=2026-12-05.17';
-import { icon } from './icons.js?v=2026-12-05.17';
+  setRunning, runningOf, slotParts, fieldText, TOKENS, SECTION_SIZES, SECTION_PLACES, withSection, setSectionValue, sectionSizeNow, aosSections,
+  styleFile, readStyleFile, applyStyle, sameStyle, HEAD_KEYS, CONTACT, styleValueNow, setStyleValue, fitHeads, metrics } from './cvstyle.js?v=2026-12-05.18';
+import { today, visibleSections } from './model.js?v=2026-12-05.18';
+import { renderCv } from './render.js?v=2026-12-05.18';
+import { icon } from './icons.js?v=2026-12-05.18';
 
 const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 const OPT = Object.fromEntries(OPTIONS.flatMap((g) => g.items).map((x) => [x.k, x]));
@@ -158,7 +158,7 @@ export function makeStylePanel(el, { getCv, change, onClose, onPeek }) {
     const own = (o.sections || {})[pick] || {};
     const changed = list.filter((x) => (o.sections || {})[x.id]);
     const field = (x) => {
-      if (x.when && !x.when(o)) return '';
+      if (x.when && !x.when(withSection(o, pick))) return '';
       const [lo, hi] = limitsOf(x.path), id = 'ss-' + x.path.replace(/\./g, '-'), mine = x.path in own;
       const step = x.kind === 'len' ? { mm: 0.5, in: 0.05, pt: 1 }[unit()] : x.step;
       return '<div class="szrow' + (mine ? ' mine' : '') + '"><label for="' + id + '">' + esc(x.l) + '</label>' +
@@ -166,10 +166,17 @@ export function makeStylePanel(el, { getCv, change, onClose, onPeek }) {
         ' min="' + toShown(x, lo) + '" max="' + toShown(x, hi) + '" step="' + step + '" aria-describedby="' + id + '-u"><span class="unit" id="' + id + '-u">' + esc(unitOf(x)) + '</span></span>' +
         (mine ? '<button type="button" class="szreset" data-sreset="' + x.path + '" title="Back to the CV’s value" aria-label="Reset ' + esc(x.l.toLowerCase()) + ' to the CV’s value">' + icon('undo') + '</button>' : '') + '</div>';
     };
+    // Its own date placement and (headings above) heading style: the CV's is marked so.
+    const place = (k, path) => {
+      const x = OPT[k], now = (own[path] || o[k]), vals = x.v.filter(([v]) => SECTION_PLACES[path].includes(v)), id = 'ssl-' + k;
+      return '<div class="srow' + (path in own ? ' mine' : '') + '" role="group" aria-labelledby="' + id + '"><span class="lbl" id="' + id + '">' + (k === 'heads' ? 'Heading' : x.l) + '</span><div class="sseg' + (vals.every(([, l]) => l.length <= 12) ? ' joined' : '') + '">' +
+        vals.map(([v, l]) => '<button type="button" data-sp="' + path + '" data-v="' + v + '" aria-pressed="' + (now === v) + '"' + (v === o[k] ? ' title="As the rest of the CV"' : '') + '>' + esc(l) + '</button>').join('') + '</div></div>';
+    };
     return '<details class="sgrp" data-g="sections"' + (closed.has('sections') ? '' : ' open') + '><summary><h3>One section</h3></summary>' +
       '<p class="hint" style="margin:0 0 8px">Change one section only; the rest keep the CV’s style.</p>' +
       '<div class="srow"><label class="lbl" for="secPick">Section</label><select id="secPick" class="secpick" data-secpick>' +
       list.map((x) => '<option value="' + esc(x.id) + '"' + (x.id === pick ? ' selected' : '') + '>' + esc(x.title) + ((o.sections || {})[x.id] ? ' •' : '') + '</option>').join('') + '</select></div>' +
+      place('dates', 'dates.place') + (o.heads !== 'margin' ? place('heads', 'heads.place') : '') +
       '<div class="szs" role="group" aria-label="This section’s sizes">' + SECTION_SIZES.map(field).join('') + '</div>' +
       '<label class="chk snew"><input type="checkbox" data-snew' + (own['section.newPage'] ? ' checked' : '') + '> Start it on a new page</label>' +
       (changed.length ? '<p class="hint">Changed: ' + changed.map((x) => esc(x.title)).join(', ') + '</p>' : '') +
@@ -213,7 +220,7 @@ export function makeStylePanel(el, { getCv, change, onClose, onPeek }) {
     if (!force && !fresh && a && a.matches('input[type=number], input[type=text]')) return;
     const again = a && (a.dataset.sv ? '[data-sv="' + a.dataset.sv + '"][data-v="' + a.dataset.v + '"]' : a.dataset.sb ? '[data-sb="' + a.dataset.sb + '"]'
       : a.dataset.cshow ? '[data-cshow="' + a.dataset.cshow + '"]' : a.dataset.cmove ? '[data-cmove="' + a.dataset.cmove + '"]' : a.dataset.preset ? '[data-preset="' + a.dataset.preset + '"]' : a.dataset.k ? '[data-k="' + a.dataset.k + '"][data-v="' + a.dataset.v + '"]'
-      : a.dataset.path ? '[data-path="' + a.dataset.path + '"]' : a.dataset.run ? '[data-run="' + a.dataset.run + '"]' : a.dataset.spath ? '[data-spath="' + a.dataset.spath + '"]' : a.dataset.sreset ? '[data-spath="' + a.dataset.sreset + '"]' : a.matches('[data-snew]') ? '[data-snew]' : a.dataset.runb ? '[data-runb="' + a.dataset.runb + '"]' : a.dataset.tok ? '[data-tok="' + a.dataset.tok + '"]' : a.dataset.reset ? '[data-path="' + a.dataset.reset + '"]' : a.id ? '#' + a.id : null);
+      : a.dataset.path ? '[data-path="' + a.dataset.path + '"]' : a.dataset.run ? '[data-run="' + a.dataset.run + '"]' : a.dataset.spath ? '[data-spath="' + a.dataset.spath + '"]' : a.dataset.sreset ? '[data-spath="' + a.dataset.sreset + '"]' : a.dataset.sp ? '[data-sp="' + a.dataset.sp + '"][data-v="' + a.dataset.v + '"]' : a.matches('[data-snew]') ? '[data-snew]' : a.dataset.runb ? '[data-runb="' + a.dataset.runb + '"]' : a.dataset.tok ? '[data-tok="' + a.dataset.tok + '"]' : a.dataset.reset ? '[data-path="' + a.dataset.reset + '"]' : a.id ? '#' + a.id : null);
     const top = el.scrollTop;
     if (fresh) thumbs = '';
     const st = upgradeStyle(cv.style), o = resolveStyle(st), base = st.base.split('@')[0];
@@ -279,6 +286,15 @@ export function makeStylePanel(el, { getCv, change, onClose, onPeek }) {
     if (e.target.closest('[data-peek]')) { onPeek(); return; }
     if (e.target.closest('[data-supd]')) { const u = styleUpdate(cv.style); cv.style = updateStyle(cv.style); thumbs = ''; change('Style updated: ' + u.name); render(false, true); return; }
     if (e.target.closest('[data-resetall]')) { cv.style = resetStyle(cv.style); change('Style reset to ' + (PRESETS.find((p) => p.id === cv.style.base.split('@')[0]) || PRESETS[0]).name); render(false, true); return; }
+    const spl = e.target.closest('[data-sp]');
+    if (spl) {
+      const path = spl.dataset.sp, k = path.split('.')[0], x = OPT[k], v = spl.dataset.v;
+      cv.style = setSectionValue(cv.style, pick, path, v).style;
+      // Said by the change's notice (the panel is redrawn under any message of its own).
+      const sec = visibleSections(cv).find((y) => y.id === pick), name = x.v.find(([y]) => y === v)[1];
+      change((sec ? sec.title : 'This section') + ': ' + (k === 'heads' ? 'heading ' : 'dates ') + name.toLowerCase() + (v === resolveStyle(cv.style)[k] ? ', as the rest of the CV' : '')); render(false, true);
+      return;
+    }
     const sr = e.target.closest('[data-sreset]');
     if (sr) {
       cv.style = setSectionValue(cv.style, pick, sr.dataset.sreset, null).style; change(SSZ[sr.dataset.sreset].l + ' reset'); render(false, true);

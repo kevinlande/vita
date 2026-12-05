@@ -4,8 +4,8 @@
 // original preamble, redefining its commands (\section, \dateitem, \job, \talk, the lists), so
 // the body is written the same way for every layout. Sizes come from metrics(), as on the page.
 
-import { toTex } from './text.js?v=2026-12-05.17';
-import { ACCENTS, metrics } from './cvstyle.js?v=2026-12-05.17';
+import { toTex } from './text.js?v=2026-12-05.18';
+import { ACCENTS, metrics } from './cvstyle.js?v=2026-12-05.18';
 
 const r2 = (x) => Math.round(x * 100) / 100;
 // Measures of the page's CSS (style.css), in inches: the colour bar's column and its gap.
@@ -27,32 +27,18 @@ export const original = (o) => o.heads === 'margin' && o.dates === 'left';
 
 // The body is \\raggedright (no left indent); headings and the name block come before it.
 // The preamble's additions for this layout (after the original preamble and any highlight macros).
-export function layoutTex(o, m, anyLit) {
-  const out = [];
+// sos: each section's own style (withSection), for what a section's own placement needs.
+export function layoutTex(o, m, anyLit, sos = []) {
+  const out = [], all = [o, ...sos], uses = (h) => all.some((x) => x.heads === h);
   const above = o.heads !== 'margin';
   out.push('\\definecolor{vitaac}{HTML}{' + ACCENTS[o.accent] + '}');
   // \\vitaw: the width of a section's entries; past a colour bar it's narrower (barbody).
   out.push('\\newlength{\\vitaw}\\setlength{\\vitaw}{\\textwidth}');
-  if (o.heads === 'bar') out.push('\\newenvironment{barbody}{\\par\\advance\\leftskip ' + (BAR + BARGAP) + 'in\\addtolength{\\vitaw}{-' + (BAR + BARGAP) + 'in}}{\\par}');
+  if (uses('bar')) out.push('\\newenvironment{barbody}{\\par\\advance\\leftskip ' + (BAR + BARGAP) + 'in\\addtolength{\\vitaw}{-' + (BAR + BARGAP) + 'in}}{\\par}');
   const H = m.hd;
-  if (o.heads === 'caps' || o.heads === 'run' || (H.own && H.spacing)) out.push('\\usepackage[protrusion=false,expansion=false,tracking=true' + (H.own && H.spacing ? ',letterspace=' + Math.round(H.spacing * 1000) : '') + ']{microtype}');
-  // Headings above: \section{title}{note}, out of the hanging indent the body uses.
-  const gap = '\\par\\pagebreak[3]\\vspace{' + m.sectionGap + 'pt}';
-  const note = (k) => '\\ifx\\relax#2\\relax\\else\\ {' + at(o, m, k) + '\\mdseries\\upshape #2}\\fi';
+  if (uses('caps') || uses('run') || (H.own && H.spacing)) out.push('\\usepackage[protrusion=false,expansion=false,tracking=true' + (H.own && H.spacing ? ',letterspace=' + Math.round(H.spacing * 1000) : '') + ']{microtype}');
   if (above) {
-    const sec = {
-      ruled: '{\\setlength{\\leftskip}{0pt}\\noindent{' + at(o, m, 1.08) + '\\bfseries\\color{vitaac}#1}' + note(0.9) + '\\par\\nopagebreak\\vspace{1pt}{\\color{vitaac}\\hrule height 0.75pt}\\nopagebreak\\vspace{4pt}}',
-      caps: '{\\setlength{\\leftskip}{0pt}\\centering{' + at(o, m, 0.92) + '\\color{vitaac}\\textls[140]{\\MakeUppercase{#1}}}' + note(0.9) + '\\par\\nopagebreak\\vspace{6pt}}',
-      bar: '{\\setlength{\\leftskip}{0pt}\\noindent\\makebox[' + BAR + 'in][l]{\\color{vitaac}\\rule[.3em]{' + BAR + 'in}{.3em}}\\hspace{' + BARGAP + 'in}{' + at(o, m, 1.15) + '\\color{vitaac}#1}' +
-        '\\ifx\\relax#2\\relax\\else\\\\\\hspace*{' + (BAR + BARGAP) + 'in}{' + at(o, m, 0.9) + '\\color{vitaac}#2}\\fi\\par\\nopagebreak\\vspace{4pt}}',
-      run: '{\\setlength{\\leftskip}{0pt}\\noindent{' + at(o, m, 0.92) + '\\bfseries\\color{vitaac}\\textls[50]{\\MakeUppercase{#1}}}' + note(0.9) + '\\par\\nopagebreak\\vspace{2pt}}',
-    }[o.heads];
-    // Your own headings: the title as you set it; above the entries, its alignment, rule and space after.
-    const mine = !H.own ? sec : o.heads === 'bar'
-      ? sec.replace('{' + at(o, m, 1.15) + '\\color{vitaac}#1}', () => ownHead(o, m)).replace(/\\vspace\{4pt\}\}$/, '\\vspace{' + H.after + 'pt}}')
-      : '{\\setlength{\\leftskip}{0pt}' + (H.align === 'center' ? '\\centering' : '\\noindent') + ownHead(o, m) + note(0.9) + '\\par\\nopagebreak' +
-        (H.rule ? '\\vspace{1pt}{\\color{vitaac}\\hrule height 0.75pt}\\nopagebreak' : '') + '\\vspace{' + H.after + 'pt}}';
-    out.push('\\renewcommand{\\section}[2]{' + gap + mine + '}');
+    out.push(sectionDef(o, m));
     // Publications and plain lists: a hanging indent, the gap between references.
     const hang = m.hangSet ? m.hang + 'pt' : '.3in';
     out.push('\\renewenvironment{lonelist}{\\par\\begingroup\\advance\\leftskip ' + hang + '\\setlength{\\parindent}{-' + hang + '}\\setlength{\\parskip}{' + m.groupGap + 'pt}\\renewcommand{\\item}[1][]{\\par}}{\\par\\endgroup}');
@@ -66,14 +52,38 @@ export function layoutTex(o, m, anyLit) {
   if (anyLit && above) out.push('\\renewcommand{\\hlbox}[1]{\\colorbox{hl}{\\parbox[t]{\\dimexpr\\vitaw-2\\fboxsep\\relax}{\\hangindent=1em\\hangafter=1 #1}}}');
   if (!original(o)) {
     if (anyLit) out.push('\\providecommand{\\hldateitem}{}\\providecommand{\\hljob}{}\\providecommand{\\hltalk}{}');
+    // A section back to the original's dates (datedTex, over.section) takes its talks back too.
+    if (sos.some(original)) out.push('\\let\\vitaotalk\\talk\\let\\vitaotalks\\talks\\let\\endvitaotalks\\endtalks' + (anyLit ? '\\let\\vitaohltalk\\hltalk' : ''));
     out.push(...datedTex(o, m, anyLit), '\\renewenvironment{talks}{}{}');
   } else if (m.entryGap) out.push(...datedTex(o, m, anyLit));
   return '\n' + out.join('\n') + '\n';
 }
 
+// \\section{title}{note} for headings above (out of the hanging indent the body uses), in the
+// style's heading style; for one section's own (tex.js), with that style's heading look.
+export function sectionDef(o, m) {
+  const H = m.hd;
+  const gap = '\\par\\pagebreak[3]\\vspace{' + m.sectionGap + 'pt}';
+  const note = (k) => '\\ifx\\relax#2\\relax\\else\\ {' + at(o, m, k) + '\\mdseries\\upshape #2}\\fi';
+  const sec = {
+    ruled: '{\\setlength{\\leftskip}{0pt}\\noindent{' + at(o, m, 1.08) + '\\bfseries\\color{vitaac}#1}' + note(0.9) + '\\par\\nopagebreak\\vspace{1pt}{\\color{vitaac}\\hrule height 0.75pt}\\nopagebreak\\vspace{4pt}}',
+    caps: '{\\setlength{\\leftskip}{0pt}\\centering{' + at(o, m, 0.92) + '\\color{vitaac}\\textls[140]{\\MakeUppercase{#1}}}' + note(0.9) + '\\par\\nopagebreak\\vspace{6pt}}',
+    bar: '{\\setlength{\\leftskip}{0pt}\\noindent\\makebox[' + BAR + 'in][l]{\\color{vitaac}\\rule[.3em]{' + BAR + 'in}{.3em}}\\hspace{' + BARGAP + 'in}{' + at(o, m, 1.15) + '\\color{vitaac}#1}' +
+      '\\ifx\\relax#2\\relax\\else\\\\\\hspace*{' + (BAR + BARGAP) + 'in}{' + at(o, m, 0.9) + '\\color{vitaac}#2}\\fi\\par\\nopagebreak\\vspace{4pt}}',
+    run: '{\\setlength{\\leftskip}{0pt}\\noindent{' + at(o, m, 0.92) + '\\bfseries\\color{vitaac}\\textls[50]{\\MakeUppercase{#1}}}' + note(0.9) + '\\par\\nopagebreak\\vspace{2pt}}',
+  }[o.heads];
+  // Your own headings: the title as you set it; above the entries, its alignment, rule and space after.
+  const mine = !H.own ? sec : o.heads === 'bar'
+    ? sec.replace('{' + at(o, m, 1.15) + '\\color{vitaac}#1}', () => ownHead(o, m)).replace(/\\vspace\{4pt\}\}$/, '\\vspace{' + H.after + 'pt}}')
+    : '{\\setlength{\\leftskip}{0pt}' + (H.align === 'center' ? '\\centering' : '\\noindent') + ownHead(o, m) + note(0.9) + '\\par\\nopagebreak' +
+      (H.rule ? '\\vspace{1pt}{\\color{vitaac}\\hrule height 0.75pt}\\nopagebreak' : '') + '\\vspace{' + H.after + 'pt}}';
+  return '\\renewcommand{\\section}[2]{' + gap + mine + '}';
+}
+
 // The commands for dated entries: the date column (left), flush right, or after the entry.
 // Colour-bar headings put left dates in the bar's column, as the page does. over: one
-// section's own date column (pt) and gap between entries (pt), for tex.js to use in a group.
+// section's own date column (pt) and gap between entries (pt), for tex.js to use in a group;
+// over.section: o is the section's own placement (withSection), not the CV's.
 export function datedTex(o, m, anyLit, over = {}) {
   const bar = o.heads === 'bar', dw = over.dateW ?? m.date.width, egv = over.entryGap ?? m.entryGap;
   const W = bar && over.dateW == null ? BAR + 'in' : dw + 'pt', G = bar ? BARGAP + 'in' : m.date.gap + 'pt';
@@ -106,7 +116,9 @@ export function datedTex(o, m, anyLit, over = {}) {
       '\\renewcommand{\\' + p + 'talk}[3]{\\begin{tabularx}{\\vitaw}{' + pull + 'p{' + W + '}@{\\hspace{' + G + '}}X@{}}' + row(hl) + dc('#1') + ' & #2\\\\' + row(hl) + '& #3\\end{tabularx}\\par\\vspace{' + tg + 'pt}}',
     ];
   };
-  return [...defs(false), ...(anyLit ? defs(true) : [])];
+  // One section's own placement (over.section): its talks as the placement has them.
+  const talks = !over.section ? [] : original(o) ? ['\\let\\talk\\vitaotalk\\let\\talks\\vitaotalks\\let\\endtalks\\endvitaotalks' + (anyLit ? '\\let\\hltalk\\vitaohltalk' : '')] : ['\\renewenvironment{talks}{}{}'];
+  return [...defs(false), ...(anyLit ? defs(true) : []), ...talks];
 }
 
 // A section heading: the original's margin note, or a heading above with its note beside it.

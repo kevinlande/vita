@@ -1,4 +1,4 @@
-import { boldSelf, meFinder, pubVenue, visibleSections } from './model.js?v=2026-12-05.17';
+import { boldSelf, meFinder, pubVenue, visibleSections } from './model.js?v=2026-12-05.18';
 // CV styles: the presets, the options a style is made of, and the pieces of text that
 // change with them (references, refereed marks). Used by render.js (page and PDF),
 // docx.js (Word) and tex.js (.tex), and by the Style panel.
@@ -283,7 +283,10 @@ export const SECTION_SIZES = [
   { path: 'text.sectionGap', l: 'Space before it', kind: 'pt', step: 1 },
   { path: 'text.entryGap', l: 'Between its entries', kind: 'pt', step: 0.5 },
 ];
-const SECTION_KEYS = new Set([...SECTION_SIZES.map((x) => x.path), 'section.newPage']);
+// A section's own placement: its dates (left, right, after), and its headings' style when the CV's
+// are above the entries (the margin layout's column can't change for one section).
+export const SECTION_PLACES = { 'dates.place': ['left', 'right', 'after'], 'heads.place': ['ruled', 'caps', 'bar', 'run'] };
+const SECTION_KEYS = new Set([...SECTION_SIZES.map((x) => x.path), 'section.newPage', ...Object.keys(SECTION_PLACES)]);
 // Keep the sections (if any) of style a on style b.
 function secs(a, b) { const x = a && a.sections; if (x && typeof x === 'object' && Object.keys(x).length) b.sections = x; return b; }
 // Only known keys, numbers held in range.
@@ -294,6 +297,7 @@ function cleanSections(x) {
     for (const [k, val] of Object.entries(v && typeof v === 'object' ? v : {})) {
       if (!SECTION_KEYS.has(k)) continue;
       if (k === 'section.newPage') { if (val === true) one[k] = true; continue; }
+      if (SECTION_PLACES[k]) { if (SECTION_PLACES[k].includes(val)) one[k] = val; continue; }
       const n = +val, [lo, hi] = LIMITS[k];
       if (Number.isFinite(n)) one[k] = Math.min(hi, Math.max(lo, n));
     }
@@ -305,7 +309,16 @@ function cleanSections(x) {
 export function sectionOf(o, id) {
   const x = (o.sections || {})[id] || {};
   return { dateW: x['dates.width'] != null ? r2(x['dates.width'] * PT) : null, sectionGap: x['text.sectionGap'] ?? null,
-    entryGap: x['text.entryGap'] ?? null, newPage: !!x['section.newPage'] };
+    entryGap: x['text.entryGap'] ?? null, newPage: !!x['section.newPage'], dates: x['dates.place'] || null, heads: x['heads.place'] || null };
+}
+// The CV's options as one section has them: its own dates and headings, if set (else o itself).
+export function withSection(o, id) {
+  const x = sectionOf(o, id), dates = x.dates || o.dates, heads = o.heads !== 'margin' && x.heads ? x.heads : o.heads;
+  if (dates === o.dates && heads === o.heads) return o;
+  const so = { ...o, dates, heads };
+  Object.defineProperty(so, 'tree', { value: o.tree, enumerable: false });
+  Object.defineProperty(so, 'sections', { value: o.sections, enumerable: false });
+  return so;
 }
 // Set (or with v null, clear) one of a section's own values. Returns { style, value, held }.
 export function setSectionValue(st, id, path, v) {
@@ -313,6 +326,12 @@ export function setSectionValue(st, id, path, v) {
   let value = null, held = false;
   if (v == null || v === false) delete one[path];
   else if (path === 'section.newPage') one[path] = value = true;
+  else if (SECTION_PLACES[path]) {
+    // The same as the CV's isn't kept.
+    if (!SECTION_PLACES[path].includes(v)) return { style: s, value: null, held: false };
+    const o = resolveStyle(s);
+    if (v === (path === 'dates.place' ? o.dates : o.heads)) delete one[path]; else one[path] = value = v;
+  }
   else {
     const n = Math.round(+v * 100) / 100, [lo, hi] = LIMITS[path];
     if (!Number.isFinite(n)) return { style: s, value: null, held: false };
