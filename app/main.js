@@ -1,25 +1,25 @@
 // Vita: open the CV (Drive, or ?local for a test copy in this browser), edit it,
 // preview it, save it, and export it.
-import { renderCv, printCss } from './render.js?v=2026-12-05.12';
-import { toTexFile } from './tex.js?v=2026-12-05.12';
-import { importTex } from './importtex.js?v=2026-12-05.12';
-import { today, upgrade, rangePresets, isLit, HL_COLORS } from './model.js?v=2026-12-05.12';
-import { makeAuth, makeDrive, store } from './google.js?v=2026-12-05.12';
-import { makeDriveStorage, makeLocalStorage, decode, FIRST_TITLE } from './storage.js?v=2026-12-05.12';
-import { toDocx } from './docx.js?v=2026-12-05.12';
-import { defaultStyle } from './importtex.js?v=2026-12-05.12';
-import { makeEditor } from './editor.js?v=2026-12-05.12';
-import { makeStylePanel } from './stylepanel.js?v=2026-12-05.12';
-import { resolveStyle, metrics, styleUpdate, updateStyle } from './cvstyle.js?v=2026-12-05.12';
-import { ensureVersions, syncIn, currentVersion, isFirst, addVersion, removeVersion, setMode, forSave, exportName, versionFromSnapshot, snapshotOf } from './versions.js?v=2026-12-05.12';
-import { icon } from './icons.js?v=2026-12-05.12';
-import { docxLines } from './importdocx.js?v=2026-12-05.12';
-import { pdfLines } from './importpdf.js?v=2026-12-05.12';
-import { checkOrcid, suggestOrcid, orcidOk } from './orcid.js?v=2026-12-05.12';
-import { makeOrcidSheet } from './orcidsheet.js?v=2026-12-05.12';
-import { texLines, isVitaTex } from './importtexlines.js?v=2026-12-05.12';
-import { makeReview } from './importreview.js?v=2026-12-05.12';
-import { mergeInto } from './importfind.js?v=2026-12-05.12';
+import { renderCv, printCss, runningSlots, slotText } from './render.js?v=2026-12-05.13';
+import { toTexFile } from './tex.js?v=2026-12-05.13';
+import { importTex } from './importtex.js?v=2026-12-05.13';
+import { today, upgrade, rangePresets, isLit, HL_COLORS } from './model.js?v=2026-12-05.13';
+import { makeAuth, makeDrive, store } from './google.js?v=2026-12-05.13';
+import { makeDriveStorage, makeLocalStorage, decode, FIRST_TITLE } from './storage.js?v=2026-12-05.13';
+import { toDocx } from './docx.js?v=2026-12-05.13';
+import { defaultStyle } from './importtex.js?v=2026-12-05.13';
+import { makeEditor } from './editor.js?v=2026-12-05.13';
+import { makeStylePanel } from './stylepanel.js?v=2026-12-05.13';
+import { resolveStyle, metrics, styleUpdate, updateStyle, FONTS } from './cvstyle.js?v=2026-12-05.13';
+import { ensureVersions, syncIn, currentVersion, isFirst, addVersion, removeVersion, setMode, forSave, exportName, versionFromSnapshot, snapshotOf } from './versions.js?v=2026-12-05.13';
+import { icon } from './icons.js?v=2026-12-05.13';
+import { docxLines } from './importdocx.js?v=2026-12-05.13';
+import { pdfLines } from './importpdf.js?v=2026-12-05.13';
+import { checkOrcid, suggestOrcid, orcidOk } from './orcid.js?v=2026-12-05.13';
+import { makeOrcidSheet } from './orcidsheet.js?v=2026-12-05.13';
+import { texLines, isVitaTex } from './importtexlines.js?v=2026-12-05.13';
+import { makeReview } from './importreview.js?v=2026-12-05.13';
+import { mergeInto } from './importfind.js?v=2026-12-05.13';
 
 const $ = (id) => document.getElementById(id);
 const local = new URLSearchParams(location.search).has('local');
@@ -59,7 +59,7 @@ function step(from, to) {
 }
 
 /* ---------------------------------------------------------------- preview */
-let previewTimer, pageTextH = 648;   // the printed page's text height, in pt
+let previewTimer, pageTextH = 648, pageOf = null;   // the printed page's text height, in pt; what markPages draws with
 function preview() {
   const date = viewing ? viewing.snapshot.date : today(), shown = viewing ? viewing.cv : cv;
   $('paper').innerHTML = renderCv(shown, { date });
@@ -70,51 +70,103 @@ function preview() {
   // The sheet on screen: the paper's width and the CV's margins, as it prints.
   pp.setProperty('--pw', m.page.w + 'pt'); pp.setProperty('--pad', m.margins.top + 'pt ' + m.margins.right + 'pt ' + m.margins.bottom + 'pt ' + m.margins.left + 'pt');
   pageTextH = m.textH;
-  markSel(); markPages();
+  pageOf = { cv: shown, o, m, date };
+  markPages(); markSel();
   if (styling()) stylePanel.render();
 }
 // Where the pages will break when printed, worked out from the page (the margins metrics() gives the print
 // CSS sets): rows, references and talks aren't split, and a heading stays with what follows.
-// A dashed line marks each break, and "2 pages" shows at the top. Close, not exact.
+// Each break is { y, el }: y in the CV's own px, el the element that starts the new page (none
+// when the break falls inside something). Close, not exact.
 function pageBreaks(cvEl, pageH) {
   const scale = cvEl.getBoundingClientRect().height / (cvEl.offsetHeight || 1) || 1;
   const top0 = cvEl.getBoundingClientRect().top;
   const pos = (el) => { const r = el.getBoundingClientRect(); return { t: (r.top - top0) / scale, b: (r.bottom - top0) / scale }; };
   const units = [...cvEl.querySelectorAll('.row, .ref, .talk, .tgroup, .sec h2, .cvhead, p, li')].filter((el) => !el.parentElement.closest('.row, .ref, .talk, .tgroup'));
   const total = cvEl.offsetHeight, breaks = [];
-  let start = 0, keepFrom = null;
+  let start = 0, keep = null;
   for (const el of units) {
     const { t, b } = pos(el); if (b <= t) continue;
-    while (t >= start + pageH) { start += pageH; breaks.push(start); }   // text that can break anywhere
+    while (t >= start + 2 * pageH) { start += pageH; breaks.push({ y: start }); }   // text that can break anywhere
+    if (t >= start + pageH) { start = t; breaks.push({ y: t, el }); }
     // A section set to start a new page.
-    if (el.matches('.sec.newpage > h2') && t > start + 1) { const top = pos(el.parentElement).t; start = top; breaks.push(top); }
+    if (el.matches('.sec.newpage > h2') && t > start + 1) { const top = pos(el.parentElement).t; start = top; breaks.push({ y: top, el: el.parentElement }); }
     if (b > start + pageH && b - t < pageH) {
-      start = keepFrom != null && keepFrom > start ? keepFrom : t;
-      breaks.push(start);
+      const k = keep && keep.t > start ? keep : { t, el };
+      start = k.t; breaks.push({ y: k.t, el: k.el });
     }
-    keepFrom = el.matches('.sec h2') && !el.closest('.hd-margin') ? t : null;
+    keep = el.matches('.sec h2') && !el.closest('.hd-margin') ? { t, el } : null;
   }
-  while (total > start + pageH + 2) { start += pageH; breaks.push(start); }
+  while (total > start + pageH + 2) { start += pageH; breaks.push({ y: start }); }
   return breaks;
 }
+// The page view as the printed pages: a sheet of paper for each, a gap between them (a spacer put
+// before the entry that starts each page), and each page's header and footer in its margins.
+// Narrow screens keep one long sheet.
+const PAGE_GAP = 28;   // px between sheets
 function markPages() {
   const paper = $('paper'), count = $('pcount'), cvEl = paper.querySelector('.cv');
-  for (const x of paper.querySelectorAll('.pbreak')) x.remove();
-  if (!cvEl || $('ws').dataset.view !== 'page' || paper.offsetWidth < 500) { count.hidden = true; return; }
-  const pageH = pageTextH * 96 / 72;   // pt -> CSS px
-  const breaks = pageBreaks(cvEl, pageH), pad = cvEl.offsetTop;
-  breaks.forEach((y, i) => {
-    const d = document.createElement('div');
-    d.className = 'pbreak'; d.style.top = (pad + y - 4) + 'px'; d.setAttribute('aria-hidden', 'true');
-    d.innerHTML = '<span>Page ' + (i + 2) + '</span>';
-    paper.append(d);
+  for (const x of paper.querySelectorAll('.pbreak, .pgap, .psheet')) x.remove();
+  paper.classList.remove('paged'); paper.style.minHeight = '';
+  if (!cvEl || !pageOf || $('ws').dataset.view !== 'page' || paper.offsetWidth < 500) { count.hidden = true; return; }
+  const px = (pt) => pt * 96 / 72, { cv: shown, o, m, date } = pageOf;
+  const PH = px(m.page.h), MT = px(m.margins.top), pageH = px(pageTextH);
+  const breaks = pageBreaks(cvEl, pageH), n = breaks.length + 1;
+  paper.classList.add('paged');
+  const scale = paper.getBoundingClientRect().width / (paper.offsetWidth || 1) || 1;
+  const yOf = (el) => (el.getBoundingClientRect().top - paper.getBoundingClientRect().top) / scale;
+  // Sheets: { top, h, page, lines: [y of a break inside the sheet] }.
+  const sheets = [{ top: 0, h: PH, page: 1, lines: [] }];
+  breaks.forEach((br, i) => {
+    const cur = sheets[sheets.length - 1];
+    if (!br.el) { cur.lines.push({ y: yOf(cvEl) + br.y, page: i + 2 }); cur.h += PH; return; }
+    const top = cur.top + cur.h + PAGE_GAP, gap = document.createElement('div');
+    gap.className = 'pgap'; gap.setAttribute('aria-hidden', 'true');
+    br.el.before(gap);
+    // Twice: once the spacer has height, margins no longer collapse through it.
+    for (let k = 0; k < 2; k++) gap.style.height = Math.max(0, (parseFloat(gap.style.height) || 0) + top + MT - yOf(br.el)) + 'px';
+    sheets.push({ top: Math.max(top, yOf(br.el) - MT), h: PH, page: i + 2, lines: [] });
   });
-  const n = breaks.length + 1;
+  const last = sheets[sheets.length - 1], end = yOf(cvEl) + cvEl.offsetHeight + px(m.margins.bottom);
+  if (end > last.top + last.h) last.h = end - last.top;   // more than fits: the sheet runs on
+  paper.style.minHeight = (last.top + last.h) + 'px';
+  const slots = runningSlots(shown, o, date);
+  const size = Math.min(o.fontSize, 10), font = size + 'pt/' + Math.round(size * 1.2 * 100) / 100 + 'pt ' + FONTS[o.font].css;
+  for (const s of sheets) {
+    const d = document.createElement('div');
+    d.className = 'psheet'; d.setAttribute('aria-hidden', 'true');
+    d.style.top = s.top + 'px'; d.style.height = s.h + 'px';
+    d.style.setProperty('--ml', m.margins.left + 'pt'); d.style.setProperty('--mr', m.margins.right + 'pt');
+    const band = (where, set, rule) => {
+      if (!set || !(set.l || set.c || set.r) && !rule) return;
+      const b = document.createElement('div');
+      b.className = 'prun ' + where + (rule ? ' rule' : '') + (slots.place === 'middle' ? ' mid' : '');
+      b.style.font = font;
+      if (where === 'top') b.style.top = m.header + 'pt';
+      else if (slots.place === 'middle') b.style.top = (s.h - px(m.margins.bottom) / 2) + 'px';
+      else b.style.bottom = m.footer + 'pt';
+      for (const k of ['l', 'c', 'r']) { const x = document.createElement('span'); x.className = k; x.textContent = slotText(set[k], shown, date, s.page, n); b.append(x); }
+      d.append(b);
+    };
+    if (slots) {
+      if (s.page > 1 || slots.firstHead !== false) band('top', slots.head, slots.headRule);
+      band('bottom', slots.foot, slots.footRule);
+    }
+    for (const l of s.lines) {
+      const x = document.createElement('div');
+      x.className = 'pbreak'; x.style.top = (l.y - s.top - 4) + 'px';
+      x.innerHTML = '<span>Page ' + l.page + '</span>';
+      d.append(x);
+    }
+    paper.prepend(d);
+  }
   count.textContent = n + (n === 1 ? ' page' : ' pages') + (paper.classList.contains('a4') ? ', A4' : ', Letter');
   count.title = 'About how many pages it will print on';
   count.hidden = false;
 }
-if (document.fonts) document.fonts.ready.then(() => markPages());
+if (document.fonts) document.fonts.ready.then(() => { markPages(); markSel(); });
+// The window grown or shrunk past a phone's width: one long sheet or the pages again.
+{ let t; addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => { if ($('ws').dataset.view === 'page') { markPages(); markSel(); } }, 200); }); }
 // Click to edit: a click on the page selects that entry (its fields open on the right) and
 // shows a small toolbar over it. Enter or Space does the same from the keyboard.
 $('paper').addEventListener('click', (e) => {
@@ -295,7 +347,7 @@ function setView(v) {
   ws.dataset.view = v;
   if (ws.dataset.pane === 'side') ws.dataset.pane = 'main';
   for (const b of document.querySelectorAll('#view button')) b.setAttribute('aria-pressed', String(b.dataset.view === v));
-  if (v === 'page') requestAnimationFrame(() => { markSel(); markPages(); });
+  if (v === 'page') requestAnimationFrame(() => { markPages(); markSel(); });
 }
 $('view').addEventListener('click', (e) => { const b = e.target.closest('[data-view]'); if (!b) return; if (styling()) closeStyle(); if (viewing && b.dataset.view === 'list') closeSnap(); setView(b.dataset.view); });
 document.addEventListener('keydown', (e) => {

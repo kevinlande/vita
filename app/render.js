@@ -2,9 +2,9 @@
 // original CV's layout: section names in a left margin column (small caps), name and rule
 // on top, "Lande CV (date), N of M" at the foot of each printed page.
 
-import { toHtml } from './text.js?v=2026-12-05.12';
-import { grouped, visibleSections, today, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex } from './model.js?v=2026-12-05.12';
-import { resolveStyle, metrics, formatPubStyled, refMark, aosSections, showNote, runningOf, slotParts, fieldText, sectionOf, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-05.12';
+import { toHtml } from './text.js?v=2026-12-05.13';
+import { grouped, visibleSections, today, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex } from './model.js?v=2026-12-05.13';
+import { resolveStyle, metrics, formatPubStyled, refMark, aosSections, showNote, runningOf, slotParts, fieldText, sectionOf, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-05.13';
 
 const h = toHtml;
 
@@ -144,6 +144,23 @@ export function printCss(cv, date) {
     (run.firstHead ? '' : ' @page :first { @top-left { content: none; } @top-center { content: none; } @top-right { content: none; } }');
   return `@page { size: ${paper}; margin: ${mg.top}pt ${mg.right}pt ${mg.bottom}pt ${mg.left}pt; ${foot} }`;
 }
+// The header and footer a printed page carries, for the page view to draw in each page's margins:
+// { head, foot } slots ({ l, c, r } as text with fields), the rules, whether page 1 has the header,
+// and where they sit: 'edge' (your own, metrics().header/footer from the paper's edge) or 'middle'
+// (the Footer choices, centred in the bottom margin as @page puts them). null when there's none.
+export function runningSlots(cv, o, date) {
+  const run = runningOf(o);
+  if (run) return { head: run.head, foot: run.foot, headRule: run.headRule, footRule: run.footRule, firstHead: run.firstHead, place: 'edge' };
+  const surname = (cv.person.citeName || cv.person.name || '').split(',')[0].trim().split(' ').pop();
+  if (o.footer === 'full') return { head: {}, foot: { r: surname + ' CV (' + date + '), {page} of {pages}' }, place: 'middle' };
+  if (o.footer === 'num') return { head: {}, foot: { c: '{page}' }, place: 'middle' };
+  return null;
+}
+// A slot's text on page p of n.
+export function slotText(t, cv, date, p, n) {
+  return slotParts(t).map((x) => typeof x === 'string' ? x : x.f === 'page' ? String(p) : x.f === 'pages' ? String(n) : fieldText(x.f, cv, date)).join('');
+}
+
 // Your own header and footer as @page margin boxes (Chrome, Edge and Safari print them; Firefox
 // doesn't). The header's top is metrics().header from the paper's edge and the footer's foot is
 // metrics().footer from the bottom edge, as in Word; a rule sits just under / over the text.

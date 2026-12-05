@@ -261,6 +261,18 @@ body.moving, body.moving * { -webkit-user-select: none !important; user-select: 
 .paper.a4 { width: var(--pw, 210mm); }
 .paper [data-id] { cursor: pointer; border-radius: 2px; }
 /* where the printed pages will break (paper stays white in dark mode, so fixed colours) */
+/* Split into its pages (main.js markPages): a sheet behind each page, the gaps between them showing
+   through, and each page's header and footer drawn in its margins. */
+.paper.paged { background: none; box-shadow: none; border-radius: 0; }
+.paper.paged > .cv { position: relative; z-index: 1; }
+.psheet { position: absolute; left: 0; right: 0; z-index: 0; background: #fff; border-radius: 3px; pointer-events: none;
+  box-shadow: 0 0 0 1px rgba(0,0,0,.05), 0 2px 6px rgba(0,0,0,.06), 0 18px 40px rgba(0,0,0,.08); }
+.pgap { display: block; list-style: none; }
+.prun { position: absolute; left: var(--ml); right: var(--mr); display: grid; grid-template-columns: 1fr auto 1fr; column-gap: 12pt; color: #000; white-space: nowrap; }
+.prun .l { text-align: left; } .prun .c { text-align: center; } .prun .r { text-align: right; }
+.prun.mid { transform: translateY(-50%); }
+.prun.top.rule { border-bottom: .4pt solid #000; padding-bottom: 2pt; }
+.prun.bottom.rule { border-top: .4pt solid #000; padding-top: 2pt; }
 .pbreak { position: absolute; left: 0; right: 0; height: 0; border-top: 1.5px dashed #8c8499; pointer-events: none; }
 .pbreak span { position: absolute; right: 10px; top: -9px; padding: 0 6px; background: #fff; font-size: 11px; font-weight: 500; line-height: 16px; color: #5f5870; }
 .pcount { position: sticky; top: 10px; float: right; margin: 10px 14px -36px 0; z-index: 4; padding: 3px 10px; border-radius: 999px;
@@ -321,10 +333,10 @@ body.moving, body.moving * { -webkit-user-select: none !important; user-select: 
 @media print {
   body { background: #fff; display: block; }
   html, body { height: auto; }
-  .bar, .need, .side, .insp, .list, .toast, .ptools, .pbreak, .pcount { display: none !important; }
+  .bar, .need, .side, .insp, .list, .toast, .ptools, .pbreak, .pcount, .psheet, .pgap { display: none !important; }
   .ws, .main { display: block !important; }
   .pagewrap { display: block !important; overflow: visible; background: none; }
-  .paper { width: auto; max-width: none; margin: 0; padding: 0; box-shadow: none; }
+  .paper, .paper.paged { width: auto; max-width: none; min-height: 0 !important; margin: 0; padding: 0; box-shadow: none; }
   .paper [data-id]:hover, .paper .psel { background: none; box-shadow: none; outline: none; }
   .cv a { color: var(--link); }
 }
