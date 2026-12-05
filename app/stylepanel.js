@@ -7,10 +7,10 @@
 import { OPTIONS, PRESETS, SIZES, resolveStyle, matchPreset, styleFor, styleFrom, styleUpdate, updateStyle,
   sizeNow, setSize, resetSize, resetStyle, changes, limitsOf, upgradeStyle, MM_PER, ACCENTS,
   setRunning, runningOf, slotParts, fieldText, TOKENS, SECTION_SIZES, setSectionValue, sectionSizeNow, aosSections,
-  styleFile, readStyleFile, applyStyle, sameStyle } from './cvstyle.js?v=2026-12-05.14';
-import { today, visibleSections } from './model.js?v=2026-12-05.14';
-import { renderCv } from './render.js?v=2026-12-05.14';
-import { icon } from './icons.js?v=2026-12-05.14';
+  styleFile, readStyleFile, applyStyle, sameStyle } from './cvstyle.js?v=2026-12-05.15';
+import { today, visibleSections } from './model.js?v=2026-12-05.15';
+import { renderCv } from './render.js?v=2026-12-05.15';
+import { icon } from './icons.js?v=2026-12-05.15';
 
 const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 const OPT = Object.fromEntries(OPTIONS.flatMap((g) => g.items).map((x) => [x.k, x]));

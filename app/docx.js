@@ -4,10 +4,10 @@
 // put headings above their entries. Highlighted entries are shaded cyan; the footer is
 // "Lande CV (date), page N of M", a page number, or nothing. Word, Pages and Google Docs open it.
 
-import { parseInline, fullUrl } from './text.js?v=2026-12-05.14';
-import { grouped, visibleSections, today, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex } from './model.js?v=2026-12-05.14';
-import { resolveStyle, metrics, formatPubStyled, refMark, aosSections, showNote, runningOf, slotParts, fieldText, sectionOf, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-05.14';
-import { zip } from './zip.js?v=2026-12-05.14';
+import { parseInline, fullUrl } from './text.js?v=2026-12-05.15';
+import { grouped, visibleSections, today, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex } from './model.js?v=2026-12-05.15';
+import { resolveStyle, metrics, formatPubStyled, refMark, aosSections, showNote, runningOf, slotParts, fieldText, sectionOf, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-05.15';
+import { zip } from './zip.js?v=2026-12-05.15';
 
 const LINK = '00004D';
 let HL = '9FF0F0';   // the highlight colour, set from the CV in toDocx
@@ -83,7 +83,7 @@ export function toDocx(cv, opts = {}) {
     if (q.keepNext) s.push('<w:keepNext/>');
     if (q.keepLines) s.push('<w:keepLines/>');
     if (q.pageBreak) s.push('<w:pageBreakBefore/>');
-    if (q.border || q.leftBar || q.topRule) s.push('<w:pBdr>' + (q.topRule ? '<w:top w:val="single" w:sz="4" w:space="1" w:color="000000"/>' : '') + (q.leftBar ? '<w:left w:val="single" w:sz="36" w:space="6" w:color="' + q.leftBar + '"/>' : '') +
+    if (q.border || q.topRule) s.push('<w:pBdr>' + (q.topRule ? '<w:top w:val="single" w:sz="4" w:space="1" w:color="000000"/>' : '') +
       (q.border ? '<w:bottom w:val="single" w:sz="' + (q.borderSz || 6) + '" w:space="1" w:color="' + (q.border === true ? '000000' : q.border) + '"/>' : '') + '</w:pBdr>');
     if (q.shd) s.push('<w:shd w:val="clear" w:color="auto" w:fill="' + HL + '"/>');
     if (q.tabs) s.push('<w:tabs>' + q.tabs.map((t) => '<w:tab w:val="' + (t.right ? 'right' : t.center ? 'center' : 'left') + '" w:pos="' + (t.pos ?? t) + '"/>').join('') + '</w:tabs>');
@@ -104,35 +104,53 @@ export function toDocx(cv, opts = {}) {
 
   /* ---- dated lines ---- */
   const DATE = tw(m.date.width + m.date.gap), WIDE = tw(m.date.wide + m.date.gap), WIDE_IN = Math.round(.2 * IN);
+  // The colour bar's column and gap (style.css, tex-layout.js): left dates sit under the bar.
+  const BAR_TW = Math.round(.95 * IN), BARGAP_TW = Math.round(.14 * IN), barLeft = o.heads === 'bar' && o.dates === 'left';
   // The date column and the space after each entry, for the section being written (its own, or the CV's).
   let cur = { date: DATE, eg: tw(m.entryGap) };
   const RIGHT_COL = Math.round(1.05 * IN);
   const dcol = o.heads === 'bar' && coloured ? AC : null;
   // date + text: in a left column (hanging indent), flush right (a right tab), or after the text
   function dated(date, md, q = {}) {
-    const indent = q.indent || 0;
+    const indent = q.indent || 0, after = q.after ?? cur.eg;
     const dRuns = q.dateRuns || runs(date || '', dcol ? { color: dcol } : {});
-    if (o.dates === 'right') {
-      return para(runs(md) + (date || q.dateRuns ? text('\t') + dRuns : ''), { left: indent, right: RIGHT_COL, tabs: [{ pos: W, right: true }], shd: q.shd, keepLines: true, after: q.after ?? cur.eg });
-    }
-    if (o.dates === 'after') return para(runs(md + (date ? ', ' + date : '')), { left: indent + 240, hanging: 240, shd: q.shd, keepLines: true, after: q.after ?? cur.eg });
+    // q.sub: a second line under the text (a talk's venue), in the same cell.
+    const textParas = () => para(runs(md), { after: q.sub ? 0 : after }) + (q.sub ? para(runs(q.sub), { after }) : '');
+    const full = W - indent - base - (margin ? 80 : 0);
+    // Flush right: the date on the entry's first line and the shading under both, as on the page.
+    if (o.dates === 'right') return row(indent, q.shd, [[full - RIGHT_COL, textParas], [RIGHT_COL, () => para(date || q.dateRuns ? dRuns : '', { jc: 'right', after })]]);
+    if (o.dates === 'after') return para(runs(md + (date ? ', ' + date : '')), { left: indent + 240, hanging: 240, shd: q.shd, keepLines: true, after });
     const wide = q.wide && margin;
-    const col = wide ? WIDE : cur.date, gap = tw(m.date.gap);
+    // Under a colour bar, left dates take the bar's column (a section's own date column, if set).
+    const pull = barLeft ? base : 0;
+    const col = wide ? WIDE : barLeft && cur.date === DATE ? BAR_TW + BARGAP_TW : cur.date, gap = barLeft && cur.date === DATE ? BARGAP_TW : tw(m.date.gap);
     // A date too wide for its column ("2021–present" in a narrow one) wraps in it, as on the page:
-    // a borderless two-cell row instead of the tab, which can't wrap.
-    if (!q.dateRuns && date && dateWidth(date) > col - gap) {
-      const after = q.after ?? cur.eg, rest = W - indent - base - (margin ? 80 : 0) - col;
-      const tc = (w, p) => '<w:tc><w:tcPr><w:tcW w:w="' + w + '" w:type="dxa"/>' + (q.shd ? '<w:shd w:val="clear" w:color="auto" w:fill="' + HL + '"/>' : '') + '</w:tcPr>' + p + '</w:tc>';
-      const b0 = base; base = 0;   // the row is indented as a whole
-      const row = tc(col, para(dRuns, { right: gap, after })) + tc(rest, para(runs(md), { after }));
-      base = b0;
-      return '<w:tbl><w:tblPr><w:tblW w:w="' + (col + rest) + '" w:type="dxa"/><w:tblInd w:w="' + (indent + base) + '" w:type="dxa"/><w:tblLayout w:type="fixed"/>' +
-        '<w:tblBorders><w:top w:val="nil"/><w:left w:val="nil"/><w:bottom w:val="nil"/><w:right w:val="nil"/><w:insideH w:val="nil"/><w:insideV w:val="nil"/></w:tblBorders>' +
-        '<w:tblCellMar><w:left w:w="0" w:type="dxa"/><w:right w:w="0" w:type="dxa"/></w:tblCellMar></w:tblPr>' +
-        '<w:tblGrid><w:gridCol w:w="' + col + '"/><w:gridCol w:w="' + rest + '"/></w:tblGrid><w:tr><w:trPr><w:cantSplit/></w:trPr>' + row + '</w:tr></w:tbl>';
-    }
-    const left = indent + col;
-    return para(dRuns + text('\t') + runs(md), { left, hanging: col, tabs: [left], shd: q.shd, keepLines: true, after: q.after ?? cur.eg });
+    // a two-cell row instead of the tab, which can't wrap.
+    if (!q.dateRuns && date && dateWidth(date) > col - gap) return row(indent - pull, q.shd, [[col, () => para(dRuns, { right: gap, after })], [full + pull - col, textParas]]);
+    const left = indent + col - pull;
+    return para(dRuns + text('\t') + runs(md), { left, hanging: col, tabs: [left], shd: q.shd, keepLines: true, after }) +
+      (q.sub ? para(runs(q.sub), { left, after, shd: q.shd, keepLines: true }) : '');
+  }
+  // A borderless table row of [width, paragraphs] cells, kept on one page and shaded when highlighted;
+  // indented as a whole (the cells' paragraphs aren't).
+  // Word shades a paragraph a little past its text (29 twips each side, measured); the row reaches
+  // (the table's indent is to its first cell's text, so that cell's padding moves its edge out)
+  // as far, its first and last cells padded by the same, so text and shading line up with paragraphs.
+  const OVER = 29;
+  function row(indent, shd, cells) {
+    const b0 = base; base = 0;
+    const last = cells.length - 1;
+    const tc = cells.map(([w, p], i) => {
+      const mar = (i === 0 ? '<w:left w:w="' + OVER + '" w:type="dxa"/>' : '') + (i === last ? '<w:right w:w="' + OVER + '" w:type="dxa"/>' : '');
+      const cw = w + (i === 0 ? OVER : 0) + (i === last ? OVER : 0);
+      return '<w:tc><w:tcPr><w:tcW w:w="' + cw + '" w:type="dxa"/>' + (mar ? '<w:tcMar>' + mar + '</w:tcMar>' : '') + (shd ? '<w:shd w:val="clear" w:color="auto" w:fill="' + HL + '"/>' : '') + '</w:tcPr>' + (typeof p === 'function' ? p() : p) + '</w:tc>';
+    }).join('');
+    base = b0;
+    const widths = cells.map(([w], i) => w + (i === 0 ? OVER : 0) + (i === last ? OVER : 0));
+    return '<w:tbl><w:tblPr><w:tblW w:w="' + widths.reduce((t, w) => t + w, 0) + '" w:type="dxa"/><w:tblInd w:w="' + (indent + base) + '" w:type="dxa"/><w:tblLayout w:type="fixed"/>' +
+      '<w:tblBorders><w:top w:val="nil"/><w:left w:val="nil"/><w:bottom w:val="nil"/><w:right w:val="nil"/><w:insideH w:val="nil"/><w:insideV w:val="nil"/></w:tblBorders>' +
+      '<w:tblCellMar><w:left w:w="0" w:type="dxa"/><w:right w:w="0" w:type="dxa"/></w:tblCellMar></w:tblPr>' +
+      '<w:tblGrid>' + widths.map((w) => '<w:gridCol w:w="' + w + '"/>').join('') + '</w:tblGrid><w:tr><w:trPr><w:cantSplit/></w:trPr>' + tc + '</w:tr></w:tbl>';
   }
   // About how wide a date prints, in twips (a serif's figures and dashes are half an em; letters a bit less).
   const dateWidth = (d) => [...String(d).replace(/\*\*|\*/g, '')].reduce((w, c) => w + (/[\d–—-]/.test(c) ? .5 : c === ' ' ? .25 : /[A-Z]/.test(c) ? .68 : .46), 0) * tw(o.fontSize);
@@ -166,9 +184,10 @@ export function toDocx(cv, opts = {}) {
         const title = o.ref === 'word' ? talkTitle(talk, ev) : refMark(talkTitle(talk, ev), ev.refereed, o);
         const venue = o.ref === 'word' ? refMark(ev.venue, ev.refereed, o) : ev.venue;
         if (o.dates === 'after') { out.push(dated(ev.date, title.replace(/([^.?!”])$/, '$1.') + ' ' + venue, { shd, after: (D.rg - 2) * TW })); continue; }
+        if (o.dates === 'right') { out.push(dated(ev.date, title, { shd, sub: venue, after: (D.rg - 2) * TW })); continue; }
         out.push(dated(ev.date, title, { shd, after: 0 }).replace('<w:pPr>', '<w:pPr><w:keepNext/>'));
-        const vLeft = o.dates === 'right' ? 0 : margin ? cur.date + 280 : cur.date;
-        out.push(para(runs(venue), { left: vLeft, right: o.dates === 'right' ? RIGHT_COL : 0, after: (D.rg - 2) * TW, shd, keepLines: true }));
+        const vLeft = barLeft ? (cur.date === DATE ? BAR_TW + BARGAP_TW : cur.date) - base : margin ? cur.date + 280 : cur.date;
+        out.push(para(runs(venue), { left: vLeft, after: (D.rg - 2) * TW, shd, keepLines: true }));
       }
       return out.join('');
     }
@@ -198,7 +217,13 @@ export function toDocx(cv, opts = {}) {
     const col = coloured ? AC : null;
     if (o.heads === 'ruled') return para(runs(title, { b: true, color: col, sz: Math.round(size * 1.08) }) + (nt ? text(' ') + runs(nt, { sz: size - 2 }) : ''), { keepNext: true, border: col || true, after: 4 * TW });
     if (o.heads === 'caps') return para(runs(title, { allCaps: true, spacing: 28, color: col, sz: size - 1 }) + (nt ? text(' ') + runs(nt, { sz: size - 2 }) : ''), { keepNext: true, jc: 'center', after: 6 * TW });
-    if (o.heads === 'bar') return para(runs(title, { color: col, sz: Math.round(size * 1.15) }) + (nt ? br + runs(nt, { color: col, sz: size - 2 }) : ''), { keepNext: true, leftBar: col || '000000', after: 4 * TW });
+    if (o.heads === 'bar') {
+      // As on the page: a bar in the dates' column, level with the title, and the title after the gap.
+      const tsz = Math.round(size * 1.15), line = tsz / 2 * 1.2 * TW, barH = Math.round(tsz / 2 * .3 * TW);
+      const bar = () => '<w:p><w:pPr><w:keepNext/><w:shd w:val="clear" w:color="auto" w:fill="' + (col || '000000') + '"/><w:spacing w:before="' + Math.round((line - barH) / 2) + '" w:after="0" w:line="' + barH + '" w:lineRule="exact"/></w:pPr></w:p>';
+      const t = () => para(runs(title, { color: col, sz: tsz }) + (nt ? br + runs(nt, { color: col, sz: size - 2 }) : ''), { keepNext: true, left: BARGAP_TW, after: 4 * TW });
+      return row(0, false, [[BAR_TW, bar], [textW - BAR_TW, t]]);
+    }
     return para(runs(title, { b: true, allCaps: true, spacing: 10, color: col, sz: size - 1 }) + (nt ? text(' ') + runs(nt, { sz: size - 2 }) : ''), { keepNext: true, after: 2 * TW });
   }
   const parts = [];
@@ -210,7 +235,9 @@ export function toDocx(cv, opts = {}) {
       parts.push(para('', { after: (gap - 12) * TW > 0 ? Math.round((gap - 12) * TW) : 0, pageBreak: sx.newPage }));
       parts.push(table([leftW, rightW], [t, content || para('')]));
     } else {
-      let hd = heading(title, note).replace('w:before="0"', 'w:before="' + Math.round(gap * TW) + '"');
+      // The space before: on the heading's paragraph, or (a colour bar's row) a hairline one before it.
+      let hd = o.heads === 'bar' ? '<w:p><w:pPr><w:keepNext/><w:spacing w:before="' + Math.round(gap * TW) + '" w:after="0" w:line="20" w:lineRule="exact"/></w:pPr></w:p>' + heading(title, note)
+        : heading(title, note).replace('w:before="0"', 'w:before="' + Math.round(gap * TW) + '"');
       if (sx.newPage) hd = hd.replace('<w:pPr>', '<w:pPr><w:pageBreakBefore/>');
       parts.push(hd, content);
     }
@@ -257,7 +284,7 @@ export function toDocx(cv, opts = {}) {
   }
   for (const s of visibleSections(cv)) {
     if (!s.items.length || (top.aos && s.id === top.aos.id) || (top.aoc && s.id === top.aoc.id)) continue;
-    base = o.heads === 'bar' ? Math.round(.25 * IN) : 0;
+    base = o.heads === 'bar' ? BAR_TW + BARGAP_TW : 0;
     const sx = sectionOf(o, s.id);
     cur = { date: sx.dateW != null ? tw(sx.dateW + m.date.gap) : DATE, eg: tw(sx.entryGap ?? m.entryGap) };
     const b = body(s) || para('');
