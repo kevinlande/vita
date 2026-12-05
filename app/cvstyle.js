@@ -1,4 +1,4 @@
-import { boldSelf, meFinder, pubVenue } from './model.js?v=2026-12-05.08';
+import { boldSelf, meFinder, pubVenue } from './model.js?v=2026-12-05.09';
 // CV styles: the presets, the options a style is made of, and the pieces of text that
 // change with them (references, refereed marks). Used by render.js (page and PDF),
 // docx.js (Word) and tex.js (.tex), and by the Style panel.
@@ -56,12 +56,23 @@ export const OLD_PRESETS = [];
 // Where each choice lives in the tree. Numbers are in mm (lengths) and pt (type).
 const PATHS = { paper: 'page.size', font: 'text.font', fontSize: 'text.size', accent: 'text.accent', density: 'text.density',
   header: 'header.layout', aos: 'header.aos', heads: 'heads.place', dates: 'dates.place', cite: 'entries.cite', me: 'entries.me', ref: 'entries.ref', footer: 'running.footer' };
-// What the tree holds beyond the choices above (not yet used by the outputs).
-export const DEFAULTS = { page: { size: 'letter', margins: { top: 25.4, right: 25.4, bottom: 25.4, left: 25.4 } } };
+// What the tree holds beyond the choices above. Lengths in mm.
+// page.header / page.footer: from the paper's edge to the running header / footer.
+// heads.width / heads.gap: the margin column for headings, and the space after it.
+export const DEFAULTS = {
+  page: { size: 'letter', margins: { top: 25.4, right: 25.4, bottom: 25.4, left: 25.4 }, header: 12.7, footer: 10.16 },
+  heads: { width: 30.48, gap: 1.27 },
+};
+// Set only when the user changes them; otherwise they follow the Spacing choice (text.*, in pt
+// and as a multiple of the type size) or the layout (dates.width, in mm).
+const OPTIONAL = ['text.line', 'text.sectionGap', 'text.entryGap', 'text.groupGap', 'dates.width'];
 // Allowed ranges for numbers; choices must be one of the panel's options.
 export const LIMITS = {
   'page.margins.top': [5, 50], 'page.margins.right': [5, 50], 'page.margins.bottom': [5, 50], 'page.margins.left': [5, 50],
+  'page.header': [3, 30], 'page.footer': [3, 30], 'heads.width': [15, 60], 'heads.gap': [0, 15],
+  'text.line': [1, 2], 'text.sectionGap': [0, 36], 'text.entryGap': [0, 12], 'text.groupGap': [0, 18], 'dates.width': [8, 50],
 };
+const ALLOWED = new Set([...Object.values(PATHS), ...OPTIONAL]);
 const CHOICES = Object.fromEntries(OPTIONS.flatMap((g) => g.items).map((x) => [PATHS[x.k], x.v.map(([v]) => String(v))]));
 const clone = (x) => JSON.parse(JSON.stringify(x));
 const getPath = (o, path) => path.split('.').reduce((a, k) => (a == null ? undefined : a[k]), o);
@@ -126,7 +137,7 @@ export function upgradeStyle(st) {
 export function resolveStyle(st = {}) {
   const s = upgradeStyle(st);
   const fallback = toTree(presetOpts(s.base)), t = clone(fallback);
-  for (const [path, v] of Object.entries(s.set)) if (getPath(DEFAULTS, path) !== undefined || Object.values(PATHS).includes(path)) setPath(t, path, v);
+  for (const [path, v] of Object.entries(s.set)) if (getPath(DEFAULTS, path) !== undefined || ALLOWED.has(path)) setPath(t, path, v);
   clampTo(t, fallback);
   const o = fromTree(t);
   o.fontSize = +o.fontSize || 10;
@@ -161,6 +172,30 @@ export function styleUpdate(st) {
 export function updateStyle(st) {
   const s = upgradeStyle(st), { p } = parseBase(s.base);
   return { base: p.id + '@' + p.v, set: { ...s.set } };
+}
+
+/* ---------------------------------------------------------------- metrics */
+// The numbers every output lays the CV out with, in points, from the resolved style: the page,
+// print CSS, Word and LaTeX all read them here, so a margin or a column set once is the same in each.
+const PT = 72 / 25.4;   // points per mm
+const r2 = (x) => Math.round(x * 100) / 100;
+// Spacing choices: line height (a multiple of the type size), and gaps in pt.
+const DENSITY = { airy: { line: 1.3, sectionGap: 16, entryGap: 2, groupGap: 7 }, normal: { line: 1.22, sectionGap: 12, entryGap: 0, groupGap: 6 }, compact: { line: 1.12, sectionGap: 7, entryGap: 0, groupGap: 3 } };
+export function metrics(o, layout = o.heads) {
+  const t = o.tree || toTree(o), size = +o.fontSize || 10, d = DENSITY[o.density] || DENSITY.normal;
+  const mm = (v) => r2(v * PT), m = t.page.margins;
+  const page = o.paper === 'a4' ? { w: 595.28, h: 841.89 } : { w: 612, h: 792 };
+  const margins = { top: mm(m.top), right: mm(m.right), bottom: mm(m.bottom), left: mm(m.left) };
+  const tx = t.text || {}, dw = t.dates && t.dates.width;
+  return {
+    size, page, margins,
+    textW: r2(page.w - margins.left - margins.right), textH: r2(page.h - margins.top - margins.bottom),
+    header: mm(t.page.header), footer: mm(t.page.footer),
+    head: { width: mm(t.heads.width), gap: mm(t.heads.gap) },
+    // Dates: the column, the space after it, and the wider column for grouped entries.
+    date: { width: dw ? mm(dw) : r2((layout === 'margin' ? 4.2 : 5.2) * size), gap: r2(1.2 * size), wide: r2(6 * size) },
+    line: tx.line ?? d.line, sectionGap: tx.sectionGap ?? d.sectionGap, entryGap: tx.entryGap ?? d.entryGap, groupGap: tx.groupGap ?? d.groupGap,
+  };
 }
 
 export const FONTS = {

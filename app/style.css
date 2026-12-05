@@ -255,10 +255,10 @@ body.moving, body.moving * { -webkit-user-select: none !important; user-select: 
 .iempty p { margin: 0 0 6px; } .iempty .muted { font-size: 12.5px; color: var(--muted); }
 
 /* page view */
-.paper { background: #fff; color: #000; width: 8.5in; margin: 28px auto 96px; padding: 1in; border-radius: 3px;
+.paper { background: #fff; color: #000; width: var(--pw, 8.5in); margin: 28px auto 96px; padding: var(--pad, 1in); border-radius: 3px;
   box-shadow: 0 0 0 1px rgba(0,0,0,.05), 0 2px 6px rgba(0,0,0,.06), 0 18px 40px rgba(0,0,0,.08); }
 .paper { position: relative; }
-.paper.a4 { width: 210mm; }
+.paper.a4 { width: var(--pw, 210mm); }
 .paper [data-id] { cursor: pointer; border-radius: 2px; }
 /* where the printed pages will break (paper stays white in dark mode, so fixed colours) */
 .pbreak { position: absolute; left: 0; right: 0; height: 0; border-top: 1.5px dashed #8c8499; pointer-events: none; }
@@ -352,7 +352,7 @@ body.moving, body.moving * { -webkit-user-select: none !important; user-select: 
 .cv .sec { margin-top: var(--gap); }
 .cv .sec h2 { font: inherit; margin: 0; color: var(--ac); }
 .cv .sec h2 .note { display: block; }
-.cv.hd-margin .sec { display: grid; grid-template-columns: 1.2in 1fr; column-gap: .05in; }
+.cv.hd-margin .sec { display: grid; grid-template-columns: var(--hw, 1.2in) 1fr; column-gap: var(--hg, .05in); }
 .cv.hd-margin .sec h2 { font-variant: small-caps; padding-right: 6pt; }
 /* Latin Modern's own small capitals (its caps face), as LaTeX's \textsc; other faces get the browser's. */
 .cv.f-lm.hd-margin .sec h2, .cv.f-lm.hdr-center .cvhead .name { font-family: "Latin Modern Roman Caps", var(--cv-font); font-variant: normal; }
@@ -377,9 +377,9 @@ body.moving, body.moving * { -webkit-user-select: none !important; user-select: 
 .cv .sghead { font-style: italic; margin-top: var(--rg); }
 .cv .line { margin: 0 0 var(--eg); }
 /* dated rows: date left (default), right, or after */
-.cv .row { display: grid; grid-template-columns: 4.2em 1fr; column-gap: 1.2em; break-inside: avoid; text-align: justify; margin-bottom: var(--eg); }
-.cv:not(.hd-margin) .row { grid-template-columns: 5.2em 1fr; text-align: left; }
-.cv.hd-margin .grp.wide .row { grid-template-columns: 6em 1fr; padding-left: .2in; }
+.cv .row { display: grid; grid-template-columns: var(--dw, 4.2em) 1fr; column-gap: var(--dg, 1.2em); break-inside: avoid; text-align: justify; margin-bottom: var(--eg); }
+.cv:not(.hd-margin) .row { grid-template-columns: var(--dw, 5.2em) 1fr; text-align: left; }
+.cv.hd-margin .grp.wide .row { grid-template-columns: var(--ww, 6em) 1fr; padding-left: .2in; }
 .cv.hd-bar.d-left .row { margin-left: calc(-.95in - .14in); grid-template-columns: .95in 1fr; column-gap: .14in; }
 .cv.d-left .row .date, .cv.d-left .talk .tdate { color: var(--dc, inherit); }
 .cv.hd-bar { --dc: var(--ac); }
@@ -395,7 +395,7 @@ body.moving, body.moving * { -webkit-user-select: none !important; user-select: 
 .cv .talk { display: grid; grid-template-columns: auto 1fr; column-gap: 8pt; margin-bottom: calc(var(--rg) - 2pt); break-inside: avoid; }
 .cv.hd-margin.d-left .talk .tdate { font-family: var(--cv-mono); }
 .cv .tdate { grid-row: span 2; }
-.cv:not(.hd-margin).d-left .talk { grid-template-columns: 5.2em 1fr; column-gap: 1.2em; }
+.cv:not(.hd-margin).d-left .talk { grid-template-columns: var(--dw, 5.2em) 1fr; column-gap: var(--dg, 1.2em); }
 .cv.hd-bar.d-left .talk { margin-left: calc(-.95in - .14in); grid-template-columns: .95in 1fr; column-gap: .14in; }
 .cv .tvenue { grid-column: 2; padding-left: 1.4em; }
 .cv:not(.hd-margin) .tvenue { padding-left: 0; }

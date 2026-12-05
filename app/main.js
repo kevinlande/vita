@@ -1,25 +1,25 @@
 // Vita: open the CV (Drive, or ?local for a test copy in this browser), edit it,
 // preview it, save it, and export it.
-import { renderCv, printCss } from './render.js?v=2026-12-05.08';
-import { toTexFile } from './tex.js?v=2026-12-05.08';
-import { importTex } from './importtex.js?v=2026-12-05.08';
-import { today, upgrade, rangePresets, isLit, HL_COLORS } from './model.js?v=2026-12-05.08';
-import { makeAuth, makeDrive, store } from './google.js?v=2026-12-05.08';
-import { makeDriveStorage, makeLocalStorage, decode, FIRST_TITLE } from './storage.js?v=2026-12-05.08';
-import { toDocx } from './docx.js?v=2026-12-05.08';
-import { defaultStyle } from './importtex.js?v=2026-12-05.08';
-import { makeEditor } from './editor.js?v=2026-12-05.08';
-import { makeStylePanel } from './stylepanel.js?v=2026-12-05.08';
-import { resolveStyle, styleUpdate, updateStyle } from './cvstyle.js?v=2026-12-05.08';
-import { ensureVersions, syncIn, currentVersion, isFirst, addVersion, removeVersion, setMode, forSave, exportName, versionFromSnapshot, snapshotOf } from './versions.js?v=2026-12-05.08';
-import { icon } from './icons.js?v=2026-12-05.08';
-import { docxLines } from './importdocx.js?v=2026-12-05.08';
-import { pdfLines } from './importpdf.js?v=2026-12-05.08';
-import { checkOrcid, suggestOrcid, orcidOk } from './orcid.js?v=2026-12-05.08';
-import { makeOrcidSheet } from './orcidsheet.js?v=2026-12-05.08';
-import { texLines, isVitaTex } from './importtexlines.js?v=2026-12-05.08';
-import { makeReview } from './importreview.js?v=2026-12-05.08';
-import { mergeInto } from './importfind.js?v=2026-12-05.08';
+import { renderCv, printCss } from './render.js?v=2026-12-05.09';
+import { toTexFile } from './tex.js?v=2026-12-05.09';
+import { importTex } from './importtex.js?v=2026-12-05.09';
+import { today, upgrade, rangePresets, isLit, HL_COLORS } from './model.js?v=2026-12-05.09';
+import { makeAuth, makeDrive, store } from './google.js?v=2026-12-05.09';
+import { makeDriveStorage, makeLocalStorage, decode, FIRST_TITLE } from './storage.js?v=2026-12-05.09';
+import { toDocx } from './docx.js?v=2026-12-05.09';
+import { defaultStyle } from './importtex.js?v=2026-12-05.09';
+import { makeEditor } from './editor.js?v=2026-12-05.09';
+import { makeStylePanel } from './stylepanel.js?v=2026-12-05.09';
+import { resolveStyle, metrics, styleUpdate, updateStyle } from './cvstyle.js?v=2026-12-05.09';
+import { ensureVersions, syncIn, currentVersion, isFirst, addVersion, removeVersion, setMode, forSave, exportName, versionFromSnapshot, snapshotOf } from './versions.js?v=2026-12-05.09';
+import { icon } from './icons.js?v=2026-12-05.09';
+import { docxLines } from './importdocx.js?v=2026-12-05.09';
+import { pdfLines } from './importpdf.js?v=2026-12-05.09';
+import { checkOrcid, suggestOrcid, orcidOk } from './orcid.js?v=2026-12-05.09';
+import { makeOrcidSheet } from './orcidsheet.js?v=2026-12-05.09';
+import { texLines, isVitaTex } from './importtexlines.js?v=2026-12-05.09';
+import { makeReview } from './importreview.js?v=2026-12-05.09';
+import { mergeInto } from './importfind.js?v=2026-12-05.09';
 
 const $ = (id) => document.getElementById(id);
 const local = new URLSearchParams(location.search).has('local');
@@ -59,17 +59,21 @@ function step(from, to) {
 }
 
 /* ---------------------------------------------------------------- preview */
-let previewTimer;
+let previewTimer, pageTextH = 648;   // the printed page's text height, in pt
 function preview() {
   const date = viewing ? viewing.snapshot.date : today(), shown = viewing ? viewing.cv : cv;
   $('paper').innerHTML = renderCv(shown, { date });
   for (const el of $('paper').querySelectorAll('[data-id]')) { el.tabIndex = 0; el.setAttribute('role', 'button'); el.title = 'Select to edit'; }
   $('printcss').textContent = printCss(shown, date);
-  $('paper').classList.toggle('a4', resolveStyle(shown.style || {}).paper === 'a4');
+  const o = resolveStyle(shown.style || {}), m = metrics(o), pp = $('paper').style;
+  $('paper').classList.toggle('a4', o.paper === 'a4');
+  // The sheet on screen: the paper's width and the CV's margins, as it prints.
+  pp.setProperty('--pw', m.page.w + 'pt'); pp.setProperty('--pad', m.margins.top + 'pt ' + m.margins.right + 'pt ' + m.margins.bottom + 'pt ' + m.margins.left + 'pt');
+  pageTextH = m.textH;
   markSel(); markPages();
   if (styling()) stylePanel.render();
 }
-// Where the pages will break when printed, worked out from the page (1in margins, as the print
+// Where the pages will break when printed, worked out from the page (the margins metrics() gives the print
 // CSS sets): rows, references and talks aren't split, and a heading stays with what follows.
 // A dashed line marks each break, and "2 pages" shows at the top. Close, not exact.
 function pageBreaks(cvEl, pageH) {
@@ -95,7 +99,7 @@ function markPages() {
   const paper = $('paper'), count = $('pcount'), cvEl = paper.querySelector('.cv');
   for (const x of paper.querySelectorAll('.pbreak')) x.remove();
   if (!cvEl || $('ws').dataset.view !== 'page' || paper.offsetWidth < 500) { count.hidden = true; return; }
-  const inch = 96, pageH = paper.classList.contains('a4') ? 297 / 25.4 * inch - 2 * inch : 9 * inch;
+  const pageH = pageTextH * 96 / 72;   // pt -> CSS px
   const breaks = pageBreaks(cvEl, pageH), pad = cvEl.offsetTop;
   breaks.forEach((y, i) => {
     const d = document.createElement('div');

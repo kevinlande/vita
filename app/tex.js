@@ -2,10 +2,10 @@
 // style (cvstyle.js) it follows the typeface, size, colour, references, refereed marks,
 // AOS/AOC lines and footer; headings stay in the margin and dates on the left.
 
-import { PREAMBLE } from './tex-preamble.js?v=2026-12-05.08';
-import { toTex } from './text.js?v=2026-12-05.08';
-import { grouped, visibleSections, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex } from './model.js?v=2026-12-05.08';
-import { resolveStyle, formatPubStyled, refMark, aosSections, showNote, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-05.08';
+import { PREAMBLE } from './tex-preamble.js?v=2026-12-05.09';
+import { toTex } from './text.js?v=2026-12-05.09';
+import { grouped, visibleSections, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex } from './model.js?v=2026-12-05.09';
+import { resolveStyle, metrics, formatPubStyled, refMark, aosSections, showNote, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-05.09';
 
 // Highlighting (only added when something is lit): rows get a cyan band, references a cyan box.
 const HL_MACROS = String.raw`
@@ -106,11 +106,19 @@ export function toTexFile(cv) {
   const surname = (p.citeName || p.name).split(',')[0].trim().split(' ').pop();
   let pre = PREAMBLE.replace('{{fontSize}}', String(o.fontSize)).replace('{{paper}}', o.paper === 'a4' ? 'a4' : 'letter')
     .replace('{{surname}}', toTex(surname));
+  // The page and its columns, from metrics() (the numbers the page and Word use). The .tex always
+  // has the margin layout, so its date column is the margin layout's.
+  const m = metrics(o, 'margin'), mg = m.margins;
+  pre = pre.replace('marginparwidth=1.2in,', 'marginparwidth=' + m.head.width + 'pt,').replace('marginparsep=.05in,', 'marginparsep=' + m.head.gap + 'pt,')
+    .replace('margin=1in,               % 1 inch margins', 'top=' + mg.top + 'pt, bottom=' + mg.bottom + 'pt, left=' + mg.left + 'pt, right=' + mg.right + 'pt,')
+    .replace(/p\{42pt\}/g, 'p{' + m.date.width + 'pt}').replace(/p\{60pt\}/g, 'p{' + m.date.wide + 'pt}');
   const FOOT = /\\fancyfoot\[FR\][^]*?\\hfill \\,\}\}/;
   if (o.footer === 'num') pre = pre.replace(FOOT, () => '\\fancyfoot[C]{\\thepage}');
   else if (o.footer === 'none') pre = pre.replace(FOOT, '');
   const extra = [];
   if (FONTS[o.font].tex) extra.push(FONTS[o.font].tex);
+  // Line spacing: LaTeX's single spacing is about the page's 1.22.
+  if (Math.abs(m.line - 1.22) > 0.001) extra.push('\\linespread{' + Math.round(m.line / 1.22 * 1000) / 1000 + '}');
   if (o.accent !== 'none') {
     extra.push('\\definecolor{accent}{HTML}{' + ACCENTS[o.accent] + '}', '\\hypersetup{allcolors=accent}',
       '\\let\\oldsection\\section', '\\renewcommand{\\section}[2]{\\oldsection{\\color{accent}#1}{#2}}');
@@ -119,7 +127,8 @@ export function toTexFile(cv) {
   if (p.orcid) extra.push('\\IfFileExists{orcidlink.sty}{\\usepackage{orcidlink}}{\\providecommand{\\orcidlink}[1]{ORCID:}}');
   if (extra.length) pre += '\n' + extra.join('\n') + '\n';
   const anyLit = cv.highlight && cv.highlight.on;
-  const lines = [pre + (anyLit ? HL_MACROS.replace('\\definecolor{hl}{rgb}{0.62,0.94,0.94}', '\\definecolor{hl}{HTML}{' + hlHex(cv.highlight) + '}') : ''), '\\begin{document}', '',
+  const hlMacros = HL_MACROS.replace(/p\{42pt\}/g, 'p{' + m.date.width + 'pt}').replace(/p\{60pt\}/g, 'p{' + m.date.wide + 'pt}');
+  const lines = [pre + (anyLit ? hlMacros.replace('\\definecolor{hl}{rgb}{0.62,0.94,0.94}', '\\definecolor{hl}{HTML}{' + hlHex(cv.highlight) + '}') : ''), '\\begin{document}', '',
     '\\makeheading[\\emph{Curriculum Vitae} $|$ \\today]{' + toTex(p.name).replace(/\. /g, '.\\ ') + '}', ''];
   // Contact
   const right = [];

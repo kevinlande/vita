@@ -4,10 +4,10 @@
 // put headings above their entries. Highlighted entries are shaded cyan; the footer is
 // "Lande CV (date), page N of M", a page number, or nothing. Word, Pages and Google Docs open it.
 
-import { parseInline, fullUrl } from './text.js?v=2026-12-05.08';
-import { grouped, visibleSections, today, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex } from './model.js?v=2026-12-05.08';
-import { resolveStyle, formatPubStyled, refMark, aosSections, showNote, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-05.08';
-import { zip } from './zip.js?v=2026-12-05.08';
+import { parseInline, fullUrl } from './text.js?v=2026-12-05.09';
+import { grouped, visibleSections, today, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex } from './model.js?v=2026-12-05.09';
+import { resolveStyle, metrics, formatPubStyled, refMark, aosSections, showNote, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-05.09';
+import { zip } from './zip.js?v=2026-12-05.09';
 
 const LINK = '00004D';
 let HL = '9FF0F0';   // the highlight colour, set from the CV in toDocx
@@ -22,14 +22,16 @@ export function toDocx(cv, opts = {}) {
   const FONT = FONTS[o.font].word;
   const AC = ACCENTS[o.accent], coloured = o.accent !== 'none';
   const a4 = o.paper === 'a4';
-  const pageW = a4 ? 11906 : 12240, pageH = a4 ? 16838 : 15840;
-  const textW = pageW - 2 * IN;
+  const m = metrics(o), tw = (ptv) => Math.round(ptv * TW);   // the layout's numbers, pt -> twips
+  const pageW = tw(m.page.w), pageH = tw(m.page.h);
+  const textW = pageW - tw(m.margins.left) - tw(m.margins.right);
   const margin = o.heads === 'margin';
-  const leftW = Math.round(1.25 * IN), rightW = textW - leftW;
+  const leftW = tw(m.head.width + m.head.gap), rightW = textW - leftW;
   const W = margin ? rightW : textW;           // width of a section's entries
   const size = o.fontSize * 2;                 // half-points
   const pt = o.fontSize * TW;                  // one em, in twips
-  const D = { airy: { gap: 16, rg: 7, line: 270 }, normal: { gap: 12, rg: 6, line: 245 }, compact: { gap: 7, rg: 3, line: 228 } }[o.density];
+  // Word's line spacing (240 = single) for the page's line height; the three Spacing choices were matched by eye.
+  const D = { gap: m.sectionGap, rg: m.groupGap, line: { 1.3: 270, 1.22: 245, 1.12: 228 }[m.line] ?? Math.round(m.line * 204) };
   const surname = (p.citeName || p.name).split(',')[0].trim().split(' ').pop();
   const hl = cv.highlight;
   HL = hlHex(hl);
@@ -98,7 +100,7 @@ export function toDocx(cv, opts = {}) {
     '<w:tr>' + cells.map((c, i) => cell(cols[i], c)).join('') + '</w:tr></w:tbl>';
 
   /* ---- dated lines ---- */
-  const DATE = margin ? 54 * TW : Math.round(6.4 * pt), WIDE = 60 * TW, WIDE_IN = Math.round(.2 * IN);
+  const DATE = tw(m.date.width + m.date.gap), WIDE = tw(m.date.wide + m.date.gap), WIDE_IN = Math.round(.2 * IN);
   const RIGHT_COL = Math.round(1.05 * IN);
   const dcol = o.heads === 'bar' && coloured ? AC : null;
   // date + text: in a left column (hanging indent), flush right (a right tab), or after the text
@@ -236,7 +238,7 @@ export function toDocx(cv, opts = {}) {
 
   const NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
   const sect = '<w:sectPr>' + (o.footer !== 'none' ? '<w:footerReference w:type="default" r:id="rIdF"/>' : '') + '<w:pgSz w:w="' + pageW + '" w:h="' + pageH + '"/>' +
-    '<w:pgMar w:top="' + IN + '" w:right="' + IN + '" w:bottom="' + IN + '" w:left="' + IN + '" w:header="720" w:footer="576" w:gutter="0"/></w:sectPr>';
+    '<w:pgMar w:top="' + tw(m.margins.top) + '" w:right="' + tw(m.margins.right) + '" w:bottom="' + tw(m.margins.bottom) + '" w:left="' + tw(m.margins.left) + '" w:header="' + tw(m.header) + '" w:footer="' + tw(m.footer) + '" w:gutter="0"/></w:sectPr>';
   const document = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ' + NS + '><w:body>' + parts.join('') + sect + '</w:body></w:document>';
   const fld = (code) => '<w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> ' + code + ' </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>1</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r>';
   const footer = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:ftr ' + NS + '>' +
