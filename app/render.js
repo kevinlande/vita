@@ -2,9 +2,9 @@
 // original CV's layout: section names in a left margin column (small caps), name and rule
 // on top, "Lande CV (date), N of M" at the foot of each printed page.
 
-import { toHtml } from './text.js?v=2026-12-05.10';
-import { grouped, visibleSections, today, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex } from './model.js?v=2026-12-05.10';
-import { resolveStyle, metrics, formatPubStyled, refMark, aosSections, showNote, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-05.10';
+import { toHtml } from './text.js?v=2026-12-05.11';
+import { grouped, visibleSections, today, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex } from './model.js?v=2026-12-05.11';
+import { resolveStyle, metrics, formatPubStyled, refMark, aosSections, showNote, runningOf, slotParts, fieldText, sectionOf, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-05.11';
 
 const h = toHtml;
 
@@ -120,7 +120,10 @@ export function renderCv(cv, opts = {}) {
     if (!s.items.length || (top.aos && s.id === top.aos.id) || (top.aoc && s.id === top.aoc.id)) continue;
     const note = showNote(s, o);
     const title = '<span class="tt">' + h(s.title) + '</span>' + (note ? '<span class="note">(' + h(note) + ')</span>' : '');
-    html += '<section class="sec k-' + s.kind + '" data-sec="' + s.id + '"><h2>' + title + '</h2><div class="body">' + sectionBody(s, cv, o) + '</div></section>';
+    // A section's own changes: its date column, the space before it and between its entries, a new page.
+    const sx = sectionOf(o, s.id);
+    const own = (sx.dateW != null ? '--dw:' + sx.dateW + 'pt;' : '') + (sx.sectionGap != null ? '--gap:' + sx.sectionGap + 'pt;' : '') + (sx.entryGap != null ? '--eg:' + sx.entryGap + 'pt;' : '');
+    html += '<section class="sec k-' + s.kind + (sx.newPage ? ' newpage' : '') + '" data-sec="' + s.id + '"' + (own ? ' style="' + own + '"' : '') + '><h2>' + title + '</h2><div class="body">' + sectionBody(s, cv, o) + '</div></section>';
   }
   return html + '</article>';
 }
@@ -135,5 +138,27 @@ export function printCss(cv, date) {
   const font = 'font: ' + Math.min(o.fontSize, 10) + 'pt ' + FONTS[o.font].css + ';';
   const foot = o.footer === 'full' ? `@bottom-right { content: ${q(surname + ' ')} ${q('CV')} ${q(' (' + date + '), ')} counter(page) " of " counter(pages); ${font} }`
     : o.footer === 'num' ? `@bottom-center { content: counter(page); ${font} }` : '';
+  const run = runningOf(o);
+  if (run) return `@page { size: ${paper}; margin: ${mg.top}pt ${mg.right}pt ${mg.bottom}pt ${mg.left}pt; ${runningBoxes(cv, o, run, date, q, font)} }` +
+    (run.firstHead ? '' : ' @page :first { @top-left { content: none; } @top-center { content: none; } @top-right { content: none; } }');
   return `@page { size: ${paper}; margin: ${mg.top}pt ${mg.right}pt ${mg.bottom}pt ${mg.left}pt; ${foot} }`;
+}
+// Your own header and footer as @page margin boxes (Chrome, Edge and Safari print them; Firefox
+// doesn't). The header's top is metrics().header from the paper's edge and the footer's foot is
+// metrics().footer from the bottom edge, as in Word; a rule sits just under / over the text.
+function runningBoxes(cv, o, run, date, q, font) {
+  const m = metrics(o), size = Math.min(o.fontSize, 10), lh = Math.round(size * 1.2 * 100) / 100;
+  const content = (t) => { const ps = slotParts(t); return ps.length ? ps.map((x) => typeof x === 'string' ? q(x) : x.f === 'page' || x.f === 'pages' ? 'counter(' + x.f + ')' : q(fieldText(x.f, cv, date))).join(' ') : '""'; };
+  const out = [];
+  for (const [where, slots, rule] of [['top', run.head, run.headRule], ['bottom', run.foot, run.footRule]]) {
+    const edge = where === 'top' ? m.header : m.footer, room = where === 'top' ? m.margins.top : m.margins.bottom;
+    const away = Math.max(0, Math.round((room - edge - lh - 2) * 100) / 100);
+    const pos = where === 'top' ? `vertical-align: top; margin-top: ${edge}pt; margin-bottom: ${away}pt;` + (rule ? ' border-bottom: .4pt solid #000; padding-bottom: 2pt;' : '')
+      : `vertical-align: bottom; margin-bottom: ${edge}pt; margin-top: ${away}pt;` + (rule ? ' border-top: .4pt solid #000; padding-top: 2pt;' : '');
+    for (const [k, side, align] of [['l', 'left', 'left'], ['c', 'center', 'center'], ['r', 'right', 'right']]) {
+      if (!slots[k] && !rule) continue;
+      out.push(`@${where}-${side} { content: ${content(slots[k])}; ${font} line-height: ${lh}pt; text-align: ${align}; ${pos} }`);
+    }
+  }
+  return out.join(' ');
 }

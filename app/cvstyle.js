@@ -1,4 +1,4 @@
-import { boldSelf, meFinder, pubVenue } from './model.js?v=2026-12-05.10';
+import { boldSelf, meFinder, pubVenue } from './model.js?v=2026-12-05.11';
 // CV styles: the presets, the options a style is made of, and the pieces of text that
 // change with them (references, refereed marks). Used by render.js (page and PDF),
 // docx.js (Word) and tex.js (.tex), and by the Style panel.
@@ -28,7 +28,7 @@ export const OPTIONS = [
       hint: 'Title first leaves your own name out and names co-authors after it, as many humanities CVs do.' },
     { k: 'me', l: 'Your name in author lists', v: [['bold', 'Bold'], ['plain', 'Plain']] },
     { k: 'ref', l: 'Refereed talks', v: [['star', '* before'], ['word', '“(refereed)” after'], ['none', 'Not marked']] },
-    { k: 'footer', l: 'Footer', v: [['full', 'Name CV (date), 1 of N'], ['num', 'Page number'], ['none', 'None']] },
+    { k: 'footer', l: 'Header and footer', v: [['full', 'Footer: Name CV (date), 1 of N'], ['num', 'Footer: page number'], ['custom', 'Your own'], ['none', 'None']] },
     { k: 'paper', l: 'Paper', v: [['letter', 'Letter'], ['a4', 'A4']] },
   ] },
 ];
@@ -63,7 +63,14 @@ const PATHS = { paper: 'page.size', font: 'text.font', fontSize: 'text.size', ac
 export const DEFAULTS = {
   page: { size: 'letter', margins: { top: 25.4, right: 25.4, bottom: 25.4, left: 25.4 }, header: 12.7, footer: 10.16 },
   heads: { width: 30.48, gap: 1.27 },
+  // Your own running header and footer (when running.footer is 'custom'): left, centre and right
+  // slots of text and fields ({page}, {pages}, {name}, {surname}, {updated}, {version}), a rule
+  // under the header or over the footer, and whether the first page has the header.
+  running: { head: { l: '', c: '', r: '' }, foot: { l: '', c: '', r: '' }, headRule: false, footRule: false, firstHead: false },
 };
+const TEXTS = new Set(['running.head.l', 'running.head.c', 'running.head.r', 'running.foot.l', 'running.foot.c', 'running.foot.r']);
+const BOOLS = new Set(['running.headRule', 'running.footRule', 'running.firstHead']);
+export const TOKENS = [['{page}', 'Page number'], ['{pages}', 'Page count'], ['{name}', 'Name'], ['{surname}', 'Surname'], ['{updated}', 'Date updated'], ['{version}', 'Version']];
 // Set only when the user changes them; otherwise they follow the Spacing choice (text.*, in pt
 // and as a multiple of the type size) or the layout (dates.width, in mm).
 const OPTIONAL = ['text.line', 'text.sectionGap', 'text.entryGap', 'text.groupGap', 'dates.width'];
@@ -101,11 +108,15 @@ function presetOpts(base) {
 // A value is kept only if it's a known option or a number in range; otherwise the preset's stands.
 function clampTo(t, fallback) {
   for (const [path, v] of Object.entries(flatten(t))) {
-    if (CHOICES[path]) { if (!CHOICES[path].includes(String(v))) setPath(t, path, getPath(fallback, path)); }
+    if (TEXTS.has(path)) setPath(t, path, cleanText(v));
+    else if (BOOLS.has(path)) setPath(t, path, v === true || v === 'true');
+    else if (CHOICES[path]) { if (!CHOICES[path].includes(String(v))) setPath(t, path, getPath(fallback, path)); }
     else if (LIMITS[path]) { const [lo, hi] = LIMITS[path]; const n = +v; setPath(t, path, Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : getPath(fallback, path)); }
   }
   return t;
 }
+// Slot text: plain, one line, at most 120 characters.
+const cleanText = (v) => String(v ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').slice(0, 120);
 // The paths where a differs from b.
 function diffSet(a, b) {
   const fa = flatten(a), fb = flatten(b), out = {};
@@ -125,7 +136,7 @@ function legacyOpts(st) {
 }
 // Any stored style -> { base, set }.
 export function upgradeStyle(st) {
-  if (st && typeof st === 'object' && st.base) return { base: st.base, set: st.set && typeof st.set === 'object' ? st.set : {} };
+  if (st && typeof st === 'object' && st.base) return secs(st, { base: st.base, set: st.set && typeof st.set === 'object' ? st.set : {} });
   const o = legacyOpts(st && typeof st === 'object' ? st : {});
   const id = PRESETS.some((p) => p.id === (st && st.preset)) ? st.preset : matchPreset(o) || 'margin';
   const p = PRESETS.find((x) => x.id === id);
@@ -143,6 +154,7 @@ export function resolveStyle(st = {}) {
   const o = fromTree(t);
   o.fontSize = +o.fontSize || 10;
   Object.defineProperty(o, 'tree', { value: t, enumerable: false });
+  Object.defineProperty(o, 'sections', { value: cleanSections(s.sections), enumerable: false });
   return o;
 }
 // The preset these options match, or null (custom).
@@ -165,7 +177,7 @@ export function styleFrom(o, prev) {
   if (set['text.size'] != null) set['text.size'] = +set['text.size'];
   const choice = new Set(Object.values(PATHS));
   for (const [k, v] of Object.entries(cur.set)) if (!choice.has(k)) set[k] = v;
-  return { base, set };
+  return secs(cur, { base, set });
 }
 
 /* ---------------------------------------------------------------- sizes the user sets */
@@ -197,15 +209,136 @@ export function setSize(st, path, v) {
   const s = upgradeStyle(st), [lo, hi] = LIMITS[path], n = Math.round(+v * 100) / 100;
   if (!Number.isFinite(n)) return { style: s, value: null, held: false };
   const value = Math.min(hi, Math.max(lo, n));
-  return { style: { base: s.base, set: { ...s.set, [path]: value } }, value, held: value !== n };
+  return { style: secs(s, { base: s.base, set: { ...s.set, [path]: value } }), value, held: value !== n };
 }
 // Back to the preset's value for one path (or every path, keeping the paper size).
-export function resetSize(st, path) { const s = upgradeStyle(st), set = { ...s.set }; delete set[path]; return { base: s.base, set }; }
+export function resetSize(st, path) { const s = upgradeStyle(st), set = { ...s.set }; delete set[path]; return secs(s, { base: s.base, set }); }
 export function resetStyle(st) { const s = upgradeStyle(st); return { base: s.base, set: s.set['page.size'] ? { 'page.size': s.set['page.size'] } : {} }; }
-// What the user changed from the preset (the paper size isn't counted: it's a fact, not a look).
-export function changes(st) { return Object.keys(upgradeStyle(st).set).filter((k) => k !== 'page.size'); }
+// What the user changed from the preset (the paper size isn't counted: it's a fact, not a look),
+// with each section's own changes as '<section id>:<path>'.
+export function changes(st) {
+  const s = upgradeStyle(st);
+  return [...Object.keys(s.set).filter((k) => k !== 'page.size'),
+    ...Object.entries(s.sections || {}).flatMap(([id, x]) => Object.keys(x).map((k) => id + ':' + k))];
+}
 export const limitsOf = (path) => LIMITS[path];
 export const MM_PER = { mm: 1, in: 25.4, pt: 25.4 / 72 };
+/* ---------------------------------------------------------------- one section's own changes */
+// cv.style.sections = { '<section id>': { 'dates.width': 20, 'section.newPage': true, ... } }:
+// a section's date column (mm), the space before it and between its entries (pt), and whether it
+// starts a new page. They survive choosing another style; Reset clears them.
+export const SECTION_SIZES = [
+  { path: 'dates.width', l: 'Date column', kind: 'len', when: (o) => o.dates === 'left' },
+  { path: 'text.sectionGap', l: 'Space before it', kind: 'pt', step: 1 },
+  { path: 'text.entryGap', l: 'Between its entries', kind: 'pt', step: 0.5 },
+];
+const SECTION_KEYS = new Set([...SECTION_SIZES.map((x) => x.path), 'section.newPage']);
+// Keep the sections (if any) of style a on style b.
+function secs(a, b) { const x = a && a.sections; if (x && typeof x === 'object' && Object.keys(x).length) b.sections = x; return b; }
+// Only known keys, numbers held in range.
+function cleanSections(x) {
+  const out = {};
+  for (const [id, v] of Object.entries(x && typeof x === 'object' ? x : {})) {
+    const one = {};
+    for (const [k, val] of Object.entries(v && typeof v === 'object' ? v : {})) {
+      if (!SECTION_KEYS.has(k)) continue;
+      if (k === 'section.newPage') { if (val === true) one[k] = true; continue; }
+      const n = +val, [lo, hi] = LIMITS[k];
+      if (Number.isFinite(n)) one[k] = Math.min(hi, Math.max(lo, n));
+    }
+    if (Object.keys(one).length) out[String(id).slice(0, 64)] = one;
+  }
+  return out;
+}
+// A section's own values, in pt (null where it follows the CV's style).
+export function sectionOf(o, id) {
+  const x = (o.sections || {})[id] || {};
+  return { dateW: x['dates.width'] != null ? r2(x['dates.width'] * PT) : null, sectionGap: x['text.sectionGap'] ?? null,
+    entryGap: x['text.entryGap'] ?? null, newPage: !!x['section.newPage'] };
+}
+// Set (or with v null, clear) one of a section's own values. Returns { style, value, held }.
+export function setSectionValue(st, id, path, v) {
+  const s = upgradeStyle(st), all = { ...(s.sections || {}) }, one = { ...(all[id] || {}) };
+  let value = null, held = false;
+  if (v == null || v === false) delete one[path];
+  else if (path === 'section.newPage') one[path] = value = true;
+  else {
+    const n = Math.round(+v * 100) / 100, [lo, hi] = LIMITS[path];
+    if (!Number.isFinite(n)) return { style: s, value: null, held: false };
+    value = Math.min(hi, Math.max(lo, n)); held = value !== n; one[path] = value;
+  }
+  if (Object.keys(one).length) all[id] = one; else delete all[id];
+  const out = { base: s.base, set: s.set };
+  if (Object.keys(all).length) out.sections = all;
+  return { style: out, value, held };
+}
+// A section's value now (its own, or the CV's), in its stored unit.
+export function sectionSizeNow(o, id, path) {
+  const x = (o.sections || {})[id] || {};
+  return x[path] ?? sizeNow(o, path);
+}
+
+/* ---------------------------------------------------------------- your own styles */
+// A style to keep in this browser or share as a .vitastyle.json file: the built-in style it
+// starts from and its changes. The paper size and one section's changes belong to a CV, so they
+// aren't part of it. Applying one copies it into the CV, so a CV never depends on a browser.
+export function styleFile(st, name) {
+  const s = upgradeStyle(st), set = { ...s.set };
+  delete set['page.size'];
+  return { vita: 'style', v: 1, name: cleanName(name), base: s.base, set };
+}
+const cleanName = (n) => String(n ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 60) || 'My style';
+// A style from a file (or this browser): anything unknown is dropped, choices must be options,
+// numbers are held in range, slots are plain text; never raw CSS or TeX. Throws if it isn't one.
+export function readStyleFile(x) {
+  if (!x || typeof x !== 'object' || x.vita !== 'style' || typeof x.base !== 'string') throw new Error('This isn’t a Vita style file.');
+  const [id, v] = x.base.split('@'), p = PRESETS.find((q) => q.id === id) || PRESETS[0];
+  const known = +v === p.v || OLD_PRESETS.some((q) => q.id === p.id && q.v === +v);
+  const base = p.id + '@' + (known ? +v : p.v), set = {};
+  for (const [path, val] of Object.entries(x.set && typeof x.set === 'object' ? x.set : {})) {
+    if (path === 'page.size') continue;
+    if (TEXTS.has(path)) { if (typeof val === 'string') set[path] = cleanText(val); }
+    else if (BOOLS.has(path)) { if (typeof val === 'boolean') set[path] = val; }
+    else if (CHOICES[path]) { if (CHOICES[path].includes(String(val))) set[path] = path === 'text.size' ? +val : val; }
+    else if (LIMITS[path]) { const n = +val, [lo, hi] = LIMITS[path]; if (typeof val === 'number' && Number.isFinite(n)) set[path] = Math.min(hi, Math.max(lo, n)); }
+  }
+  return { name: cleanName(x.name), base, set };
+}
+// The CV's style with a saved one applied: the CV keeps its paper size and its sections' changes.
+export function applyStyle(st, saved) {
+  const s = upgradeStyle(st), set = { ...saved.set };
+  if (s.set['page.size']) set['page.size'] = s.set['page.size'];
+  return secs(s, { base: saved.base, set });
+}
+// Is the CV's style this saved one (paper size aside)?
+export function sameStyle(st, saved) {
+  const a = styleFile(st, ''), keys = (o) => JSON.stringify(Object.keys(o).sort().map((k) => [k, o[k]]));
+  return a.base === saved.base && keys(a.set) === keys(saved.set);
+}
+
+// Set a slot of the running header or footer, or one of its switches. A value the same as the
+// preset's isn't kept as a change.
+export function setRunning(st, path, v) {
+  const s = upgradeStyle(st), set = { ...s.set };
+  const val = TEXTS.has(path) ? cleanText(v) : BOOLS.has(path) ? !!v : null;
+  if (val === null) return s;
+  if (val === getPath(toTree(presetOpts(s.base)), path)) delete set[path]; else set[path] = val;
+  return secs(s, { base: s.base, set });
+}
+// The running header and footer, when the CV has its own (else null; the Footer choice applies).
+export function runningOf(o) { return o.footer === 'custom' ? (o.tree || toTree(o)).running : null; }
+// A slot's text as parts: plain strings and fields ({ f: 'page' } etc.), for each output to write.
+export function slotParts(text) {
+  return String(text || '').split(/(\{(?:page|pages|name|surname|updated|version)\})/).filter(Boolean)
+    .map((b) => /^\{(page|pages|name|surname|updated|version)\}$/.test(b) ? { f: b.slice(1, -1) } : b);
+}
+// The surname, for "Lande CV"; the name of the version shown.
+export const surnameOf = (p) => (p.citeName || p.name || '').split(',')[0].trim().split(' ').pop();
+export function versionName(cv) { const v = (cv.versions || []).find((x) => x.id === cv.current); return v ? v.name : ''; }
+// A field's value, as text, for this CV (page and pages are left to each output).
+export function fieldText(f, cv, date) {
+  return { name: cv.person.name, surname: surnameOf(cv.person), updated: date, version: versionName(cv) }[f] ?? '';
+}
 // A newer version of the CV's built-in style, if Vita has one: { id, name, v }.
 export function styleUpdate(st) {
   const { p, v } = parseBase(upgradeStyle(st).base);
@@ -214,7 +347,7 @@ export function styleUpdate(st) {
 // The CV's style moved to the newest version of its preset, keeping the user's own changes.
 export function updateStyle(st) {
   const s = upgradeStyle(st), { p } = parseBase(s.base);
-  return { base: p.id + '@' + p.v, set: { ...s.set } };
+  return secs(s, { base: p.id + '@' + p.v, set: { ...s.set } });
 }
 
 /* ---------------------------------------------------------------- metrics */

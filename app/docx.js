@@ -4,10 +4,10 @@
 // put headings above their entries. Highlighted entries are shaded cyan; the footer is
 // "Lande CV (date), page N of M", a page number, or nothing. Word, Pages and Google Docs open it.
 
-import { parseInline, fullUrl } from './text.js?v=2026-12-05.10';
-import { grouped, visibleSections, today, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex } from './model.js?v=2026-12-05.10';
-import { resolveStyle, metrics, formatPubStyled, refMark, aosSections, showNote, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-05.10';
-import { zip } from './zip.js?v=2026-12-05.10';
+import { parseInline, fullUrl } from './text.js?v=2026-12-05.11';
+import { grouped, visibleSections, today, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex } from './model.js?v=2026-12-05.11';
+import { resolveStyle, metrics, formatPubStyled, refMark, aosSections, showNote, runningOf, slotParts, fieldText, sectionOf, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-05.11';
+import { zip } from './zip.js?v=2026-12-05.11';
 
 const LINK = '00004D';
 let HL = '9FF0F0';   // the highlight colour, set from the CV in toDocx
@@ -82,10 +82,11 @@ export function toDocx(cv, opts = {}) {
     if (base) q = { ...q, left: (q.left || 0) + base, tabs: q.tabs && q.tabs.map((t) => t.right ? t : (t.pos ?? t) + base) };
     if (q.keepNext) s.push('<w:keepNext/>');
     if (q.keepLines) s.push('<w:keepLines/>');
-    if (q.border || q.leftBar) s.push('<w:pBdr>' + (q.leftBar ? '<w:left w:val="single" w:sz="36" w:space="6" w:color="' + q.leftBar + '"/>' : '') +
-      (q.border ? '<w:bottom w:val="single" w:sz="6" w:space="1" w:color="' + (q.border === true ? '000000' : q.border) + '"/>' : '') + '</w:pBdr>');
+    if (q.pageBreak) s.push('<w:pageBreakBefore/>');
+    if (q.border || q.leftBar || q.topRule) s.push('<w:pBdr>' + (q.topRule ? '<w:top w:val="single" w:sz="4" w:space="1" w:color="000000"/>' : '') + (q.leftBar ? '<w:left w:val="single" w:sz="36" w:space="6" w:color="' + q.leftBar + '"/>' : '') +
+      (q.border ? '<w:bottom w:val="single" w:sz="' + (q.borderSz || 6) + '" w:space="1" w:color="' + (q.border === true ? '000000' : q.border) + '"/>' : '') + '</w:pBdr>');
     if (q.shd) s.push('<w:shd w:val="clear" w:color="auto" w:fill="' + HL + '"/>');
-    if (q.tabs) s.push('<w:tabs>' + q.tabs.map((t) => '<w:tab w:val="' + (t.right ? 'right' : 'left') + '" w:pos="' + (t.pos ?? t) + '"/>').join('') + '</w:tabs>');
+    if (q.tabs) s.push('<w:tabs>' + q.tabs.map((t) => '<w:tab w:val="' + (t.right ? 'right' : t.center ? 'center' : 'left') + '" w:pos="' + (t.pos ?? t) + '"/>').join('') + '</w:tabs>');
     s.push('<w:spacing w:before="' + (q.before || 0) + '" w:after="' + (q.after || 0) + '"/>');
     if (q.left || q.hanging || q.right) s.push('<w:ind w:left="' + (q.left || 0) + '"' + (q.right ? ' w:right="' + q.right + '"' : '') + (q.hanging ? ' w:hanging="' + q.hanging + '"' : '') + '/>');
     if (q.jc) s.push('<w:jc w:val="' + q.jc + '"/>');
@@ -101,6 +102,8 @@ export function toDocx(cv, opts = {}) {
 
   /* ---- dated lines ---- */
   const DATE = tw(m.date.width + m.date.gap), WIDE = tw(m.date.wide + m.date.gap), WIDE_IN = Math.round(.2 * IN);
+  // The date column and the space after each entry, for the section being written (its own, or the CV's).
+  let cur = { date: DATE, eg: tw(m.entryGap) };
   const RIGHT_COL = Math.round(1.05 * IN);
   const dcol = o.heads === 'bar' && coloured ? AC : null;
   // date + text: in a left column (hanging indent), flush right (a right tab), or after the text
@@ -108,12 +111,12 @@ export function toDocx(cv, opts = {}) {
     const indent = q.indent || 0;
     const dRuns = q.dateRuns || runs(date || '', dcol ? { color: dcol } : {});
     if (o.dates === 'right') {
-      return para(runs(md) + (date || q.dateRuns ? text('\t') + dRuns : ''), { left: indent, right: RIGHT_COL, tabs: [{ pos: W, right: true }], shd: q.shd, keepLines: true, after: q.after || 0 });
+      return para(runs(md) + (date || q.dateRuns ? text('\t') + dRuns : ''), { left: indent, right: RIGHT_COL, tabs: [{ pos: W, right: true }], shd: q.shd, keepLines: true, after: q.after ?? cur.eg });
     }
-    if (o.dates === 'after') return para(runs(md + (date ? ', ' + date : '')), { left: indent + 240, hanging: 240, shd: q.shd, keepLines: true, after: q.after || 0 });
+    if (o.dates === 'after') return para(runs(md + (date ? ', ' + date : '')), { left: indent + 240, hanging: 240, shd: q.shd, keepLines: true, after: q.after ?? cur.eg });
     const wide = q.wide && margin;
-    const left = indent + (wide ? WIDE : DATE);
-    return para(dRuns + text('\t') + runs(md), { left, hanging: wide ? WIDE : DATE, tabs: [left], shd: q.shd, keepLines: true, after: q.after || 0 });
+    const left = indent + (wide ? WIDE : cur.date);
+    return para(dRuns + text('\t') + runs(md), { left, hanging: wide ? WIDE : cur.date, tabs: [left], shd: q.shd, keepLines: true, after: q.after ?? cur.eg });
   }
 
   /* ---- section bodies, as in render.js ---- */
@@ -146,7 +149,7 @@ export function toDocx(cv, opts = {}) {
         const venue = o.ref === 'word' ? refMark(ev.venue, ev.refereed, o) : ev.venue;
         if (o.dates === 'after') { out.push(dated(ev.date, title.replace(/([^.?!”])$/, '$1.') + ' ' + venue, { shd, after: (D.rg - 2) * TW })); continue; }
         out.push(dated(ev.date, title, { shd, after: 0 }).replace('<w:pPr>', '<w:pPr><w:keepNext/>'));
-        const vLeft = o.dates === 'right' ? 0 : margin ? DATE + 280 : DATE;
+        const vLeft = o.dates === 'right' ? 0 : margin ? cur.date + 280 : cur.date;
         out.push(para(runs(venue), { left: vLeft, right: o.dates === 'right' ? RIGHT_COL : 0, after: (D.rg - 2) * TW, shd, keepLines: true }));
       }
       return out.join('');
@@ -158,7 +161,7 @@ export function toDocx(cv, opts = {}) {
       for (const sg of g.subs) {
         if (sg.subgroup && s.kind === 'list') out.push(para(runs(sg.subgroup + ':', { i: true }), { keepNext: true, before: D.rg * TW }));
         sg.items.forEach((it, k) => {
-          if (s.kind === 'list') { out.push(para(runs(it.text), { shd: lit(it, s.kind) })); return; }
+          if (s.kind === 'list') { out.push(para(runs(it.text), { shd: lit(it, s.kind), after: cur.eg })); return; }
           const sub = sg.subgroup && k === 0 && !it.date;
           const label = !!it.date && !/\d/.test(it.date);
           if (o.dates !== 'left' && sub) out.push(para(runs(sg.subgroup + ':', { i: true }), { keepNext: true }));
@@ -181,12 +184,18 @@ export function toDocx(cv, opts = {}) {
     return para(runs(title, { b: true, allCaps: true, spacing: 10, color: col, sz: size - 1 }) + (nt ? text(' ') + runs(nt, { sz: size - 2 }) : ''), { keepNext: true, after: 2 * TW });
   }
   const parts = [];
-  function section(title, note, content) {
+  // sx: the section's own changes (sectionOf): the space before it, a new page.
+  function section(title, note, content, sx = {}) {
+    const gap = sx.sectionGap ?? D.gap;
     if (margin) {
       const t = para(runs(title, { caps: true, color: coloured ? AC : null }) + (note ? br + runs('(' + note + ')', { caps: true }) : ''), { keepNext: true });
-      parts.push(para('', { after: (D.gap - 12) * TW > 0 ? (D.gap - 12) * TW : 0 }));
+      parts.push(para('', { after: (gap - 12) * TW > 0 ? Math.round((gap - 12) * TW) : 0, pageBreak: sx.newPage }));
       parts.push(table([leftW, rightW], [t, content || para('')]));
-    } else parts.push(heading(title, note).replace('w:before="0"', 'w:before="' + D.gap * TW + '"'), content);
+    } else {
+      let hd = heading(title, note).replace('w:before="0"', 'w:before="' + Math.round(gap * TW) + '"');
+      if (sx.newPage) hd = hd.replace('<w:pPr>', '<w:pPr><w:pageBreakBefore/>');
+      parts.push(hd, content);
+    }
   }
 
   /* ---- the document ---- */
@@ -231,18 +240,30 @@ export function toDocx(cv, opts = {}) {
   for (const s of visibleSections(cv)) {
     if (!s.items.length || (top.aos && s.id === top.aos.id) || (top.aoc && s.id === top.aoc.id)) continue;
     base = o.heads === 'bar' ? Math.round(.25 * IN) : 0;
+    const sx = sectionOf(o, s.id);
+    cur = { date: sx.dateW != null ? tw(sx.dateW + m.date.gap) : DATE, eg: tw(sx.entryGap ?? m.entryGap) };
     const b = body(s) || para('');
     base = 0;
-    section(s.title, showNote(s, o), b);
+    section(s.title, showNote(s, o), b, sx);
   }
 
   const NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
-  const sect = '<w:sectPr>' + (o.footer !== 'none' ? '<w:footerReference w:type="default" r:id="rIdF"/>' : '') + '<w:pgSz w:w="' + pageW + '" w:h="' + pageH + '"/>' +
-    '<w:pgMar w:top="' + tw(m.margins.top) + '" w:right="' + tw(m.margins.right) + '" w:bottom="' + tw(m.margins.bottom) + '" w:left="' + tw(m.margins.left) + '" w:header="' + tw(m.header) + '" w:footer="' + tw(m.footer) + '" w:gutter="0"/></w:sectPr>';
+  const fld = (code, f = {}) => '<w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> ' + code + ' </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r>' + rPr(f) + '<w:t>1</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r>';
+  // Your own header and footer: left, centre and right slots on tab stops, with PAGE and NUMPAGES
+  // fields; a first page without the header is Word's "different first page".
+  const run = runningOf(o), rsz = Math.min(o.fontSize, 10) * 2;
+  const slotRuns = (t) => slotParts(t).map((x) => typeof x === 'string' ? text(x, { sz: rsz }) : x.f === 'page' ? fld('PAGE', { sz: rsz }) : x.f === 'pages' ? fld('NUMPAGES', { sz: rsz }) : text(fieldText(x.f, cv, date), { sz: rsz })).join('');
+  const runPara = (slots, rule, top) => para(slotRuns(slots.l) + text('\t') + slotRuns(slots.c) + text('\t') + slotRuns(slots.r),
+    { tabs: [{ pos: Math.round(textW / 2), center: true }, { pos: textW, right: true }], border: rule && !top, borderSz: 4, topRule: rule && top });
+  const headRefs = run ? '<w:headerReference w:type="default" r:id="rIdH"/>' + (run.firstHead ? '' : '<w:headerReference w:type="first" r:id="rIdH2"/>') +
+    '<w:footerReference w:type="default" r:id="rIdF"/>' + (run.firstHead ? '' : '<w:footerReference w:type="first" r:id="rIdF"/>') : '';
+  const sect = '<w:sectPr>' + (run ? headRefs : o.footer !== 'none' ? '<w:footerReference w:type="default" r:id="rIdF"/>' : '') + '<w:pgSz w:w="' + pageW + '" w:h="' + pageH + '"/>' +
+    '<w:pgMar w:top="' + tw(m.margins.top) + '" w:right="' + tw(m.margins.right) + '" w:bottom="' + tw(m.margins.bottom) + '" w:left="' + tw(m.margins.left) + '" w:header="' + tw(m.header) + '" w:footer="' + tw(m.footer) + '" w:gutter="0"/>' + (run && !run.firstHead ? '<w:titlePg/>' : '') + '</w:sectPr>';
   const document = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ' + NS + '><w:body>' + parts.join('') + sect + '</w:body></w:document>';
-  const fld = (code) => '<w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> ' + code + ' </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>1</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r>';
   const footer = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:ftr ' + NS + '>' +
-    (o.footer === 'num' ? para(fld('PAGE'), { jc: 'center' }) : para(text(surname + ' CV (' + date + '), ') + fld('PAGE') + text(' of ') + fld('NUMPAGES'), { jc: 'right' })) + '</w:ftr>';
+    (run ? runPara(run.foot, run.footRule, true) : o.footer === 'num' ? para(fld('PAGE'), { jc: 'center' }) : para(text(surname + ' CV (' + date + '), ') + fld('PAGE') + text(' of ') + fld('NUMPAGES'), { jc: 'right' })) + '</w:ftr>';
+  const header = run && '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:hdr ' + NS + '>' + runPara(run.head, run.headRule, false) + '</w:hdr>';
+  const header2 = run && '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:hdr ' + NS + '>' + para('') + '</w:hdr>';
   const styles = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
     '<w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="' + FONT + '" w:hAnsi="' + FONT + '" w:eastAsia="' + FONT + '" w:cs="' + FONT + '"/><w:sz w:val="' + size + '"/><w:szCs w:val="' + size + '"/><w:lang w:val="en-CA"/></w:rPr></w:rPrDefault>' +
     '<w:pPrDefault><w:pPr><w:spacing w:after="0" w:line="' + D.line + '" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>' +
@@ -253,6 +274,8 @@ export function toDocx(cv, opts = {}) {
   const rels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
     '<Relationship Id="rIdS" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>' +
     '<Relationship Id="rIdF" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/>' +
+    (run ? '<Relationship Id="rIdH" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header1.xml"/>' +
+      '<Relationship Id="rIdH2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header2.xml"/>' : '') +
     links.map((u, i) => '<Relationship Id="rIdL' + (i + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="' + x(u) + '" TargetMode="External"/>').join('') +
     '</Relationships>';
   const types = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
@@ -260,6 +283,8 @@ export function toDocx(cv, opts = {}) {
     '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>' +
     '<Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>' +
     '<Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/>' +
+    (run ? '<Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/>' +
+      '<Override PartName="/word/header2.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/>' : '') +
     '<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>';
   const core = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">' +
     '<dc:title>' + x(p.name + ', Curriculum Vitae') + '</dc:title><dc:creator>' + x(p.name) + '</dc:creator></cp:coreProperties>';
@@ -273,6 +298,7 @@ export function toDocx(cv, opts = {}) {
     { name: 'word/document.xml', data: document },
     { name: 'word/styles.xml', data: styles },
     { name: 'word/footer1.xml', data: footer },
+    ...(run ? [{ name: 'word/header1.xml', data: header }, { name: 'word/header2.xml', data: header2 }] : []),
     { name: 'word/_rels/document.xml.rels', data: rels },
   ]);
 }

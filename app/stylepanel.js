@@ -5,9 +5,12 @@
 // The style is the CV's: every version uses it.
 
 import { OPTIONS, PRESETS, SIZES, resolveStyle, matchPreset, styleFor, styleFrom, styleUpdate, updateStyle,
-  sizeNow, setSize, resetSize, resetStyle, changes, limitsOf, upgradeStyle, MM_PER, ACCENTS } from './cvstyle.js?v=2026-12-05.10';
-import { renderCv } from './render.js?v=2026-12-05.10';
-import { icon } from './icons.js?v=2026-12-05.10';
+  sizeNow, setSize, resetSize, resetStyle, changes, limitsOf, upgradeStyle, MM_PER, ACCENTS,
+  setRunning, runningOf, slotParts, fieldText, TOKENS, SECTION_SIZES, setSectionValue, sectionSizeNow, aosSections,
+  styleFile, readStyleFile, applyStyle, sameStyle } from './cvstyle.js?v=2026-12-05.11';
+import { today, visibleSections } from './model.js?v=2026-12-05.11';
+import { renderCv } from './render.js?v=2026-12-05.11';
+import { icon } from './icons.js?v=2026-12-05.11';
 
 const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 const OPT = Object.fromEntries(OPTIONS.flatMap((g) => g.items).map((x) => [x.k, x]));
@@ -21,6 +24,14 @@ const GROUPS = [
 ];
 const UNITS = { mm: 'mm', in: 'in', pt: 'pt' };
 const DIGITS = { mm: 1, in: 2, pt: 1 };
+// Your styles, kept in this browser: [{ id, name, base, set }].
+function library() {
+  try { return (JSON.parse(localStorage.getItem('vita.styles') || '[]') || []).flatMap((x) => { try { return [{ ...readStyleFile({ ...x, vita: 'style' }), id: String(x.id) }]; } catch { return []; } }); }
+  catch { return []; }
+}
+function keep(list) {
+  try { localStorage.setItem('vita.styles', JSON.stringify(list.map(({ id, name, base, set }) => ({ id, name, base, set })))); return true; } catch { return false; }
+}
 const ls = (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } };
 
@@ -33,7 +44,8 @@ function sample(cv) {
 
 export function makeStylePanel(el, { getCv, change, onClose }) {
   let thumbs = '';
-  const closed = new Set();   // groups the user folded
+  const closed = new Set(['sections']);   // groups the user folded (one section's changes start folded)
+  let pick = null;                        // the section whose own changes are shown
   const unit = () => UNITS[ls('vita.styleUnit', 'mm')] || 'mm';
   const exact = () => ls('vita.styleExact', '0') === '1';
 
@@ -68,60 +80,194 @@ export function makeStylePanel(el, { getCv, change, onClose }) {
       ' min="' + toShown(x, lo) + '" max="' + toShown(x, hi) + '" step="' + step + '" aria-describedby="' + id + '-u"><span class="unit" id="' + id + '-u">' + esc(unitOf(x)) + '</span></span>' +
       (mine ? '<button type="button" class="szreset" data-reset="' + path + '" title="Back to the style’s value" aria-label="Reset ' + esc(x.l.toLowerCase()) + ' to the style’s value">' + icon('undo') + '</button>' : '') + '</div>';
   }
+  // Your own header and footer: three slots each, rules, the first page, and fields to insert.
+  const SLOTS = [['l', 'left'], ['c', 'centre'], ['r', 'right']];
+  function runText(t, cv, page) {
+    return slotParts(t).map((x) => typeof x === 'string' ? x : x.f === 'page' ? String(page) : x.f === 'pages' ? '3' : fieldText(x.f, cv, today())).join('');
+  }
+  function running(o, cv) {
+    const run = runningOf(o); if (!run) return '';
+    const slots = (which, name) => '<div class="slots" role="group" aria-label="' + name + '">' + SLOTS.map(([k, side]) =>
+      '<input type="text" data-run="running.' + which + '.' + k + '" value="' + esc(run[which][k]) + '" aria-label="' + name + ', ' + side + '" placeholder="' + side[0].toUpperCase() + side.slice(1) + '" maxlength="120" spellcheck="false">').join('') + '</div>';
+    const check = (path, label, on) => '<label class="chk"><input type="checkbox" data-runb="' + path + '"' + (on ? ' checked' : '') + '> ' + label + '</label>';
+    const prev = (which, rule, page) => '<div class="rp ' + which + (rule ? ' rule' : '') + '">' + SLOTS.map(([k]) => '<span>' + esc(runText(run[which][k], cv, page)) + '</span>').join('') + '</div>';
+    const ff = /firefox/i.test(navigator.userAgent);
+    return '<div class="runed">' +
+      '<span class="lbl">Header</span>' + slots('head', 'Header') +
+      '<div class="chks">' + check('running.headRule', 'Line under it', run.headRule) + check('running.firstHead', 'On the first page too', run.firstHead) + '</div>' +
+      '<span class="lbl">Footer</span>' + slots('foot', 'Footer') +
+      '<div class="chks">' + check('running.footRule', 'Line above it', run.footRule) + '</div>' +
+      '<div class="toks" role="group" aria-label="Insert a field where the cursor is"><span class="tl">Insert</span>' +
+      TOKENS.map(([t, l]) => '<button type="button" class="tok" data-tok="' + t + '">' + esc(l) + '</button>').join('') + '</div>' +
+      '<div class="rprev" aria-hidden="true"><span class="tl">Page 2 prints as</span><div class="rpage">' + prev('head', run.headRule, 2) + '<div class="rbody"></div>' + prev('foot', run.footRule, 2) + '</div></div>' +
+      (ff ? '<p class="hint warn">Firefox doesn’t print headers and footers. Print from Chrome, Edge or Safari, or export to Word or LaTeX.</p>' : '') +
+      '</div>';
+  }
+  // One section's own changes: pick a section, then its date column, spacing and a new page.
+  const SSZ = Object.fromEntries(SECTION_SIZES.map((x) => [x.path, x]));
+  function sectionGroup(o, cv) {
+    const top = aosSections(cv, o), list = visibleSections(cv).filter((x) => x.items.length && x.id !== (top.aos && top.aos.id) && x.id !== (top.aoc && top.aoc.id));
+    if (!list.length) return '';
+    if (!list.some((x) => x.id === pick)) pick = list[0].id;
+    const own = (o.sections || {})[pick] || {};
+    const changed = list.filter((x) => (o.sections || {})[x.id]);
+    const field = (x) => {
+      if (x.when && !x.when(o)) return '';
+      const [lo, hi] = limitsOf(x.path), id = 'ss-' + x.path.replace(/\./g, '-'), mine = x.path in own;
+      const step = x.kind === 'len' ? { mm: 0.5, in: 0.05, pt: 1 }[unit()] : x.step;
+      return '<div class="szrow' + (mine ? ' mine' : '') + '"><label for="' + id + '">' + esc(x.l) + '</label>' +
+        '<span class="szin"><input type="number" id="' + id + '" data-spath="' + x.path + '" inputmode="decimal" value="' + toShown(x, sectionSizeNow(o, pick, x.path)) + '"' +
+        ' min="' + toShown(x, lo) + '" max="' + toShown(x, hi) + '" step="' + step + '" aria-describedby="' + id + '-u"><span class="unit" id="' + id + '-u">' + esc(unitOf(x)) + '</span></span>' +
+        (mine ? '<button type="button" class="szreset" data-sreset="' + x.path + '" title="Back to the CV’s value" aria-label="Reset ' + esc(x.l.toLowerCase()) + ' to the CV’s value">' + icon('undo') + '</button>' : '') + '</div>';
+    };
+    return '<details class="sgrp" data-g="sections"' + (closed.has('sections') ? '' : ' open') + '><summary><h3>One section</h3></summary>' +
+      '<p class="hint" style="margin:0 0 8px">Change one section only; the rest keep the CV’s style.</p>' +
+      '<div class="srow"><label class="lbl" for="secPick">Section</label><select id="secPick" class="secpick" data-secpick>' +
+      list.map((x) => '<option value="' + esc(x.id) + '"' + (x.id === pick ? ' selected' : '') + '>' + esc(x.title) + ((o.sections || {})[x.id] ? ' •' : '') + '</option>').join('') + '</select></div>' +
+      '<div class="szs" role="group" aria-label="This section’s sizes">' + SECTION_SIZES.map(field).join('') + '</div>' +
+      '<label class="chk snew"><input type="checkbox" data-snew' + (own['section.newPage'] ? ' checked' : '') + '> Start it on a new page</label>' +
+      (changed.length ? '<p class="hint">Changed: ' + changed.map((x) => esc(x.title)).join(', ') + '</p>' : '') +
+      '</details>';
+  }
+  // Your styles: apply, delete; save this one; export it; import one.
+  function mine(cv) {
+    const list = library();
+    return '<div class="mine" role="group" aria-labelledby="mineH"><span class="lbl" id="mineH">Your styles</span>' +
+      (list.length ? '<ul class="mlist">' + list.map((x) => '<li><button type="button" class="mapply" data-mine="' + esc(x.id) + '" aria-pressed="' + sameStyle(cv.style, x) + '">' + esc(x.name) + '</button>' +
+        '<button type="button" class="b icon ghost mdel" data-mdel="' + esc(x.id) + '" aria-label="Delete ' + esc(x.name) + ' from this browser">' + icon('x') + '</button></li>').join('') + '</ul>'
+        : '<p class="hint" style="margin:0 0 6px">Save this CV’s style to use it on another CV, or share it as a file.</p>') +
+      '<form class="msave" data-msave><input type="text" id="msName" maxlength="60" placeholder="Name this style" aria-label="Name for this style" autocomplete="off"><button type="submit" class="b">Save</button></form>' +
+      '<div class="mio"><button type="button" class="linkish" data-mexport>Export this style</button><button type="button" class="linkish" data-mimport>Import a style…</button>' +
+      '<input type="file" data-mfile accept=".json,application/json" hidden></div><p class="mmsg" role="status">' + esc(mmsg) + '</p></div>';
+  }
+  // What the last save, import or export did (shown, and read out).
+  let mmsg = '';
+  const note = (t) => { mmsg = t; const m = el.querySelector('.mmsg'); if (m) m.textContent = t; };
+  function download(name, text) {
+    const a = document.createElement('a'), url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+    a.href = url; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  const fileName = (n) => (n.replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'My style') + '.vitastyle.json';
   function groups(o, set) {
     return GROUPS.map((g) => {
       const sizes = exact() ? g.sizes.map((p) => size(o, set, p)).filter(Boolean) : [];
       return '<details class="sgrp" data-g="' + g.id + '"' + (closed.has(g.id) ? '' : ' open') + '><summary><h3>' + g.name + '</h3></summary>' +
-        g.keys.map((k) => choice(o, k)).join('') +
+        g.keys.map((k) => choice(o, k) + (k === 'footer' ? running(o, getCv()) : '')).join('') +
         (sizes.length ? '<div class="szs' + (g.id === 'page' ? ' grid2' : '') + '" role="group" aria-label="' + esc(g.sizesLabel || g.name) + ' (exact sizes)">' + (g.sizesLabel ? '<span class="lbl">' + g.sizesLabel + '</span>' : '') + sizes.join('') + '</div>' : '') +
         '</details>';
-    }).join('');
+    }).join('') + sectionGroup(o, getCv());
   }
   // fresh: redraw the thumbnails too. While a size field is being typed in, the panel isn't
   // redrawn under the cursor (the page still is); force redraws it when the field is done.
   function render(fresh, force) {
     const cv = getCv(); if (!cv) return;
     const a = el.contains(document.activeElement) ? document.activeElement : null;
-    if (!force && !fresh && a && a.matches('input[type=number]')) return;
+    if (!force && !fresh && a && a.matches('input[type=number], input[type=text]')) return;
     const again = a && (a.dataset.preset ? '[data-preset="' + a.dataset.preset + '"]' : a.dataset.k ? '[data-k="' + a.dataset.k + '"][data-v="' + a.dataset.v + '"]'
-      : a.dataset.path ? '[data-path="' + a.dataset.path + '"]' : a.dataset.reset ? '[data-path="' + a.dataset.reset + '"]' : a.id ? '#' + a.id : null);
+      : a.dataset.path ? '[data-path="' + a.dataset.path + '"]' : a.dataset.run ? '[data-run="' + a.dataset.run + '"]' : a.dataset.spath ? '[data-spath="' + a.dataset.spath + '"]' : a.dataset.sreset ? '[data-spath="' + a.dataset.sreset + '"]' : a.matches('[data-snew]') ? '[data-snew]' : a.dataset.runb ? '[data-runb="' + a.dataset.runb + '"]' : a.dataset.tok ? '[data-tok="' + a.dataset.tok + '"]' : a.dataset.reset ? '[data-path="' + a.dataset.reset + '"]' : a.id ? '#' + a.id : null);
     const top = el.scrollTop;
     if (fresh) thumbs = '';
     const st = upgradeStyle(cv.style), o = resolveStyle(st), base = st.base.split('@')[0];
     const pre = PRESETS.find((p) => p.id === base), n = changes(st).length, upd = styleUpdate(st);
-    const several = cv.versions && cv.versions.length > 1;
+    const several = cv.versions && cv.versions.length > 1, saved = changes(st).length ? library().find((x) => sameStyle(st, x)) : null;
     el.innerHTML = '<div class="shead"><button type="button" class="b icon ghost" data-close aria-label="Close style">' + icon('x') + '</button>' +
       '<h2 id="styleH" tabindex="-1">CV style</h2><button type="button" class="b" data-close>Done</button></div>' +
-      '<p class="lead">Start from a style, then adjust it. Used for the page, the PDF, Word and the .tex (which keeps its headings in the margin).' + (several ? ' Every version uses this style.' : '') + '</p>' +
-      '<p class="now">Now: <b>' + esc(pre ? pre.name : 'Margin') + '</b>' + (n ? ', ' + n + (n === 1 ? ' change' : ' changes') + ' <button type="button" class="linkish" data-resetall>Reset</button>' : '') + '</p>' +
+      '<p class="lead">Start from a style, then adjust it. Used for the page, the PDF, Word and the .tex.' + (several ? ' Every version uses this style.' : '') + '</p>' +
+      '<p class="now">Now: <b>' + esc(pre ? pre.name : 'Margin') + '</b>' + (saved ? ' as “' + esc(saved.name) + '”' : '') + (n ? ', ' + n + (n === 1 ? ' change' : ' changes') + ' <button type="button" class="linkish" data-resetall>Reset</button>' : '') + '</p>' +
       (upd ? '<p class="supd" role="status">A style update for ' + esc(upd.name) + ' is available. <button type="button" class="linkish" data-supd>Update</button></p>' : '') +
-      '<div class="presets" role="group" aria-label="Styles">' + cards(cv, n ? null : base) + '</div>' +
+      '<div class="presets" role="group" aria-label="Styles">' + cards(cv, n ? null : base) + '</div>' + mine(cv) +
       '<div class="sexact"><label class="chk"><input type="checkbox" data-exact' + (exact() ? ' checked' : '') + '> Exact sizes</label>' +
       (exact() ? '<label class="sunit">Units <select data-unit>' + Object.keys(UNITS).map((u) => '<option value="' + u + '"' + (u === unit() ? ' selected' : '') + '>' + u + '</option>').join('') + '</select></label>' : '') + '</div>' +
       groups(o, st.set) + '<p class="sr-only" id="szLive" aria-live="polite"></p>';
     el.scrollTop = top;
     if (again) { const b = el.querySelector(again); if (b) b.focus({ preventScroll: true }); }
   }
+  // The "Page 2 prints as" picture, redrawn while typing (the panel itself isn't).
+  function updatePrev() {
+    const cv = getCv(), run = cv && runningOf(resolveStyle(cv.style)); if (!run) return;
+    for (const which of ['head', 'foot']) {
+      const spans = el.querySelectorAll('.rp.' + which + ' span');
+      SLOTS.forEach(([k], i) => { if (spans[i]) spans[i].textContent = runText(run[which][k], cv, 2); });
+    }
+  }
   const say = (t) => { const l = el.querySelector('#szLive'); if (l) l.textContent = t; };
 
+  el.addEventListener('submit', (e) => {
+    if (!e.target.matches('[data-msave]')) return;
+    e.preventDefault();
+    const cv = getCv(), f = el.querySelector('#msName'); if (!cv || !f) return;
+    const name = f.value.trim(); if (!name) { note('Give the style a name first.'); f.focus(); return; }
+    const list = library().filter((x) => x.name !== name);
+    list.push({ ...styleFile(cv.style, name), id: Date.now().toString(36) });
+    if (!keep(list)) { note('This browser won’t keep styles (private browsing?). Export it instead.'); return; }
+    render(false, true); note('Saved “' + name + '” in this browser.');
+    const b = [...el.querySelectorAll('[data-mine]')].find((x) => x.textContent === name); if (b) b.focus();
+  });
   el.addEventListener('click', (e) => {
     const cv = getCv(); if (!cv) return;
+    const ma = e.target.closest('[data-mine]');
+    if (ma) {
+      const x = library().find((y) => y.id === ma.dataset.mine); if (!x) return;
+      cv.style = applyStyle(cv.style, x); thumbs = ''; change('Style: ' + x.name); render(false, true);
+      const b = el.querySelector('[data-mine="' + x.id + '"]'); if (b) b.focus(); return;
+    }
+    const md = e.target.closest('[data-mdel]');
+    if (md) {
+      const list = library(), x = list.find((y) => y.id === md.dataset.mdel); if (!x) return;
+      if (!confirm('Delete the style “' + x.name + '” from this browser? CVs that use it keep their look.')) return;
+      keep(list.filter((y) => y !== x)); render(false, true); note('Deleted “' + x.name + '”.');
+      const h = el.querySelector('#msName'); if (h) h.focus(); return;
+    }
+    if (e.target.closest('[data-mexport]')) {
+      const same = library().find((x) => sameStyle(cv.style, x));
+      const pre = PRESETS.find((q) => q.id === upgradeStyle(cv.style).base.split('@')[0]);
+      const name = same ? same.name : (pre ? pre.name : 'Margin') + (changes(cv.style).length ? ' (changed)' : '');
+      download(fileName(name), JSON.stringify(styleFile(cv.style, name), null, 2) + '\n');
+      note('Exported “' + name + '” (' + fileName(name) + ').'); return;
+    }
+    if (e.target.closest('[data-mimport]')) { el.querySelector('[data-mfile]').click(); return; }
     if (e.target.closest('[data-close]')) { onClose(); return; }
     if (e.target.closest('[data-supd]')) { const u = styleUpdate(cv.style); cv.style = updateStyle(cv.style); thumbs = ''; change('Style updated: ' + u.name); render(false, true); return; }
     if (e.target.closest('[data-resetall]')) { cv.style = resetStyle(cv.style); change('Style reset to ' + (PRESETS.find((p) => p.id === cv.style.base.split('@')[0]) || PRESETS[0]).name); render(false, true); return; }
+    const sr = e.target.closest('[data-sreset]');
+    if (sr) {
+      cv.style = setSectionValue(cv.style, pick, sr.dataset.sreset, null).style; change(SSZ[sr.dataset.sreset].l + ' reset'); render(false, true);
+      const f = el.querySelector('[data-spath="' + sr.dataset.sreset + '"]'); if (f) f.focus(); return;
+    }
     const r = e.target.closest('[data-reset]');
     if (r) { cv.style = resetSize(cv.style, r.dataset.reset); change(SZ[r.dataset.reset].l + ' reset'); render(false, true); const f = el.querySelector('[data-path="' + r.dataset.reset + '"]'); if (f) f.focus(); return; }
     const p = e.target.closest('[data-preset]');
     if (p) {
+      const own = upgradeStyle(cv.style).sections;
       cv.style = styleFor(p.dataset.preset, resolveStyle(cv.style).paper);
+      if (own) cv.style.sections = own;
       change('Style: ' + PRESETS.find((x) => x.id === p.dataset.preset).name);
       render(false, true); return;
     }
+    const tk = e.target.closest('[data-tok]');
+    if (tk) {
+      const path = caret.path || 'running.foot.c', f = el.querySelector('[data-run="' + path + '"]');
+      const v = f ? f.value : '', at = f && caret.path ? caret.end : v.length, from = f && caret.path ? caret.start : v.length;
+      const nv = (v.slice(0, from) + tk.dataset.tok + v.slice(at)).slice(0, 120);
+      cv.style = setRunning(cv.style, path, nv); change(tk.textContent + ' inserted'); render(false, true);
+      const g = el.querySelector('[data-run="' + path + '"]');
+      if (g) { const pos = from + tk.dataset.tok.length; g.focus(); g.setSelectionRange(pos, pos); }
+      say(tk.textContent + ' inserted in ' + (g ? g.getAttribute('aria-label') : 'the footer'));
+      return;
+    }
     const b = e.target.closest('[data-k]');
     if (b) {
+      const was = resolveStyle(cv.style);
       const o = resolveStyle(cv.style);
       o[b.dataset.k] = b.dataset.k === 'fontSize' ? +b.dataset.v : b.dataset.v;
       cv.style = styleFrom(o, cv.style);
+      // Your own header and footer start from the footer you had.
+      if (b.dataset.k === 'footer' && b.dataset.v === 'custom' && was.footer !== 'custom') {
+        const r = resolveStyle(cv.style).tree.running;
+        if (![r.head, r.foot].some((x) => x.l || x.c || x.r)) {
+          cv.style = was.footer === 'full' ? setRunning(cv.style, 'running.foot.r', '{surname} CV ({updated}), {page} of {pages}') : setRunning(cv.style, 'running.foot.c', '{page}');
+        }
+      }
       if (b.dataset.k === 'paper') thumbs = '';
       const lab = b.closest('.srow').querySelector('.lbl').textContent;
       change(lab + ': ' + b.textContent.trim());
@@ -130,15 +276,60 @@ export function makeStylePanel(el, { getCv, change, onClose }) {
   });
   // Typing a size previews it as soon as it's in range; leaving the field keeps it (held within the
   // limits, and said so) as one undo step.
+  // Where the cursor was in a slot, for Insert.
+  const caret = { path: null, start: 0, end: 0 };
+  const keepCaret = (e) => { const f = e.target.closest && e.target.closest('[data-run]'); if (f) Object.assign(caret, { path: f.dataset.run, start: f.selectionStart, end: f.selectionEnd }); };
+  for (const ev of ['focusout', 'keyup', 'mouseup', 'select', 'input']) el.addEventListener(ev, keepCaret);
+  // Fields keep their place while you type: the slot follows the text; leaving it is one undo step.
   el.addEventListener('input', (e) => {
+    const r = e.target.closest('[data-run]'); const cv0 = getCv();
+    if (r && cv0) { cv0.style = setRunning(cv0.style, r.dataset.run, r.value); change('typing'); updatePrev(); return; }
+    const sp = e.target.closest('[data-spath]');
+    if (sp && cv0) {
+      const x = SSZ[sp.dataset.spath], [lo, hi] = limitsOf(x.path), v = fromShown(x, parseFloat(sp.value));
+      if (v >= lo && v <= hi) { cv0.style = setSectionValue(cv0.style, pick, x.path, v).style; change('typing'); }
+      return;
+    }
     const f = e.target.closest('[data-path]'); const cv = getCv(); if (!f || !cv) return;
     const x = SZ[f.dataset.path], [lo, hi] = limitsOf(x.path), v = fromShown(x, parseFloat(f.value));
     if (!(v >= lo && v <= hi)) return;
     cv.style = setSize(cv.style, x.path, v).style; change('typing');
   });
-  el.addEventListener('change', (e) => {
+  el.addEventListener('change', async (e) => {
     const cv = getCv(); if (!cv) return;
+    if (e.target.matches('[data-mfile]')) {
+      const file = e.target.files && e.target.files[0]; e.target.value = '';
+      if (!file) return;
+      let x;
+      try { if (file.size > 200000) throw new Error('That file is too large to be a style.'); x = readStyleFile(JSON.parse(await file.text())); }
+      catch (err) { note(err instanceof SyntaxError ? 'That file isn’t a Vita style.' : err.message); return; }
+      const list = library().filter((y) => y.name !== x.name);
+      const one = { ...x, id: Date.now().toString(36) };
+      list.push(one); keep(list);
+      cv.style = applyStyle(cv.style, one); thumbs = ''; change('Style imported: ' + one.name); render(false, true);
+      note('Imported “' + one.name + '” and applied it.');
+      const b = el.querySelector('[data-mine="' + one.id + '"]'); if (b) b.focus(); return;
+    }
     if (e.target.matches('[data-exact]')) { lsSet('vita.styleExact', e.target.checked ? '1' : '0'); render(false, true); return; }
+    if (e.target.matches('[data-secpick]')) { pick = e.target.value; render(false, true); el.querySelector('#secPick').focus(); return; }
+    if (e.target.matches('[data-snew]')) {
+      cv.style = setSectionValue(cv.style, pick, 'section.newPage', e.target.checked).style;
+      change('New page ' + (e.target.checked ? 'on' : 'off')); render(false, true); return;
+    }
+    const sp = e.target.closest('[data-spath]');
+    if (sp) {
+      const x = SSZ[sp.dataset.spath];
+      if (sp.value.trim() === '') { render(false, true); return; }
+      const r = setSectionValue(cv.style, pick, x.path, fromShown(x, parseFloat(sp.value)));
+      if (r.value == null) { render(false, true); return; }
+      cv.style = r.style;
+      const shown = toShown(x, r.value) + ' ' + unitOf(x);
+      change(x.l + ' (one section): ' + shown); render(false, true);
+      if (r.held) say(x.l + ' kept at ' + shown + ', the ' + (r.value === limitsOf(x.path)[1] ? 'most' : 'least') + ' allowed.');
+      return;
+    }
+    if (e.target.matches('[data-runb]')) { cv.style = setRunning(cv.style, e.target.dataset.runb, e.target.checked); change(e.target.parentElement.textContent.trim() + (e.target.checked ? ': on' : ': off')); render(false, true); return; }
+    if (e.target.matches('[data-run]')) { cv.style = setRunning(cv.style, e.target.dataset.run, e.target.value); change(e.target.getAttribute('aria-label') + ' changed'); return; }
     if (e.target.matches('[data-unit]')) { lsSet('vita.styleUnit', e.target.value); render(false, true); el.querySelector('[data-unit]').focus(); return; }
     const f = e.target.closest('[data-path]'); if (!f) return;
     const x = SZ[f.dataset.path];

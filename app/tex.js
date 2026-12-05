@@ -1,11 +1,12 @@
-// Vita JSON -> a .tex file in the original CV's layout (same preamble and commands). Of the
-// style (cvstyle.js) it follows the typeface, size, colour, references, refereed marks,
-// AOS/AOC lines and footer; headings stay in the margin and dates on the left.
+// Vita JSON -> a .tex file: the original CV's preamble and commands, in the CV's style
+// (cvstyle.js): typeface, size, colour, spacing, references, refereed marks, header and footer,
+// and the layout (tex-layout.js redefines the commands for headings above and other dates).
 
-import { PREAMBLE } from './tex-preamble.js?v=2026-12-05.10';
-import { toTex } from './text.js?v=2026-12-05.10';
-import { grouped, visibleSections, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex } from './model.js?v=2026-12-05.10';
-import { resolveStyle, metrics, formatPubStyled, refMark, aosSections, showNote, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-05.10';
+import { PREAMBLE } from './tex-preamble.js?v=2026-12-05.11';
+import { layoutTex, sectionTex, nameBlockTex, aosTex, datedTex, original } from './tex-layout.js?v=2026-12-05.11';
+import { toTex } from './text.js?v=2026-12-05.11';
+import { grouped, visibleSections, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex } from './model.js?v=2026-12-05.11';
+import { resolveStyle, metrics, formatPubStyled, refMark, aosSections, showNote, runningOf, slotParts, fieldText, sectionOf, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-05.11';
 
 // Highlighting (only added when something is lit): rows get a cyan band, references a cyan box.
 const HL_MACROS = String.raw`
@@ -34,10 +35,8 @@ const groupLine = (g) => {
 };
 
 function sectionTitle(s, o) {
-  let t = toTex(s.title);
   const note = showNote(s, o);
-  if (note) t += ' \\\\ (' + toTex(note).replace(/``\*''/, () => "``$*$''") + ')';
-  return '\\section{' + t + '}';
+  return sectionTex(toTex(s.title), note ? toTex(note).replace(/``\*''/, () => "``$*$''") : '', o);
 }
 
 // A one-line list: the entries joined by its separator, each highlighted on its own.
@@ -57,7 +56,7 @@ function body(s, cv, o) {
       const t = toTex(s.kind === 'publications' ? formatPubStyled(it, cv.person.citeName, o) : it.text);
       out.push('\\item[] ' + (lit(it) ? '\\hlbox{' + t + '}' : t));
     }
-    out.push('\\end{lonelist}', '\\');
+    out.push('\\end{lonelist}', ...(o.heads === 'margin' ? ['\\'] : []));
     return out.join('\n');
   }
   if (s.kind === 'talks') {
@@ -76,21 +75,25 @@ function body(s, cv, o) {
     for (const { talk, ev } of eventsByDate(s.items)) {
       const title = o.ref === 'word' ? talkTitle(talk, ev) : refMark(talkTitle(talk, ev), ev.refereed, o);
       const venue = o.ref === 'word' ? refMark(ev.venue, ev.refereed, o) : ev.venue;
+      // Dates after: one line, as the page writes it.
+      if (o.dates === 'after') { out.push((lit(ev) ? '\\hltalk{' : '\\talk{') + toTex(title.replace(/([^.?!”])$/, '$1.') + ' ' + venue + (ev.date ? ', ' + ev.date : '')) + '}\n'); continue; }
       out.push((lit(ev) ? '\\hltalk{' : '\\talk{') + toTex(ev.date) + '}{' + toTex(title) + '}{' + toTex(venue) + '}\n');
     }
     out.push('\\end{talks}');
     return out.join('\n');
   }
   if (s.columns) {
-    out.push('\\vspace{-25pt} \\begin{multicols}{' + s.columns + '}');
+    out.push((o.heads === 'margin' ? '\\vspace{-25pt} ' : '') + '\\begin{multicols}{' + s.columns + '}');
     out.push(s.items.map((it) => toTex(it.text)).join('\n\n'));
     out.push('\\end{multicols}');
     return out.join('\n');
   }
   groups.forEach((g, gi) => {
-    if (g.group) out.push((gi ? '\n\\vspace{6pt}\n' : '') + groupLine(g.group) + (s.kind === 'list' ?'\n\\vspace{6pt}\n' : ''));
+    // With dates after the entry, a group's or subgroup's name is a line of its own.
+    const own = s.kind !== 'list' && o.dates === 'after' ? '\\par' : '';
+    if (g.group) out.push((gi ? '\n\\vspace{6pt}\n' : '') + groupLine(g.group) + own + (s.kind === 'list' ?'\n\\vspace{6pt}\n' : ''));
     g.subs.forEach((sg, si) => {
-      if (sg.subgroup) out.push((si ? '\\vspace{6pt}\n' : '') + '\\emph{' + toTex(sg.subgroup) + ':}\n');
+      if (sg.subgroup) out.push((si ? '\\vspace{6pt}\n' : '') + '\\emph{' + toTex(sg.subgroup) + ':}' + own + '\n');
       for (const it of sg.items) {
         if (s.kind === 'list') out.push((lit(it) ? '\\hlbox{' + toTex(it.text) + '}' : toTex(it.text)) + '\n');
         else out.push(cmd(it) + '{' + toTex(it.date) + '}{' + toTex(it.text) + '}');
@@ -100,56 +103,88 @@ function body(s, cv, o) {
   return out.join('\n');
 }
 
+const r2 = (x) => Math.round(x * 100) / 100;
+// Your own header and footer with fancyhdr: each slot's text and fields (\\thepage, the last
+// page's number), the rules, and a first page without the header.
+function runningTex(cv, o, run, m) {
+  const size = Math.min(o.fontSize, 10), font = '\\fontsize{' + size + '}{' + r2(size * 1.2) + '}\\selectfont ';
+  const slot = (t) => slotParts(t).map((x) => typeof x === 'string' ? toTex(x) : x.f === 'page' ? '\\thepage' : x.f === 'pages' ? '\\pageref*{LastPage}' : x.f === 'updated' ? '\\today' : toTex(fieldText(x.f, cv, ''))).join('');
+  const out = [];
+  for (const [cmd, slots] of [['fancyhead', run.head], ['fancyfoot', run.foot]]) {
+    for (const k of ['l', 'c', 'r']) if (slots[k]) out.push('\\' + cmd + '[' + k.toUpperCase() + ']{' + font + slot(slots[k]) + '}');
+  }
+  out.push('\\renewcommand{\\headrulewidth}{' + (run.headRule ? '0.4pt' : '0pt') + '}', '\\renewcommand{\\footrulewidth}{' + (run.footRule ? '0.4pt' : '0pt') + '}');
+  if (!run.firstHead) {
+    out.push('\\fancypagestyle{vitafirst}{\\fancyhf{}' + ['l', 'c', 'r'].filter((k) => run.foot[k]).map((k) => '\\fancyfoot[' + k.toUpperCase() + ']{' + font + slot(run.foot[k]) + '}').join('') +
+      '\\renewcommand{\\headrulewidth}{0pt}\\renewcommand{\\footrulewidth}{' + (run.footRule ? '0.4pt' : '0pt') + '}}');
+  }
+  return out.join('\n');
+}
+
 export function toTexFile(cv) {
   const o = resolveStyle(cv.style);
   const p = cv.person;
   const surname = (p.citeName || p.name).split(',')[0].trim().split(' ').pop();
   let pre = PREAMBLE.replace('{{fontSize}}', String(o.fontSize)).replace('{{paper}}', o.paper === 'a4' ? 'a4' : 'letter')
     .replace('{{surname}}', toTex(surname));
-  // The page and its columns, from metrics() (the numbers the page and Word use). The .tex always
-  // has the margin layout, so its date column is the margin layout's.
-  const m = metrics(o, 'margin'), mg = m.margins;
+  // The page and its columns, from metrics() (the numbers the page and Word use).
+  const m = metrics(o), mg = m.margins, above = o.heads !== 'margin';
   pre = pre.replace('marginparwidth=1.2in,', 'marginparwidth=' + m.head.width + 'pt,').replace('marginparsep=.05in,', 'marginparsep=' + m.head.gap + 'pt,')
     .replace('margin=1in,               % 1 inch margins', 'top=' + mg.top + 'pt, bottom=' + mg.bottom + 'pt, left=' + mg.left + 'pt, right=' + mg.right + 'pt,')
     .replace(/p\{42pt\}/g, 'p{' + m.date.width + 'pt}').replace(/p\{60pt\}/g, 'p{' + m.date.wide + 'pt}');
   const FOOT = /\\fancyfoot\[FR\][^]*?\\hfill \\,\}\}/;
   if (o.footer === 'num') pre = pre.replace(FOOT, () => '\\fancyfoot[C]{\\thepage}');
   else if (o.footer === 'none') pre = pre.replace(FOOT, '');
+  const run = runningOf(o);
+  if (run) pre = pre.replace(FOOT, () => runningTex(cv, o, run, m)).replace('\\fancyfootoffset{', '\\fancyhfoffset[L]{')
+    .replace('includemp]{geometry}', () => 'headheight=' + r2(Math.min(o.fontSize, 10) * 1.2) + 'pt, headsep=' + r2(Math.max(2, mg.top - m.header - Math.min(o.fontSize, 10) * 1.2)) + 'pt, footskip=' + r2(Math.max(Math.min(o.fontSize, 10) * 1.2, mg.bottom - m.footer)) + 'pt,\n            includemp]{geometry}');
   const extra = [];
   if (FONTS[o.font].tex) extra.push(FONTS[o.font].tex);
   // Line spacing: LaTeX's single spacing is about the page's 1.22.
   if (Math.abs(m.line - 1.22) > 0.001) extra.push('\\linespread{' + Math.round(m.line / 1.22 * 1000) / 1000 + '}');
   if (o.accent !== 'none') {
-    extra.push('\\definecolor{accent}{HTML}{' + ACCENTS[o.accent] + '}', '\\hypersetup{allcolors=accent}',
-      '\\let\\oldsection\\section', '\\renewcommand{\\section}[2]{\\oldsection{\\color{accent}#1}{#2}}');
+    extra.push('\\definecolor{accent}{HTML}{' + ACCENTS[o.accent] + '}', '\\hypersetup{allcolors=accent}');
+    if (!above) extra.push('\\let\\oldsection\\section', '\\renewcommand{\\section}[2]{\\oldsection{\\color{accent}#1}{#2}}');
   }
+  // Headings above: no margin column.
+  if (above) pre = pre.replace(/marginparwidth=[\d.]+pt,/, 'marginparwidth=0pt,').replace(/marginparsep=[\d.]+pt,/, 'marginparsep=0pt,').replace(/,(\s*)includemp\]/, ']');
   // The ORCID iD icon (orcidlink, TeX Live 2021 and later; without it, no icon).
   if (p.orcid) extra.push('\\IfFileExists{orcidlink.sty}{\\usepackage{orcidlink}}{\\providecommand{\\orcidlink}[1]{ORCID:}}');
   if (extra.length) pre += '\n' + extra.join('\n') + '\n';
   const anyLit = cv.highlight && cv.highlight.on;
   const hlMacros = HL_MACROS.replace(/p\{42pt\}/g, 'p{' + m.date.width + 'pt}').replace(/p\{60pt\}/g, 'p{' + m.date.wide + 'pt}');
-  const lines = [pre + (anyLit ? hlMacros.replace('\\definecolor{hl}{rgb}{0.62,0.94,0.94}', '\\definecolor{hl}{HTML}{' + hlHex(cv.highlight) + '}') : ''), '\\begin{document}', '',
-    '\\makeheading[\\emph{Curriculum Vitae} $|$ \\today]{' + toTex(p.name).replace(/\. /g, '.\\ ') + '}', ''];
+  const lines = [pre + (anyLit ? hlMacros.replace('\\definecolor{hl}{rgb}{0.62,0.94,0.94}', '\\definecolor{hl}{HTML}{' + hlHex(cv.highlight) + '}') : '') +
+    (original(o) && o.header === 'split' && o.aos !== 'top' && !m.entryGap && !Object.keys(o.sections).length ? '' : layoutTex(o, m, anyLit)), '\\begin{document}', '',
+    ...(run && !run.firstHead ? ['\\thispagestyle{vitafirst}'] : [])];
+  if (o.header !== 'split') lines.push(...nameBlockTex(cv, o, m), '{\\raggedright', '');
+  else lines.push('\\makeheading[\\emph{Curriculum Vitae} $|$ \\today]{' + toTex(p.name).replace(/\. /g, '.\\ ') + '}', '');
   // Contact
   const right = [];
   if (p.email) right.push('\\textit{E-mail:} \\email{' + toTex(p.email) + '}');
   if (p.website) right.push('\\textit{Website:} \\href{' + p.website + '}{' + toTex(p.website) + '}');
   if (p.orcid) right.push('\\orcidlink{' + p.orcid + '}\\,\\href{https://orcid.org/' + p.orcid + '}{' + p.orcid + '}');
   const n = Math.max(p.address.length, right.length);
-  lines.push('\\section{Contact Information}',
+  if (o.header === 'split') lines.push(sectionTex('Contact Information', '', o),
     '\\newlength{\\rcollength}\\setlength{\\rcollength}{2.35in}%',
     '\\begin{tabular}[t]{@{}p{\\textwidth-\\rcollength}p{\\rcollength}}');
-  for (let i = 0; i < n; i++) lines.push('\t' + toTex(p.address[i] || '') + ' & ' + (right[i] || '') + (i < n - 1 ? ' \\\\' : ''));
-  lines.push('\\end{tabular}', '', '{\\raggedright', '');
+  if (o.header === 'split') for (let i = 0; i < n; i++) lines.push('\t' + toTex(p.address[i] || '') + ' & ' + (right[i] || '') + (i < n - 1 ? ' \\\\' : ''));
+  if (o.header === 'split') lines.push('\\end{tabular}', '', '{\\raggedright', '');
   const top = aosSections(cv, o);
-  if (top.aos || top.aoc) {
-    lines.push('\\section{Areas}');
-    for (const [l, s] of [['AOS', top.aos], ['AOC', top.aoc]]) if (s) lines.push('\\dateitem{\\textbf{' + l + '}}{' + (s.kind === 'list' ? inlineTex(s, cv) : s.items.map((it) => toTex(it.text)).join(' ')) + '}');
-    lines.push('');
-  }
+  // AOS and AOC under the header, as on the page.
+  if (top.aos || top.aoc) lines.push(...aosTex([['AOS', top.aos], ['AOC', top.aoc]].filter((x) => x[1]).map(([l, s]) => [l, s.kind === 'list' ? inlineTex(s, cv) : s.items.map((it) => toTex(it.text)).join(' ')])));
   for (const s of visibleSections(cv)) {
     if (!s.items.length || (top.aos && s.id === top.aos.id) || (top.aoc && s.id === top.aoc.id)) continue;
-    lines.push(sectionTitle(s, o), body(s, cv, o), '');
+    // The section's own changes: a new page, the space before it; its date column and the
+    // space between its entries redefine the commands for it alone (in a group).
+    const sx = sectionOf(o, s.id);
+    if (sx.newPage) lines.push('\\clearpage');
+    if (sx.sectionGap != null && sx.sectionGap !== m.sectionGap) lines.push('\\vspace{' + r2(sx.sectionGap - m.sectionGap) + 'pt}');
+    const local = (sx.dateW != null && o.dates === 'left') || sx.entryGap != null ? datedTex(o, m, anyLit, { dateW: o.dates === 'left' ? sx.dateW : null, entryGap: sx.entryGap }) : null;
+    let b = body(s, cv, o);
+    if (local) b = '\\begingroup' + local.map((l) => l + '%\n').join('') + b + '\n\\endgroup';
+    // Colour-bar headings: the entries are indented past the bar.
+    if (o.heads === 'bar') lines.push(sectionTitle(s, o), '\\begin{barbody}', b, '\\end{barbody}', '');
+    else lines.push(sectionTitle(s, o), b, '');
   }
   lines.push('}', '\\end{document}', '');
   // initials: "K.J. Lande" style spacing after abbreviations inside names

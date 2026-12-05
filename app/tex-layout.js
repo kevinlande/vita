@@ -1,0 +1,120 @@
+// The .tex for the layouts besides the original (headings in the margin, dates on the left):
+// headings above their entries (ruled, centred capitals, colour bar, small bold), dates flush
+// right or after the entry, and the centred or large-name header. tex.js adds these to the
+// original preamble, redefining its commands (\section, \dateitem, \job, \talk, the lists), so
+// the body is written the same way for every layout. Sizes come from metrics(), as on the page.
+
+import { toTex } from './text.js?v=2026-12-05.11';
+import { ACCENTS } from './cvstyle.js?v=2026-12-05.11';
+
+const r2 = (x) => Math.round(x * 100) / 100;
+// Measures of the page's CSS (style.css), in inches: the colour bar's column and its gap.
+const BAR = 0.95, BARGAP = 0.14;
+
+// Type at a multiple of the CV's size, with the page's line height.
+const at = (o, m, k) => '\\fontsize{' + r2(o.fontSize * k) + '}{' + r2(o.fontSize * k * m.line) + '}\\selectfont';
+
+// Is this the original layout (nothing to add)?
+export const original = (o) => o.heads === 'margin' && o.dates === 'left';
+
+// The body is \\raggedright (no left indent); headings and the name block come before it.
+// The preamble's additions for this layout (after the original preamble and any highlight macros).
+export function layoutTex(o, m, anyLit) {
+  const out = [];
+  const above = o.heads !== 'margin';
+  out.push('\\definecolor{vitaac}{HTML}{' + ACCENTS[o.accent] + '}');
+  // \\vitaw: the width of a section's entries; past a colour bar it's narrower (barbody).
+  out.push('\\newlength{\\vitaw}\\setlength{\\vitaw}{\\textwidth}');
+  if (o.heads === 'bar') out.push('\\newenvironment{barbody}{\\par\\advance\\leftskip ' + (BAR + BARGAP) + 'in\\addtolength{\\vitaw}{-' + (BAR + BARGAP) + 'in}}{\\par}');
+  if (o.heads === 'caps' || o.heads === 'run') out.push('\\usepackage[protrusion=false,expansion=false,tracking=true]{microtype}');
+  // Headings above: \section{title}{note}, out of the hanging indent the body uses.
+  const gap = '\\par\\pagebreak[3]\\vspace{' + m.sectionGap + 'pt}';
+  const note = (k) => '\\ifx\\relax#2\\relax\\else\\ {' + at(o, m, k) + '\\mdseries\\upshape #2}\\fi';
+  if (above) {
+    const sec = {
+      ruled: '{\\setlength{\\leftskip}{0pt}\\noindent{' + at(o, m, 1.08) + '\\bfseries\\color{vitaac}#1}' + note(0.9) + '\\par\\nopagebreak\\vspace{1pt}{\\color{vitaac}\\hrule height 0.75pt}\\nopagebreak\\vspace{4pt}}',
+      caps: '{\\setlength{\\leftskip}{0pt}\\centering{' + at(o, m, 0.92) + '\\color{vitaac}\\textls[140]{\\MakeUppercase{#1}}}' + note(0.9) + '\\par\\nopagebreak\\vspace{6pt}}',
+      bar: '{\\setlength{\\leftskip}{0pt}\\noindent\\makebox[' + BAR + 'in][l]{\\color{vitaac}\\rule[.3em]{' + BAR + 'in}{.3em}}\\hspace{' + BARGAP + 'in}{' + at(o, m, 1.15) + '\\color{vitaac}#1}' +
+        '\\ifx\\relax#2\\relax\\else\\\\\\hspace*{' + (BAR + BARGAP) + 'in}{' + at(o, m, 0.9) + '\\color{vitaac}#2}\\fi\\par\\nopagebreak\\vspace{4pt}}',
+      run: '{\\setlength{\\leftskip}{0pt}\\noindent{' + at(o, m, 0.92) + '\\bfseries\\color{vitaac}\\textls[50]{\\MakeUppercase{#1}}}' + note(0.9) + '\\par\\nopagebreak\\vspace{2pt}}',
+    }[o.heads];
+    out.push('\\renewcommand{\\section}[2]{' + gap + sec + '}');
+    // Publications and plain lists: a hanging indent, the gap between references.
+    out.push('\\renewenvironment{lonelist}{\\par\\begingroup\\advance\\leftskip .3in\\setlength{\\parindent}{-.3in}\\setlength{\\parskip}{' + m.groupGap + 'pt}\\renewcommand{\\item}[1][]{\\par}}{\\par\\endgroup}');
+  }
+  // A highlighted reference or line: as wide as the entries.
+  if (anyLit && above) out.push('\\renewcommand{\\hlbox}[1]{\\colorbox{hl}{\\parbox[t]{\\dimexpr\\vitaw-2\\fboxsep\\relax}{\\hangindent=1em\\hangafter=1 #1}}}');
+  if (!original(o)) {
+    if (anyLit) out.push('\\providecommand{\\hldateitem}{}\\providecommand{\\hljob}{}\\providecommand{\\hltalk}{}');
+    out.push(...datedTex(o, m, anyLit), '\\renewenvironment{talks}{}{}');
+  } else if (m.entryGap) out.push(...datedTex(o, m, anyLit));
+  return '\n' + out.join('\n') + '\n';
+}
+
+// The commands for dated entries: the date column (left), flush right, or after the entry.
+// Colour-bar headings put left dates in the bar's column, as the page does. over: one
+// section's own date column (pt) and gap between entries (pt), for tex.js to use in a group.
+export function datedTex(o, m, anyLit, over = {}) {
+  const bar = o.heads === 'bar', dw = over.dateW ?? m.date.width, egv = over.entryGap ?? m.entryGap;
+  const W = bar && over.dateW == null ? BAR + 'in' : dw + 'pt', G = bar ? BARGAP + 'in' : m.date.gap + 'pt';
+  const pull = bar ? '@{\\hspace{-' + (BAR + BARGAP) + 'in}}' : '@{}';
+  const dc = (x) => bar ? '\\textcolor{vitaac}{' + x + '}' : x;
+  const eg = egv ? '\\vspace{' + egv + 'pt}' : '';
+  const tg = r2(Math.max(0, m.groupGap - 2));
+  const row = (hl) => hl ? '\\rowcolor{hl}' : '';
+  const defs = (hl) => {
+    const p = hl ? 'hl' : '';
+    // The original layout keeps its own commands, with this column and gap.
+    if (original(o)) return [
+      '\\renewcommand{\\' + p + 'dateitem}[2]{\\begin{tabularx}{\\textwidth}{@{}p{' + dw + 'pt} X}' + row(hl) + '#1 & #2 \\end{tabularx}\\par' + eg + '}',
+      '\\renewcommand{\\' + p + 'job}[2]{\\begin{tabularx}{\\textwidth}{@{\\hspace{0.2in}}p{' + m.date.wide + 'pt} X}' + row(hl) + '#1 & #2 \\end{tabularx}\\par' + eg + '}',
+    ];
+    if (o.dates === 'right') return [
+      '\\renewcommand{\\' + p + 'dateitem}[2]{\\begin{tabularx}{\\vitaw}{@{}X@{\\hspace{.25in}}r@{}}' + row(hl) + '#2 & #1\\end{tabularx}\\par' + eg + '}',
+      '\\renewcommand{\\' + p + 'job}[2]{\\' + p + 'dateitem{#1}{#2}}',
+      '\\renewcommand{\\' + p + 'talk}[3]{\\begin{tabularx}{\\vitaw}{@{}X@{\\hspace{.25in}}r@{}}' + row(hl) + '#2 & #1\\\\' + row(hl) + '#3 & \\end{tabularx}\\par\\vspace{' + tg + 'pt}}',
+    ];
+    if (o.dates === 'after') return [
+      '\\renewcommand{\\' + p + 'dateitem}[2]{{\\noindent' + (hl ? '\\colorbox{hl}{\\parbox[t]{\\dimexpr\\vitaw-2\\fboxsep\\relax}{' : '{') + '#2\\ifx\\relax#1\\relax\\else, #1\\fi}' + (hl ? '}' : '') + '\\par}' + eg + '}',
+      '\\renewcommand{\\' + p + 'job}[2]{\\' + p + 'dateitem{#1}{#2}}',
+      (hl ? '\\renewcommand{\\hltalk}[1]{{\\ifhmode\\else\\noindent\\fi\\hlbox{#1}\\par}\\vspace{' + tg + 'pt}}'
+        : '\\renewcommand{\\talk}[1]{{\\advance\\leftskip 1em\\setlength{\\parindent}{-1em}\\ifhmode\\hskip-1em\\fi #1\\par}\\vspace{' + tg + 'pt}}'),
+    ];
+    return [   // left, with headings above (or the colour bar)
+      '\\renewcommand{\\' + p + 'dateitem}[2]{\\begin{tabularx}{\\vitaw}{' + pull + 'p{' + W + '}@{\\hspace{' + G + '}}X@{}}' + row(hl) + dc('#1') + ' & #2\\end{tabularx}\\par' + eg + '}',
+      '\\renewcommand{\\' + p + 'job}[2]{\\' + p + 'dateitem{#1}{#2}}',
+      '\\renewcommand{\\' + p + 'talk}[3]{\\begin{tabularx}{\\vitaw}{' + pull + 'p{' + W + '}@{\\hspace{' + G + '}}X@{}}' + row(hl) + dc('#1') + ' & #2\\\\' + row(hl) + '& #3\\end{tabularx}\\par\\vspace{' + tg + 'pt}}',
+    ];
+  };
+  return [...defs(false), ...(anyLit ? defs(true) : [])];
+}
+
+// A section heading: the original's margin note, or a heading above with its note beside it.
+export function sectionTex(title, note, o) {
+  if (o.heads === 'margin') return '\\section{' + title + (note ? ' \\\\ (' + note + ')' : '') + '}';
+  return '\\section{' + title + '}{' + (note ? '(' + note + ')' : '') + '}';
+}
+
+// The name block for the centred and large-name headers ('split' is the original \makeheading).
+export function nameBlockTex(cv, o, m) {
+  const p = cv.person, sep = ' \\textperiodcentered\\ ';
+  const contact = [];
+  if (p.email) contact.push('\\email{' + toTex(p.email) + '}');
+  if (p.website) contact.push('\\href{' + p.website + '}{' + toTex(p.website) + '}');
+  if (p.orcid) contact.push('\\orcidlink{' + p.orcid + '}\\,\\href{https://orcid.org/' + p.orcid + '}{' + p.orcid + '}');
+  const addr = (p.address || []).map(toTex).join(', ');
+  const name = toTex(p.name);
+  const size = (k, lh) => '\\fontsize{' + r2(o.fontSize * k) + '}{' + r2(o.fontSize * k * lh) + '}\\selectfont';
+  if (o.header === 'center') {
+    return ['{\\setlength{\\leftskip}{0pt}\\centering\\hyphenpenalty=10000', '{' + size(1.9, 1.15) + '\\scshape\\color{vitaac}' + name + '\\par}',
+      ...(addr ? [addr + '\\par'] : []), ...(contact.length ? [contact.join(sep) + '\\par'] : []), '}\\vspace{1.1em}', ''];
+  }
+  return ['{\\raggedright\\noindent{' + size(2.1, 1.1) + '\\bfseries\\color{vitaac}' + name + '\\par}\\vspace{2pt}',
+    '\\noindent\\emph{Curriculum Vitae}' + (addr ? sep + addr : '') + (contact.length ? sep + contact.join(sep) : '') + '\\par}\\vspace{1.1em}', ''];
+}
+
+// AOS and AOC under the header, label and text in two columns.
+export function aosTex(rows) {
+  return ['{\\setlength{\\leftskip}{0pt}\\noindent\\begin{tabularx}{\\textwidth}{@{}l@{\\hspace{.4em}}X@{}}',
+    rows.map(([l, t]) => '\\textbf{' + l + '} & ' + t).join(' \\\\\n'), '\\end{tabularx}\\par}\\vspace{.4em}', ''];
+}
