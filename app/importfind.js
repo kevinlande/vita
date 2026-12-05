@@ -13,8 +13,8 @@
 // as: name | contact | title | heading | dated | entry | ref | talk | group | joined |
 //     unplaced | dropped
 
-import { newId, slug, upgrade } from './model.js?v=2026-12-04.11';
-import { parsePub } from './importtex.js?v=2026-12-04.11';
+import { newId, slug, upgrade } from './model.js?v=2026-12-04.12';
+import { parsePub } from './importtex.js?v=2026-12-04.12';
 
 const plain = (md) => String(md || '').replace(/\\([*\[\]\\])/g, '$1').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/\*+/g, '').replace(/\s+/g, ' ').trim();
 const unbold = (md) => String(md || '').replace(/^\*\*([\s\S]*)\*\*$/, '$1').replace(/\*\*/g, '').trim();
@@ -382,6 +382,10 @@ export function findCv(lines, fix = {}) {
 function count(items, kind) { return kind === 'talks' ? items.length : items.length; }
 
 // A wrapped line onto the one above; a word broken at the line's end is mended ("philoso-" + "phy").
+// A line under an entry that starts with a label ("Dissertation: …", "Supervisor: …") is a
+// line of its own, not the entry's text wrapped (in a PDF, both look the same).
+const LABEL = /^(dissertation|thesis|supervisors?|advisors?|advisers?|co-?supervisors?|committee|readers?|examiners?|mentors?|hosts?|sponsors?|topic|courses?|roles?|co-?pi|pi|amount|funding|award|notes?|minor|major|concentration|honou?rs|gpa|title|project)( \([^)]*\))?:\s/i;
+
 function joinText(a, b, sep = ' ') {
   if (sep === ' ' && /\p{Ll}-$/u.test(a) && /^\p{Ll}/u.test(b)) return a.slice(0, -1) + b;
   if (sep === ' ' && /\d–$/.test(a) && /^\d/.test(b)) return a + b;                  // 1–\n22
@@ -435,7 +439,7 @@ function build(s, kind, info, F) {
         mark(i, 'joined'); lastLine = l; continue;
       }
       if (last.events) { const ev = last.events[last.events.length - 1]; if (ev) ev.venue = (ev.venue ? ev.venue + ' ' : '') + plain(add); }
-      else if ('text' in last) last.text = joinText(last.text, add, samePara || (l.join && !l.page) ? '\n' : ' ');
+      else if ('text' in last) last.text = joinText(last.text, add, samePara || (l.join && !l.page) || LABEL.test(plain(add)) ? '\n' : ' ');
       else if ('venue' in last && kind === 'talks') last.venue = (last.venue + ' ' + plain(add)).trim();
       else if ('title' in last) { if (last.venue != null && last.venue !== '') last.venue = joinText(last.venue, add); else last.title = joinText(last.title, add); }
       mark(i, 'joined'); lastLine = l; continue;

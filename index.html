@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="vita-version" content="2026-12-04.11">
+<meta name="vita-version" content="2026-12-04.12">
 <title>Vita</title>
 <meta name="description" content="Your CV as data: edit it, print it, export LaTeX.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Vita">
-<link rel="stylesheet" href="app/style.css?v=2026-12-04.11">
+<link rel="stylesheet" href="app/style.css?v=2026-12-04.12">
 <style id="printcss"></style>
 <script src="config.js"></script>
 <script src="https://accounts.google.com/gsi/client" async></script>
-<script type="module" src="app/main.js?v=2026-12-04.11"></script>
+<script type="module" src="app/main.js?v=2026-12-04.12"></script>
 </head>
 <body>
 <header class="bar">
@@ -50,11 +50,12 @@
       <label class="fld"><span>What counts as new</span><select id="hlMode">
         <option value="started">Started in the range (talk given, paper out, role begun)</option>
         <option value="active">Active in the range (ongoing roles too)</option>
-        <option value="added">Added to Vita in the range</option></select></label>
+        <option value="added">Added to Vita in the range</option>
+        <option value="picked">Only the ones I pick (on the page or in an entry)</option></select></label>
       <div class="hlpresets" id="hlPresets"></div>
       <div class="hlsaved" id="hlSaved"></div>
       <div class="hlsave"><input type="text" id="hlName" aria-label="Name for this range" placeholder="Name it, e.g. Merit review 2026"><button type="button" id="hlSave">Save range</button></div>
-      <p class="hint" id="hlCount"></p>
+      <p class="hint hlcount"><span id="hlCount"></span> <button type="button" id="hlReset" class="linkish" hidden>Clear the ones set by hand</button></p>
     </div>
   </div>
   <button type="button" id="undo" class="b icon ghost" title="Undo (⌘Z)" aria-label="Undo"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button>
@@ -88,7 +89,7 @@
       <div class="paper" id="paper"></div>
       <div id="ptools" class="ptools" role="toolbar" aria-label="Selected entry" hidden>
         <button type="button" data-pt="edit"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg><span>Edit</span></button>
-        <button type="button" data-pt="hl" aria-pressed="false" title="Always highlight"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4l5 5-9 9H6v-5l9-9z"/><path d="M4 21h8"/></svg><span class="sr-only">Always highlight</span></button>
+        <button type="button" data-pt="hl" aria-pressed="false" title="Highlight"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4l5 5-9 9H6v-5l9-9z"/><path d="M4 21h8"/></svg><span class="sr-only">Highlight</span></button>
         <button type="button" data-pt="hide" title="Hide from print"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.6 5.1A10.6 10.6 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-2.6 3.5M6.6 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2M3 3l18 18"/></svg><span class="sr-only">Hide from print</span></button>
         <button type="button" data-pt="up" title="Move up"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg><span class="sr-only">Move up</span></button>
         <button type="button" data-pt="down" title="Move down"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg><span class="sr-only">Move down</span></button>

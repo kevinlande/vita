@@ -4,10 +4,10 @@
 // put headings above their entries. Highlighted entries are shaded cyan; the footer is
 // "Lande CV (date), page N of M", a page number, or nothing. Word, Pages and Google Docs open it.
 
-import { parseInline, fullUrl } from './text.js?v=2026-12-04.11';
-import { grouped, visibleSections, today, isLit, eventsByDate, talkTitle, sortNewestFirst } from './model.js?v=2026-12-04.11';
-import { resolveStyle, formatPubStyled, refMark, aosSections, showNote, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-04.11';
-import { zip } from './zip.js?v=2026-12-04.11';
+import { parseInline, fullUrl } from './text.js?v=2026-12-04.12';
+import { grouped, visibleSections, today, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep } from './model.js?v=2026-12-04.12';
+import { resolveStyle, formatPubStyled, refMark, aosSections, showNote, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-04.12';
+import { zip } from './zip.js?v=2026-12-04.12';
 
 const LINK = '00004D', HL = '9FF0F0';
 const TW = 20;                       // twips per point
@@ -44,6 +44,7 @@ export function toDocx(cv, opts = {}) {
     if (f.color) s.push('<w:color w:val="' + f.color + '"/>');
     if (f.spacing) s.push('<w:spacing w:val="' + f.spacing + '"/>');
     if (f.sz) s.push('<w:sz w:val="' + f.sz + '"/><w:szCs w:val="' + f.sz + '"/>');
+    if (f.shd) s.push('<w:shd w:val="clear" w:color="auto" w:fill="' + HL + '"/>');
     return s.length ? '<w:rPr>' + s.join('') + '</w:rPr>' : '';
   };
   const text = (t, f = {}) => {
@@ -66,6 +67,8 @@ export function toDocx(cv, opts = {}) {
     return walk(parseInline(String(md ?? '')), f);
   }
   const br = '<w:r><w:br/></w:r>';
+  // A one-line list: the entries joined by its separator, each shaded on its own when highlighted.
+  const inlineRuns = (s) => s.items.map((it) => runs(it.text, lit(it, s.kind) ? { shd: true } : {})).join(text(inlineSep(s)));
 
   /* ---- paragraphs ---- */
   let base = 0;   // extra left indent for a section's entries (the colour-bar style)
@@ -112,6 +115,7 @@ export function toDocx(cv, opts = {}) {
   function body(s) {
     const out = [];
     if (s.kind === 'text') return s.items.map((it) => para(runs(it.text), { after: 60 })).join('');
+    if (s.inline) return para(inlineRuns(s), { after: 60 });
     if (s.kind === 'publications' || (s.kind === 'list' && !s.items.some((i) => i.group) && !s.columns)) {
       const ind = margin ? 720 : 432;
       for (const it of s.items) {
@@ -214,7 +218,7 @@ export function toDocx(cv, opts = {}) {
   for (const [l, s] of [['AOS', top.aos], ['AOC', top.aoc]]) {
     if (!s) continue;
     const ind = Math.round(3.1 * pt);
-    parts.push(para(text(l, { b: true }) + text('\t') + runs(s.items.map((it) => it.text).join(' ')), { left: ind, hanging: ind, tabs: [ind] }));
+    parts.push(para(text(l, { b: true }) + text('\t') + (s.inline ? inlineRuns(s) : runs(s.items.map((it) => it.text).join(' '))), { left: ind, hanging: ind, tabs: [ind] }));
   }
   for (const s of visibleSections(cv)) {
     if (!s.items.length || (top.aos && s.id === top.aos.id) || (top.aoc && s.id === top.aoc.id)) continue;

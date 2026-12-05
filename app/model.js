@@ -14,7 +14,8 @@
 // Every item may have group (bold heading, markdown) and subgroup (italic heading),
 // plus hidden (left out of the printed CV), hl (true/false: highlight always/never),
 // added (YYYY-MM-DD, when entered in Vita) and statusAt (YYYY-MM, when a reference's status changed).
-// cv.highlight = { on, from: 'YYYY-MM', to: 'YYYY-MM', mode: 'started'|'active'|'added', saved: [{name, from, to, mode}] }
+// cv.highlight = { on, from: 'YYYY-MM', to: 'YYYY-MM', mode: 'started'|'active'|'added'|'picked', saved: [{name, from, to, mode}] }
+// ('picked': no date range, only entries highlighted by hand.)
 
 export const KINDS = {
   text: { label: 'Paragraph', fields: ['text'] },
@@ -188,9 +189,43 @@ export function eventsByDate(talks) {
 }
 
 // Bring older files up to date (version 1 kept talks flat).
+// A list shown on one line (s.inline), its entries joined by s.sep: AOS, AOC, citizenship.
+export const inlineSep = (s) => s.sep || '; ';
+// "A; B; C" (or "A, B" when there's no semicolon) -> entries; commas in brackets stay.
+export function splitInline(text) {
+  const t = String(text || '').trim().replace(/\.$/, '');
+  const sep = t.includes(';') ? ';' : ',';
+  const out = []; let depth = 0, cur = '';
+  for (const ch of t) {
+    if (ch === '(' || ch === '[') depth++;
+    if (ch === ')' || ch === ']') depth = Math.max(0, depth - 1);
+    if (ch === sep && !depth) { out.push(cur); cur = ''; } else cur += ch;
+  }
+  out.push(cur);
+  return { parts: out.map((x) => x.trim()).filter(Boolean), sep: sep + ' ' };
+}
+const INLINE_TITLE = /speciali[sz]|competen|citizenship|nationalit|^aos\b|^aoc\b|^areas? of/i;
+// A one-paragraph AOS / AOC / citizenship section -> a one-line list of separate entries.
+export function splitInlineSection(s) {
+  if (s.kind !== 'text' || s.items.length !== 1 || !INLINE_TITLE.test(s.title || '')) return false;
+  const it = s.items[0], text = String(it.text || '');
+  if (/\n/.test(text) || text.length > 500) return false;
+  const { parts, sep } = splitInline(text);
+  if (!parts.length) return false;
+  s.kind = 'list'; s.inline = true; s.sep = sep;
+  s.items = parts.map((p, k) => {
+    const n = { id: k ? newId() : it.id, text: p };
+    if (it.added) n.added = it.added;
+    if (it.hidden) n.hidden = true;
+    return n;
+  });
+  return true;
+}
+
 export function upgrade(cv) {
   if (!cv) return cv;
   for (const s of cv.sections || []) {
+    splitInlineSection(s);
     if (s.kind === 'talks' && s.items.some((it) => !Array.isArray(it.events))) {
       s.items = groupTalks(s.items);
       if (!s.order) s.order = 'date';
@@ -240,6 +275,7 @@ export function isLit(item, kind, hl, now = thisMonth()) {
   if (!hl || !hl.on) return false;
   if (item.hl === true) return true;
   if (item.hl === false) return false;
+  if (hl.mode === 'picked') return false;
   const from = ym(hl.from), to = ym(hl.to);
   if (from == null || to == null) return false;
   const inR = (n) => n != null && n >= from && n <= to;

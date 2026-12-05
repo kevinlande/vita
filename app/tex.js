@@ -2,10 +2,10 @@
 // style (cvstyle.js) it follows the typeface, size, colour, references, refereed marks,
 // AOS/AOC lines and footer; headings stay in the margin and dates on the left.
 
-import { PREAMBLE } from './tex-preamble.js?v=2026-12-04.11';
-import { toTex } from './text.js?v=2026-12-04.11';
-import { grouped, visibleSections, isLit, eventsByDate, talkTitle, sortNewestFirst } from './model.js?v=2026-12-04.11';
-import { resolveStyle, formatPubStyled, refMark, aosSections, showNote, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-04.11';
+import { PREAMBLE } from './tex-preamble.js?v=2026-12-04.12';
+import { toTex } from './text.js?v=2026-12-04.12';
+import { grouped, visibleSections, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep } from './model.js?v=2026-12-04.12';
+import { resolveStyle, formatPubStyled, refMark, aosSections, showNote, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-04.12';
 
 // Highlighting (only added when something is lit): rows get a cyan band, references a cyan box.
 const HL_MACROS = String.raw`
@@ -40,12 +40,17 @@ function sectionTitle(s, o) {
   return '\\section{' + t + '}';
 }
 
+// A one-line list: the entries joined by its separator, each highlighted on its own.
+function inlineTex(s, cv) {
+  return s.items.map((it) => isLit(it, s.kind, cv.highlight) ? '\\hlbox{' + toTex(it.text) + '}' : toTex(it.text)).join(toTex(inlineSep(s)));
+}
 function body(s, cv, o) {
   const out = [];
   const lit = (it, kind = s.kind) => isLit(it, kind, cv.highlight);
   const groups = grouped(s.items);
   const cmd = (it) => (lit(it) ? '\\hl' : '\\') + (s.dateWidth === 60 ? 'job' : 'dateitem');
   if (s.kind === 'text') return s.items.map((it) => toTex(it.text)).join('\n\n');
+  if (s.inline) return inlineTex(s, cv);
   if (s.kind === 'publications' || (s.kind === 'list' && !s.items.some((i) => i.group) && !s.columns)) {
     out.push('\\begin{lonelist}');
     for (const it of s.items) {
@@ -127,7 +132,7 @@ export function toTexFile(cv) {
   const top = aosSections(cv, o);
   if (top.aos || top.aoc) {
     lines.push('\\section{Areas}');
-    for (const [l, s] of [['AOS', top.aos], ['AOC', top.aoc]]) if (s) lines.push('\\dateitem{\\textbf{' + l + '}}{' + s.items.map((it) => toTex(it.text)).join(' ') + '}');
+    for (const [l, s] of [['AOS', top.aos], ['AOC', top.aoc]]) if (s) lines.push('\\dateitem{\\textbf{' + l + '}}{' + (s.inline ? inlineTex(s, cv) : s.items.map((it) => toTex(it.text)).join(' ')) + '}');
     lines.push('');
   }
   for (const s of visibleSections(cv)) {

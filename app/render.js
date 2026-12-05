@@ -2,22 +2,30 @@
 // original CV's layout: section names in a left margin column (small caps), name and rule
 // on top, "Lande CV (date), N of M" at the foot of each printed page.
 
-import { toHtml } from './text.js?v=2026-12-04.11';
-import { grouped, visibleSections, today, isLit, eventsByDate, talkTitle, sortNewestFirst } from './model.js?v=2026-12-04.11';
-import { resolveStyle, formatPubStyled, refMark, aosSections, showNote, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-04.11';
+import { toHtml } from './text.js?v=2026-12-04.12';
+import { grouped, visibleSections, today, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep } from './model.js?v=2026-12-04.12';
+import { resolveStyle, formatPubStyled, refMark, aosSections, showNote, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-04.12';
 
 const h = toHtml;
 
 // A dated line: the date in its column (left or right, by CSS), or after the text.
+// A month or season stays with its year ("Nov 2026" doesn't break in a narrow date column).
+const keep = (date) => String(date || '').replace(/\b([A-Z][a-z]{2,8}\.?) (?=\d)/g, '$1&nbsp;');
 function row(cls, date, what, o, attrs) {
+  date = keep(date);
   if (o.dates === 'after') return '<div class="' + cls + ' after"' + attrs + '><span class="what">' + what + (date ? ', <span class="date">' + date + '</span>' : '') + '</span></div>';
   return '<div class="' + cls + '"' + attrs + '><span class="date">' + date + '</span><span class="what">' + what + '</span></div>';
 }
 
+// A one-line list: each entry its own span (to click, to highlight), joined by the separator.
+function inlineItems(s, cv) {
+  return s.items.map((it) => '<span class="ient' + (isLit(it, s.kind, cv.highlight) ? ' hl' : '') + '" data-id="' + it.id + '">' + h(it.text) + '</span>').join(h(inlineSep(s)));
+}
 function sectionBody(s, cv, o) {
   const hl = cv.highlight;
   const lit = (it) => isLit(it, s.kind, hl) ? ' hl' : '';
   if (s.kind === 'text') return s.items.map((it) => '<p class="para">' + h(it.text) + '</p>').join('');
+  if (s.inline) return '<p class="para inline">' + inlineItems(s, cv) + '</p>';
   if (s.kind === 'publications') {
     return '<div class="refs">' + s.items.map((it) => '<p class="ref' + lit(it) + '" data-id="' + it.id + '">' + h(formatPubStyled(it, cv.person.citeName, o)) + '</p>').join('') + '</div>';
   }
@@ -33,7 +41,7 @@ function sectionBody(s, cv, o) {
       const title = o.ref === 'word' ? h(talkTitle(talk, ev)) : h(refMark(talkTitle(talk, ev), ev.refereed, o));
       const venue = o.ref === 'word' ? h(refMark(ev.venue, ev.refereed, o)) : h(ev.venue);
       if (o.dates === 'after') return '<div class="talk after' + (isLit(ev, 'talks', hl) ? ' hl' : '') + '" data-id="' + ev.id + '">' + title.replace(/([^.?!”])$/, '$1.') + ' ' + venue + (ev.date ? ', ' + h(ev.date) : '') + '</div>';
-      return '<div class="talk' + (isLit(ev, 'talks', hl) ? ' hl' : '') + '" data-id="' + ev.id + '"><span class="tdate">' + h(ev.date) + '</span><span class="ttitle">' + title +
+      return '<div class="talk' + (isLit(ev, 'talks', hl) ? ' hl' : '') + '" data-id="' + ev.id + '"><span class="tdate">' + keep(h(ev.date)) + '</span><span class="ttitle">' + title +
         '</span><span class="tvenue">' + venue + '</span></div>';
     }).join('') + '</div>';
   }
@@ -97,7 +105,7 @@ export function renderCv(cv, opts = {}) {
   const top = aosSections(cv, o);
   if (top.aos || top.aoc) {
     html += '<div class="aostop">' + [['AOS', top.aos], ['AOC', top.aoc]].filter((x) => x[1]).map(([l, s]) =>
-      '<div class="aosline" data-id="' + s.items[0].id + '"><b>' + l + '</b><span>' + s.items.map((it) => h(it.text)).join(' ') + '</span></div>').join('') + '</div>';
+      '<div class="aosline"><b>' + l + '</b><span>' + (s.inline ? inlineItems(s, cv) : s.items.map((it) => h(it.text)).join(' ')) + '</span></div>').join('') + '</div>';
   }
   for (const s of visibleSections(cv)) {
     if (!s.items.length || (top.aos && s.id === top.aos.id) || (top.aoc && s.id === top.aoc.id)) continue;

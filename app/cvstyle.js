@@ -74,7 +74,7 @@ export const ACCENTS = { none: '000000', navy: '1F3A68', burgundy: '7A1F2B', gre
 // Sections shown as AOS / AOC lines under the header (when aos is 'top').
 export function aosSections(cv, o) {
   if (o.aos !== 'top') return { aos: null, aoc: null };
-  const find = (re) => cv.sections.find((s) => !s.hidden && s.kind === 'text' && s.items.length && re.test(s.title));
+  const find = (re) => cv.sections.find((s) => !s.hidden && (s.kind === 'text' || s.inline) && s.items.length && re.test(s.title));
   return { aos: find(/speciali[sz]|^aos\b/i), aoc: find(/competen|^aoc\b/i) };
 }
 

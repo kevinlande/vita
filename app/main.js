@@ -1,22 +1,22 @@
 // Vita: open the CV (Drive, or ?local for a test copy in this browser), edit it,
 // preview it, save it, and export it.
-import { renderCv, printCss } from './render.js?v=2026-12-04.11';
-import { toTexFile } from './tex.js?v=2026-12-04.11';
-import { importTex } from './importtex.js?v=2026-12-04.11';
-import { today, upgrade, rangePresets, isLit } from './model.js?v=2026-12-04.11';
-import { makeAuth, makeDrive, store } from './google.js?v=2026-12-04.11';
-import { makeDriveStorage, makeLocalStorage, decode, FIRST_TITLE } from './storage.js?v=2026-12-04.11';
-import { toDocx } from './docx.js?v=2026-12-04.11';
-import { defaultStyle } from './importtex.js?v=2026-12-04.11';
-import { makeEditor } from './editor.js?v=2026-12-04.11';
-import { makeStylePanel } from './stylepanel.js?v=2026-12-04.11';
-import { ensureVersions, syncIn, currentVersion, isFirst, addVersion, removeVersion, setMode, forSave, exportName, versionFromSnapshot, snapshotOf } from './versions.js?v=2026-12-04.11';
-import { icon } from './icons.js?v=2026-12-04.11';
-import { docxLines } from './importdocx.js?v=2026-12-04.11';
-import { pdfLines } from './importpdf.js?v=2026-12-04.11';
-import { texLines, isVitaTex } from './importtexlines.js?v=2026-12-04.11';
-import { makeReview } from './importreview.js?v=2026-12-04.11';
-import { mergeInto } from './importfind.js?v=2026-12-04.11';
+import { renderCv, printCss } from './render.js?v=2026-12-04.12';
+import { toTexFile } from './tex.js?v=2026-12-04.12';
+import { importTex } from './importtex.js?v=2026-12-04.12';
+import { today, upgrade, rangePresets, isLit } from './model.js?v=2026-12-04.12';
+import { makeAuth, makeDrive, store } from './google.js?v=2026-12-04.12';
+import { makeDriveStorage, makeLocalStorage, decode, FIRST_TITLE } from './storage.js?v=2026-12-04.12';
+import { toDocx } from './docx.js?v=2026-12-04.12';
+import { defaultStyle } from './importtex.js?v=2026-12-04.12';
+import { makeEditor } from './editor.js?v=2026-12-04.12';
+import { makeStylePanel } from './stylepanel.js?v=2026-12-04.12';
+import { ensureVersions, syncIn, currentVersion, isFirst, addVersion, removeVersion, setMode, forSave, exportName, versionFromSnapshot, snapshotOf } from './versions.js?v=2026-12-04.12';
+import { icon } from './icons.js?v=2026-12-04.12';
+import { docxLines } from './importdocx.js?v=2026-12-04.12';
+import { pdfLines } from './importpdf.js?v=2026-12-04.12';
+import { texLines, isVitaTex } from './importtexlines.js?v=2026-12-04.12';
+import { makeReview } from './importreview.js?v=2026-12-04.12';
+import { mergeInto } from './importfind.js?v=2026-12-04.12';
 
 const $ = (id) => document.getElementById(id);
 const local = new URLSearchParams(location.search).has('local');
@@ -88,7 +88,8 @@ function markSel() {
   if (!el) { tools.hidden = true; return; }
   el.classList.add('psel');
   const q = (k) => tools.querySelector('[data-pt="' + k + '"]');
-  q('hl').hidden = !info.hasHl; q('hl').setAttribute('aria-pressed', String(info.always));
+  q('hl').hidden = !info.hasHl; q('hl').setAttribute('aria-pressed', String(info.lit));
+  { const t = info.lit ? 'Remove highlight' : 'Highlight'; q('hl').title = t; q('hl').querySelector('.sr-only').textContent = t; }
   q('up').hidden = q('down').hidden = !info.canMove;
   q('up').setAttribute('aria-disabled', String(!info.canUp)); q('down').setAttribute('aria-disabled', String(!info.canDown));
   tools.hidden = false;
@@ -143,7 +144,8 @@ function change(kind) {
   if (!$('hlpop').hidden) hlFill();
 }
 function announce(t) { $('sr').textContent = ''; setTimeout(() => { $('sr').textContent = t; }, 30); }
-const editor = makeEditor($('ws'), { getCv: () => cv, change, announce, onSelect: () => requestAnimationFrame(markSel), sideExtra: () => snapsHtml(), sideTop: () => cvsHtml() });
+const editor = makeEditor($('ws'), { getCv: () => cv, change, announce, onSelect: () => requestAnimationFrame(markSel), sideExtra: () => snapsHtml(), sideTop: () => cvsHtml(),
+  hlStart: () => { const h = hlState(); h.on = true; h.mode = 'picked'; } });
 
 // ⌘Z in a field you've typed in undoes the typing (the browser's own undo); elsewhere it
 // undoes the last change to the CV.
@@ -463,6 +465,9 @@ function countLit() {
   }
   return n;
 }
+// Entries highlighted (or not) by hand, whatever the range says.
+function eachEntry(f) { for (const s of cv.sections) for (const it of s.items) { if (s.kind === 'talks') for (const e of it.events || []) f(e); else f(it); } }
+function byHand() { let n = 0; eachEntry((x) => { if (x.hl === true || x.hl === false) n++; }); return n; }
 function hlFill() {
   if (!cv) return;
   const h = hlState();
@@ -480,7 +485,9 @@ function hlFill() {
   $('hlPresets').innerHTML = rangePresets().map((p, i) => '<button type="button" data-preset="' + i + '">' + p.name + '</button>').join('');
   $('hlSaved').innerHTML = h.saved.length ? '<span class="lbl">Saved</span>' + h.saved.map((p, i) =>
     '<span class="saved"><button type="button" data-saved="' + i + '">' + esc(p.name) + '</button><button type="button" class="x" data-unsave="' + i + '" aria-label="Forget ' + esc(p.name) + '">×</button></span>').join('') : '';
-  $('hlCount').textContent = h.on ? countLit() + ' entries highlighted.' : 'Off.';
+  const hand = byHand();
+  $('hlCount').textContent = (h.on ? countLit() + ' entries highlighted' : 'Off') + (hand ? '; ' + hand + ' set by hand.' : '.');
+  $('hlReset').hidden = !hand;
 }
 function hlChanged(msg) { editor.render(); change(msg); hlFill(); }
 $('hlpop').addEventListener('change', (e) => {
@@ -492,15 +499,16 @@ $('hlpop').addEventListener('change', (e) => {
     h.from = $('hlFromY').value + '-' + $('hlFromM').value;
     h.to = $('hlToY').value + '-' + $('hlToM').value;
     if (h.from > h.to) [h.from, h.to] = [h.to, h.from];
-    h.on = true;
+    h.on = true; if (h.mode === 'picked') h.mode = 'started';
   }
   hlChanged();
 });
 $('hlpop').addEventListener('click', (e) => {
   const h = hlState(); const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.preset) { const p = rangePresets()[+b.dataset.preset]; Object.assign(h, { from: p.from, to: p.to, on: true }); hlChanged(); }
+  if (b.dataset.preset) { const p = rangePresets()[+b.dataset.preset]; Object.assign(h, { from: p.from, to: p.to, on: true }); if (h.mode === 'picked') h.mode = 'started'; hlChanged(); }
   else if (b.dataset.saved) { const p = h.saved[+b.dataset.saved]; Object.assign(h, { from: p.from, to: p.to, mode: p.mode, on: true }); hlChanged(); }
   else if (b.dataset.unsave) { h.saved.splice(+b.dataset.unsave, 1); hlChanged(); }
+  else if (b.id === 'hlReset') { eachEntry((x) => { delete x.hl; }); hlChanged('Highlights set by hand cleared'); $('hlMode').focus(); }
   else if (b.id === 'hlSave') {
     const name = $('hlName').value.trim();
     if (!name) { $('hlName').focus(); announce('Type a name for the range first.'); return; }

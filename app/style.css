@@ -141,6 +141,8 @@ body:has(.ws.setting-up) .brand { width: auto; background: none; border-right: 0
 .lhead > .cnt { font-size: 12.5px; color: var(--faint); }
 .lhead .seg { margin-right: 4px; }
 .lnote { margin: 8px 20px 0; font-size: 12.5px; color: var(--muted); }
+.lsec + .lsec { margin-top: 22px; }
+.lsec:last-of-type { min-height: 100%; }   /* so the last section can scroll up to the top too */
 .items { list-style: none; margin: 0; padding: 0; }
 .list .line { display: flex; align-items: center; gap: 2px; padding: 0 12px 0 8px; border-bottom: 1px solid var(--line); min-height: 40px; }
 @media (hover: hover) { .list .line:hover { background: var(--hover); } }
@@ -200,6 +202,7 @@ body.moving, body.moving * { -webkit-user-select: none !important; user-select: 
 .acts.sep { border-top: 1px solid var(--line); padding-top: 14px; margin-top: 4px; }
 .mvrow { display: flex; gap: 6px; } .mvrow > input, .mvrow > select { flex: 1; min-width: 0; }
 .hint { margin: -6px 0 0; font-size: 12px; color: var(--muted); min-height: 1em; }
+.linkish { background: none; border: 0; padding: 0; font: inherit; color: var(--accent); text-decoration: underline; cursor: pointer; }
 .iempty { padding: 56px 28px; text-align: center; color: var(--muted); }
 .iempty p { margin: 0 0 6px; } .iempty .muted { font-size: 12.5px; color: var(--faint); }
 
@@ -323,9 +326,9 @@ body.moving, body.moving * { -webkit-user-select: none !important; user-select: 
 .cv.d-right .row .what { grid-column: 1; grid-row: 1; }
 .cv .row.after { display: block; }
 /* references and plain lists */
-.cv .refs .ref { margin: 0 0 var(--rg) 1em; text-indent: -1em; padding-left: 0; break-inside: avoid; }
+.cv .refs .ref { margin: 0 0 var(--rg); padding-left: 1em; text-indent: -1em; break-inside: avoid; }   /* padding, not margin: a highlight covers the first line too */
 .cv.hd-margin .k-publications .body, .cv.hd-margin .k-list .refs { padding-left: .5in; }
-.cv:not(.hd-margin) .refs .ref { margin-left: .3in; text-indent: -.3in; }
+.cv:not(.hd-margin) .refs .ref { padding-left: .3in; text-indent: -.3in; }
 /* talks by date: date, title, then the venue under it */
 .cv .talk { display: grid; grid-template-columns: auto 1fr; column-gap: 8pt; margin-bottom: calc(var(--rg) - 2pt); break-inside: avoid; }
 .cv.hd-margin.d-left .talk .tdate { font-family: var(--cv-mono); }
