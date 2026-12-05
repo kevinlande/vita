@@ -5,15 +5,16 @@
 //   inspector - the fields of whatever is selected, or a form (add a presentation, settings)
 // The same selection drives click-to-edit on the page view (main.js).
 
-import { KINDS, formatPub, blankItem, newId, slug, sortNewestFirst, isLit, lastKey, today, inlineSep, splitInlineSection } from './model.js?v=2026-12-04.12';
-import { toPlain } from './text.js?v=2026-12-04.12';
-import { icon, KIND_ICON } from './icons.js?v=2026-12-04.12';
-import { currentVersion, inVersion, setIn, talkIn, counts } from './versions.js?v=2026-12-04.12';
+import { KINDS, formatPub, blankItem, newId, slug, sortNewestFirst, isLit, lastKey, today, inlineSep, splitInlineSection } from './model.js?v=2026-12-05.01';
+import { toPlain } from './text.js?v=2026-12-05.01';
+import { cleanOrcid, crossrefWork, toRef, normDoi } from './orcid.js?v=2026-12-05.01';
+import { icon, KIND_ICON } from './icons.js?v=2026-12-05.01';
+import { currentVersion, inVersion, setIn, talkIn, counts, isFirst } from './versions.js?v=2026-12-05.01';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const LABELS = {
   date: 'Date', text: 'Text', authors: 'Authors', year: 'Year', title: 'Title', venue: 'Venue (journal, volume, pages)',
-  doi: 'DOI', note: 'Note [in brackets]', status: 'Status (e.g. Under review at *Mind*)',
+  doi: 'DOI', note: 'Note (printed in [brackets])', status: 'Status (e.g. Under review at *Mind*)',
   group: 'Heading (bold)', subgroup: 'Subheading (italic)',
 };
 const LONG = new Set(['text', 'venue', 'title', 'authors']);
@@ -38,11 +39,22 @@ function matchText(it, kind) {
 const isBlank = (it, kind) => KINDS[kind].fields.every((f) => !String(it[f] ?? '').trim());
 const countOf = (s) => s.kind === 'talks' ? s.items.reduce((a, t) => a + (t.events || []).length, 0) : s.items.length;
 
-function field(name, value, label) {
+// Hints under publication fields: the form the CV expects.
+const HINTS = {
+  authors: 'As “Last, F.M., & Last, F.”. Your name is bolded however it’s written.',
+  venue: 'Wrap the journal or book in *asterisks* for italics: *Mind, 133*(4), 1–20.',
+  status: '*Asterisks* make italics.',
+};
+function field(name, value, label, kind) {
+  const hint = kind === 'publications' && HINTS[name], hid = hint ? ' aria-describedby="h-' + name + '"' : '';
   const tag = LONG.has(name)
-    ? '<textarea data-f="' + name + '" rows="' + (name === 'text' ? 4 : 2) + '">' + esc(value) + '</textarea>'
-    : '<input type="text" data-f="' + name + '" value="' + esc(value) + '">';
-  return '<label class="fld f-' + name + '"><span>' + (label || LABELS[name] || name) + '</span>' + tag + '</label>';
+    ? '<textarea data-f="' + name + '" rows="' + (name === 'text' ? 4 : 2) + '"' + hid + '>' + esc(value) + '</textarea>'
+    : '<input type="text" data-f="' + name + '" value="' + esc(value) + '"' + hid + '>';
+  if (kind === 'publications' && name === 'doi') {
+    return '<div class="fld f-doi"><label for="f-doi">' + LABELS.doi + '</label><div class="mvrow"><input type="text" id="f-doi" data-f="doi" value="' + esc(value) + '" placeholder="10.1093/mind/…">' +
+      btn('doi-fill', 'Fill from DOI') + '</div><p class="hint" id="h-doi" aria-live="polite">Fills the empty fields from Crossref.</p></div>';
+  }
+  return '<label class="fld f-' + name + '"><span>' + (label || LABELS[name] || name) + '</span>' + tag + (hint ? '<span class="hint" id="h-' + name + '">' + hint + '</span>' : '') + '</label>';
 }
 function hlSelect(it) {
   const v = it.hl === true ? 'on' : it.hl === false ? 'off' : '';
@@ -58,7 +70,7 @@ function grip(what, can) {
 }
 const btn = (act, label, ic, cls = '', extra = '') => '<button type="button" class="b' + (cls ? ' ' + cls : '') + '" data-act="' + act + '"' + extra + '>' + (ic ? icon(ic) : '') + (label ? '<span>' + label + '</span>' : '') + '</button>';
 
-export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, sideTop, hlStart }) {
+export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, sideTop, hlStart, orcid }) {
   const side = ws.querySelector('#side'), list = ws.querySelector('#list'), insp = ws.querySelector('#insp');
   const expanded = new Set();
   let cur = null;   // the section picked in the sidebar (the list shows them all)
@@ -114,7 +126,7 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
     h += '<ul class="secs" data-list="sections">';
     for (const s of cv.sections) {
       if (f && !secMatches(s, f)) continue;
-      const on = s.id === cur, lit = litCount(s, cv), t = toPlain(s.title);
+      const on = s.id === cur && !(sel && sel.t === 'person'), lit = litCount(s, cv), t = toPlain(s.title);
       h += '<li class="nvrow' + (on ? ' on' : '') + (s.hidden ? ' hid' : '') + '" data-key="' + esc(s.id) + '" data-sec="' + esc(s.id) + '">' + grip(t, !f) +
         '<button type="button" class="nv" data-act="pick"' + (on ? ' aria-current="true"' : '') + '>' + icon(KIND_ICON[s.kind] || 'text') +
         '<span class="t">' + esc(t) + '</span><span class="cnt">' + (lit ? '<b class="newc">' + lit + ' new</b> ' : '') + countOf(s) + '</span></button>' +
@@ -184,6 +196,7 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
         '<button type="button" data-act="order" data-order="talk" aria-pressed="' + (s.order === 'talk') + '">By talk</button></span>';
       h += btn('sort', '', 'sort', 'icon ghost', ' aria-label="Order talks by their latest presentation" title="Order talks by their latest presentation"');
     } else if (s.kind !== 'text') h += btn('sort', '', 'sort', 'icon ghost', ' aria-label="Sort newest first" title="Sort newest first"');
+    if (s.kind === 'publications') h += btn('orcid-check', '', 'sync', 'icon ghost', ' aria-label="Update publications from ORCID" title="Update publications from ORCID"');
     h += btn('settings', '', 'sliders', 'icon ghost', ' aria-label="Section settings" title="Section settings" aria-pressed="' + !!(sel && sel.t === 'settings' && sel.sec === s.id) + '"');
     h += talks ? btn('add-open', 'Presentation', 'plus', 'add') : btn('add', 'Entry', 'plus', 'add');
     h += '</div>';
@@ -217,6 +230,7 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
     if (!at) { const first = list.querySelector('.lsec'); at = first && first.dataset.sec; }
     if (!at || at === cur) return;
     cur = at;
+    if (sel && sel.t === 'person') return;   // "Your details" stays the one marked
     for (const row of side.querySelectorAll('[data-list="sections"] > .nvrow')) {
       const on = row.dataset.sec === at; row.classList.toggle('on', on);
       const b = row.querySelector('[data-act="pick"]'); if (on) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
@@ -262,6 +276,12 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
         return '<button type="button" class="vchip" data-act="vin" data-vid="' + esc(v.id) + '" aria-pressed="' + on + '">' + icon(on ? 'check' : 'plus') + esc(v.name) + '</button>'; }).join('') +
       '</div><p class="hint">The text is shared: an edit here shows in every version.</p></div>';
   }
+  // In a version other than the first, leaving out is the usual wish; deleting removes it everywhere.
+  function delActs(cv, hidden, act, label) {
+    if (!where || isFirst(cv)) return btn(act, label, 'trash', 'danger ghost');
+    return btn('leave-out', hidden ? 'Put it back in ' + esc(where) : 'Leave out of ' + esc(where), hidden ? 'eye' : 'eyeOff') +
+      btn(act, label + ' from all versions', 'trash', 'danger ghost');
+  }
   function renderInsp(cv) {
     const r = resolve();
     if (sel && sel.t === 'person') {
@@ -271,7 +291,10 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
         '<label class="fld"><span>Name in author lists (bolded)</span><input type="text" data-p="citeName" value="' + esc(p.citeName) + '"></label>' +
         '<label class="fld"><span>Address (one line each)</span><textarea data-p="address" rows="5">' + esc(p.address.join('\n')) + '</textarea></label>' +
         '<label class="fld"><span>E-mail</span><input type="email" data-p="email" value="' + esc(p.email) + '"></label>' +
-        '<label class="fld"><span>Website</span><input type="text" data-p="website" value="' + esc(p.website) + '"></label></div>';
+        '<label class="fld"><span>Website</span><input type="text" data-p="website" value="' + esc(p.website) + '"></label>' +
+        '<div class="fld"><label for="pOrcid">ORCID iD</label><div class="mvrow"><input type="text" id="pOrcid" data-p="orcid" value="' + esc(p.orcid || '') + '" placeholder="0000-0000-0000-0000" aria-describedby="pOrcidHint">' +
+        (p.orcid ? btn('orcid-check', 'Check now') : btn('orcid-find', 'Find mine')) + '</div>' +
+        '<p class="hint" id="pOrcidHint" aria-live="polite">' + (p.orcid ? 'Vita checks ORCID once a day for publications to add or update; you choose what goes in.' : 'With it, Vita checks ORCID once a day for new publications and updates to yours.') + '</p></div></div>';
     }
     const s = r.s;
     if (sel && s && sel.t === 'add') return ihead(toPlain(s.title), 'Add a presentation') + addForm(s, sel.title);
@@ -281,8 +304,8 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
       const groupFields = s.kind === 'text' ? '' : '<div class="two">' + field('group', it.group || '') + field('subgroup', it.subgroup || '') + '</div>';
       return ihead(toPlain(s.title), summary(it, s.kind, cv).main) +
         '<div class="iform" data-key="insp-' + it.id + '" data-sec="' + esc(s.id) + '" data-item="' + it.id + '">' +
-        KINDS[s.kind].fields.map((f) => field(f, it[f])).join('') + groupFields + hlSelect(it) + vchips(cv, it) +
-        '<div class="acts sep">' + btn('dup', 'Duplicate', 'copy', 'ghost') + btn('del', 'Delete', 'trash', 'danger ghost') + '</div></div>';
+        KINDS[s.kind].fields.map((f) => field(f, it[f], null, s.kind)).join('') + groupFields + hlSelect(it) + vchips(cv, it) +
+        '<div class="acts sep">' + btn('dup', 'Duplicate', 'copy', 'ghost') + delActs(cv, !!it.hidden, 'del', 'Delete') + '</div></div>';
     }
     if (r.talk && sel.t === 'talk') {
       const t = r.talk;
@@ -292,7 +315,7 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
         '<p class="hint">Given ' + t.events.length + ' time' + (t.events.length === 1 ? '' : 's') + '. Its presentations are listed under it.</p>' +
         '<div class="acts">' + btn('add-ev', 'Add a presentation', 'plus') + '</div>' + vchips(cv, t, true) +
         '<div class="fld"><label for="merge-' + t.id + '">Merge into another talk</label><div class="mvrow"><select id="merge-' + t.id + '" data-merge><option value="">Choose a talk…</option>' + others + '</select>' + btn('merge', 'Merge') + '</div></div>' +
-        '<div class="acts sep">' + btn('talk-del', 'Delete talk', 'trash', 'danger ghost') + '</div></div>';
+        '<div class="acts sep">' + delActs(cv, t.events.length > 0 && t.events.every((e) => e.hidden), 'talk-del', 'Delete talk') + '</div></div>';
     }
     if (r.ev) {
       const ev = r.ev, talk = r.talk;
@@ -305,7 +328,7 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
         '<label class="fld"><span>Title given here, if different</span><input type="text" data-e="title" value="' + esc(ev.title || '') + '"></label>' +
         '<label class="chk"><input type="checkbox" data-e="refereed"' + (ev.refereed ? ' checked' : '') + '> Peer reviewed</label>' + hlSelect(ev) + vchips(cv, ev) +
         '<div class="fld"><label for="mv-' + ev.id + '">Belongs to the talk (pick another and press Move)</label><div class="mvrow"><input type="text" id="mv-' + ev.id + '" data-ev-move list="vita-talks" value="' + esc(talk.title) + '">' + btn('ev-move', 'Move') + '</div></div>' +
-        '<div class="acts sep">' + btn('ev-del', 'Delete', 'trash', 'danger ghost') + '</div></div>';
+        '<div class="acts sep">' + delActs(cv, !!ev.hidden, 'ev-del', 'Delete') + '</div></div>';
     }
     return '<div class="iempty" data-key="insp-none"><p>Select an entry to edit it.</p><p class="muted">In Page view, click any line of the CV.</p></div>';
   }
@@ -399,6 +422,7 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
     if (t.id === 'filter') { filter = t.value; render(); return; }
     const cv = getCv();
     if (t.dataset.p) {
+      if (t.dataset.p === 'orcid') { const v = cleanOrcid(t.value); if (v) cv.person.orcid = v; else delete cv.person.orcid; if (v || !t.value.trim()) { change('typing'); renderSoon(); } return; }
       cv.person[t.dataset.p] = t.dataset.p === 'address' ? t.value.split('\n').map((x) => x.trim()).filter(Boolean) : t.value;
       change('typing'); return;
     }
@@ -483,6 +507,31 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
     const cv = getCv(); const act = b.dataset.act;
     switch (act) {
       case 'person': setSel({ t: 'person' }); render(); focusInsp(); return;
+      case 'orcid-check': orcid.check(b); return;
+      case 'doi-fill': {
+        const r = resolve(), it = r.item, hint = insp.querySelector('#h-doi'); if (!it) return;
+        const doi = normDoi(it.doi);
+        if (!doi) { hint.textContent = 'Type or paste the DOI first.'; insp.querySelector('#f-doi').focus(); return; }
+        hint.textContent = 'Asking Crossref…';
+        crossrefWork(doi).then((m) => {
+          const ref = toRef({ doi, title: '', year: '' }, m), filled = [];
+          for (const k of ['authors', 'year', 'title', 'venue']) if (ref[k] && !String(it[k] || '').trim()) { it[k] = ref[k]; filled.push(LABELS[k].split(' (')[0].toLowerCase()); }
+          it.doi = doi;
+          if (!filled.length) { hint.textContent = 'Nothing to fill: those fields aren’t empty. (Crossref has: ' + toPlain(ref.venue || ref.title) + '.)'; return; }
+          change('Filled ' + filled.join(', ') + ' from the DOI'); refocus = '#insp [data-act="doi-fill"]'; render();
+        }).catch(() => { hint.textContent = 'Crossref doesn’t know that DOI.'; });
+        return;
+      }
+      case 'orcid-find': {
+        if (cv.person.orcid) { orcid.check(b); return; }
+        const hint = insp.querySelector('#pOrcidHint'); hint.textContent = 'Looking in Crossref for the iD on your DOIs…';
+        orcid.find().then((id) => {
+          if (!id) { hint.textContent = 'Not found on your DOIs. Copy it from orcid.org (it looks like 0000-0002-1825-0097).'; insp.querySelector('#pOrcid').focus(); return; }
+          cv.person.orcid = id; change('ORCID iD ' + id + ' added'); refocus = '#insp [data-act="orcid-check"]'; render();
+          insp.querySelector('#pOrcidHint').textContent = 'Found ' + id + ' on your DOIs. If it isn’t yours, change it.';
+        });
+        return;
+      }
       case 'show-all': for (const s of cv.sections) delete s.hidden; change('Every section shown'); render(); return;
       case 'sec-add': newSec = true; render(); { const el = side.querySelector('[data-newsec-name]'); if (el) el.focus(); } return;
       case 'sec-add-cancel': newSec = false; refocus = '[data-act="sec-add"]'; render(); return;
@@ -504,6 +553,7 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
     const s = secOf(b); if (!s) return;
     if (act === 'pick') {
       cur = s.id; peek = s.hidden ? s.id : null;
+      if (sel && sel.t === 'person') setSel(null);
       ws.dataset.pane = 'main'; render();
       spyOff = true; scrollToSec(s.id); requestAnimationFrame(() => { spyOff = false; });
       return;
@@ -531,7 +581,11 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
       case 'settings': setSel(sel && sel.t === 'settings' && sel.sec === s.id ? null : { t: 'settings', sec: s.id }); render(); return;
       case 'add': {
         const n = blankItem(s.kind, s.items[0]);
-        s.items.unshift(n); change(); setSel({ t: 'item', sec: s.id, id: n.id }); render(); list.scrollTop = 0; focusInsp(); return;
+        s.items.unshift(n); change(); setSel({ t: 'item', sec: s.id, id: n.id }); cur = s.id;
+        spyOff = true; render();
+        { const el = list.querySelector('#ls-' + CSS.escape(s.id)); if (el && el.getBoundingClientRect().top < list.getBoundingClientRect().top) scrollToSec(s.id); }
+        requestAnimationFrame(() => { spyOff = false; });
+        focusInsp(); return;
       }
       case 'add-open': setSel({ t: 'add', sec: s.id }); render(); { const el = insp.querySelector('[data-a="title"]'); if (el) el.focus(); } return;
       case 'add-ev': {
@@ -554,6 +608,12 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
         t.events.push(ev);
         change('Added to “' + toPlain(t.title) + '”');
         setSel({ t: 'event', sec: s.id, id: ev.id }); render(); showRow(ev.id); focusInsp(); return;
+      }
+      case 'leave-out': {
+        const r = resolve(); if (!r) return;
+        const out = toggleHidden(r);
+        refocus = '#insp [data-act="leave-out"]';
+        change((out ? 'Left out of ' : 'Put back in ') + where); render(); return;
       }
       case 'dup': {
         const it = itemOf(b, s); const c = { ...JSON.parse(JSON.stringify(it)), id: newId(), added: today() };

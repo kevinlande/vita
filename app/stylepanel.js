@@ -2,10 +2,10 @@
 // the options a style is made of. Shown beside the page view; every choice is a change
 // to cv.style (with undo) and the page redraws.
 
-import { OPTIONS, PRESETS, resolveStyle, matchPreset, ACCENTS } from './cvstyle.js?v=2026-12-04.12';
-import { renderCv } from './render.js?v=2026-12-04.12';
-import { icon } from './icons.js?v=2026-12-04.12';
-import { currentVersion } from './versions.js?v=2026-12-04.12';
+import { OPTIONS, PRESETS, resolveStyle, matchPreset, ACCENTS } from './cvstyle.js?v=2026-12-05.01';
+import { renderCv } from './render.js?v=2026-12-05.01';
+import { icon } from './icons.js?v=2026-12-05.01';
+import { currentVersion } from './versions.js?v=2026-12-05.01';
 
 const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 
@@ -31,7 +31,7 @@ export function makeStylePanel(el, { getCv, change, onClose }) {
   }
   function controls(o) {
     return OPTIONS.map((g) => '<div class="sgrp"><h3>' + g.group + '</h3>' + g.items.map((x) =>
-      '<div class="srow" role="group" aria-labelledby="sl-' + x.k + '"><span class="lbl" id="sl-' + x.k + '">' + x.l + '</span><div class="sseg">' +
+      '<div class="srow" role="group" aria-labelledby="sl-' + x.k + '"><span class="lbl" id="sl-' + x.k + '">' + x.l + '</span><div class="sseg' + (x.k !== 'accent' && x.v.length <= 4 && x.v.every(([, l]) => l.length <= 12) ? ' joined' : '') + '">' +
       x.v.map(([v, l]) => '<button type="button" data-k="' + x.k + '" data-v="' + v + '" aria-pressed="' + (String(o[x.k]) === String(v)) + '">' +
         (x.k === 'accent' ? '<span class="sw" style="background:#' + ACCENTS[v] + '"></span>' : '') + esc(l) + '</button>').join('') +
       '</div>' + (x.hint ? '<p class="hint">' + esc(x.hint) + '</p>' : '') + '</div>').join('') + '</div>').join('');

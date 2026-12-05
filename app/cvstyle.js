@@ -1,3 +1,4 @@
+import { boldSelf, meFinder } from './model.js?v=2026-12-05.01';
 // CV styles: the presets, the options a style is made of, and the pieces of text that
 // change with them (references, refereed marks). Used by render.js (page and PDF),
 // docx.js (Word) and tex.js (.tex), and by the Style panel.
@@ -11,7 +12,7 @@ export const OPTIONS = [
     { k: 'heads', l: 'Section headings', v: [['margin', 'In the margin'], ['ruled', 'Above, ruled'], ['caps', 'Centred capitals'], ['bar', 'Colour bar'], ['run', 'Small, bold']] },
     { k: 'dates', l: 'Dates', v: [['left', 'Left column'], ['right', 'Flush right'], ['after', 'After the entry']] },
     { k: 'aos', l: 'AOS / AOC', v: [['top', 'Under the header'], ['section', 'As sections']],
-      hint: 'Philosophy job-market CVs put them first, under the contact details. Uses your sections named Specialization and Competence (or AOS, AOC).' },
+      hint: 'Philosophy job-market CVs put them first, under the contact details. Uses your sections named Specialization and Competence (or AOS, AOC), joined on one line.' },
     { k: 'density', l: 'Spacing', v: [['airy', 'Roomy'], ['normal', 'Normal'], ['compact', 'Compact']] },
   ] },
   { group: 'Type', items: [
@@ -32,7 +33,7 @@ export const OPTIONS = [
 export const PRESETS = [
   { id: 'margin', name: 'Margin', sub: 'Headings in the margin, in small caps: your LaTeX CV.',
     o: { header: 'split', heads: 'margin', dates: 'left', aos: 'section', density: 'normal', font: 'lm', fontSize: 10, accent: 'none', cite: 'apa', me: 'bold', ref: 'star', footer: 'full' } },
-  { id: 'market', name: 'Job market', sub: 'Centred name, AOS/AOC first, ruled headings, dates right.',
+  { id: 'market', name: 'Centred, AOS first', sub: 'Centred name, AOS/AOC first, ruled headings, dates right.',
     o: { header: 'center', heads: 'ruled', dates: 'right', aos: 'top', density: 'normal', font: 'times', fontSize: 11, accent: 'none', cite: 'title', me: 'plain', ref: 'word', footer: 'num' } },
   { id: 'humanities', name: 'Humanities', sub: 'Centred capitals, Garamond, Chicago references.',
     o: { header: 'center', heads: 'caps', dates: 'left', aos: 'top', density: 'airy', font: 'garamond', fontSize: 12, accent: 'none', cite: 'chicago', me: 'plain', ref: 'word', footer: 'num' } },
@@ -74,7 +75,7 @@ export const ACCENTS = { none: '000000', navy: '1F3A68', burgundy: '7A1F2B', gre
 // Sections shown as AOS / AOC lines under the header (when aos is 'top').
 export function aosSections(cv, o) {
   if (o.aos !== 'top') return { aos: null, aoc: null };
-  const find = (re) => cv.sections.find((s) => !s.hidden && (s.kind === 'text' || s.inline) && s.items.length && re.test(s.title));
+  const find = (re) => cv.sections.find((s) => !s.hidden && (s.kind === 'text' || s.kind === 'list') && s.items.length && re.test(s.title));
   return { aos: find(/speciali[sz]|^aos\b/i), aoc: find(/competen|^aoc\b/i) };
 }
 
@@ -103,7 +104,7 @@ export function splitAuthors(s) {
   return out;
 }
 const endDot = (x) => /[.?!]["”’*]*$/.test(x.replace(/\*+$/, '')) ? x : x + '.';
-const isMe = (a, citeName) => !!citeName && citeName.replace(/\s/g, '') === (a.last + ', ' + a.init).replace(/\s/g, '');
+const isMe = (a, citeName) => { const f = citeName && meFinder(citeName); return !!f && !!f(a.last + ', ' + a.init); };
 const bold = (s, on) => on ? '**' + s + '**' : s;
 // "*Journal, 77*(2), 537–568" (APA) -> "*Journal* 77 (2): 537–568"
 function chicagoVenue(v) {
@@ -150,11 +151,4 @@ export function formatPubStyled(p, citeName, o) {
   if (p.title) s += ' ' + endDot(p.title);
   if (p.venue) s += ' ' + endDot(p.venue);
   return (s + tail(p)).trim();
-}
-function boldSelf(authors, citeName) {
-  if (!citeName || !authors) return authors || '';
-  const plain = authors.replace(/\*\*/g, '');
-  const at = plain.indexOf(citeName);
-  if (at < 0) return plain;
-  return plain.slice(0, at) + '**' + citeName + '**' + plain.slice(at + citeName.length);
 }

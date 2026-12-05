@@ -2,9 +2,9 @@
 // original CV's layout: section names in a left margin column (small caps), name and rule
 // on top, "Lande CV (date), N of M" at the foot of each printed page.
 
-import { toHtml } from './text.js?v=2026-12-04.12';
-import { grouped, visibleSections, today, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep } from './model.js?v=2026-12-04.12';
-import { resolveStyle, formatPubStyled, refMark, aosSections, showNote, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-04.12';
+import { toHtml } from './text.js?v=2026-12-05.01';
+import { grouped, visibleSections, today, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep } from './model.js?v=2026-12-05.01';
+import { resolveStyle, formatPubStyled, refMark, aosSections, showNote, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-05.01';
 
 const h = toHtml;
 
@@ -78,7 +78,7 @@ function sectionBody(s, cv, o) {
 // The CSS custom properties and classes a style sets on the article.
 export function styleAttrs(o) {
   const vars = '--cv-font:' + FONTS[o.font].css + ';--cv-size:' + o.fontSize + 'pt;--ac:#' + ACCENTS[o.accent] + ';';
-  return ' class="cv hd-' + o.heads + ' d-' + o.dates + ' hdr-' + o.header + ' dn-' + o.density + (o.accent !== 'none' ? ' accent' : '') + '" style=\'' + vars + '\'';
+  return ' class="cv hd-' + o.heads + ' d-' + o.dates + ' hdr-' + o.header + ' dn-' + o.density + ' f-' + o.font + (o.accent !== 'none' ? ' accent' : '') + '" style=\'' + vars + '\'';
 }
 
 export function renderCv(cv, opts = {}) {
@@ -105,7 +105,7 @@ export function renderCv(cv, opts = {}) {
   const top = aosSections(cv, o);
   if (top.aos || top.aoc) {
     html += '<div class="aostop">' + [['AOS', top.aos], ['AOC', top.aoc]].filter((x) => x[1]).map(([l, s]) =>
-      '<div class="aosline"><b>' + l + '</b><span>' + (s.inline ? inlineItems(s, cv) : s.items.map((it) => h(it.text)).join(' ')) + '</span></div>').join('') + '</div>';
+      '<div class="aosline"><b>' + l + '</b><span>' + (s.kind === 'list' ? inlineItems(s, cv) : s.items.map((it) => h(it.text)).join(' ')) + '</span></div>').join('') + '</div>';
   }
   for (const s of visibleSections(cv)) {
     if (!s.items.length || (top.aos && s.id === top.aos.id) || (top.aoc && s.id === top.aoc.id)) continue;

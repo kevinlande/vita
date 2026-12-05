@@ -35,16 +35,26 @@ export function slug(s) {
   return String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'section';
 }
 
-// "**Lande, K.J.**" is bolded automatically: the person's citeName in authors.
+// "**Lande, K.J.**" is bolded automatically: the person's name in authors, however it's
+// written ("Lande, K.J.", "Lande, Kevin J.", "Kevin J. Lande", "K. J. Lande"), found by the
+// family name and first initial in citeName ("Lande, K.J.").
+const reEsc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+export function meFinder(citeName) {
+  const m = /^\s*([^,]+?)\s*,\s*(\p{L})/u.exec(citeName || '');
+  if (!m) return null;
+  const fam = reEsc(m[1]), ini = m[2];
+  const apa = new RegExp('(?<![\\p{L}])' + fam + ',\\s*' + ini + '\\p{L}*\\.?(?:[\\s-]*\\p{Lu}\\p{L}*\\.?)*', 'u');
+  const given = new RegExp('(?<![\\p{L}])' + ini + '[\\p{L}]*\\.?(?:\\s+\\p{Lu}[\\p{L}]*\\.?)*\\s+' + fam + '(?![\\p{L}])', 'u');
+  return (text) => apa.exec(text) || given.exec(text);
+}
 export function boldSelf(authors, citeName) {
   if (!citeName || !authors) return authors || '';
   const plain = authors.replace(/\*\*/g, '');
-  const at = plain.indexOf(citeName);
-  if (at < 0) return plain;
-  return plain.slice(0, at) + '**' + citeName + '**' + plain.slice(at + citeName.length);
+  const hit = meFinder(citeName) && meFinder(citeName)(plain);
+  if (!hit) return plain;
+  const name = hit[0].replace(/\s+$/, '');
+  return plain.slice(0, hit.index) + '**' + name + '**' + plain.slice(hit.index + name.length);
 }
-
-// A publication as one line of Markdown (APA-like, as in the original CV).
 export function formatPub(p, citeName) {
   let s = boldSelf(p.authors, citeName);
   const end = (x) => /[.?!]$/.test(x.replace(/\*+$/, '')) ? x : x + '.';

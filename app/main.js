@@ -1,22 +1,25 @@
 // Vita: open the CV (Drive, or ?local for a test copy in this browser), edit it,
 // preview it, save it, and export it.
-import { renderCv, printCss } from './render.js?v=2026-12-04.12';
-import { toTexFile } from './tex.js?v=2026-12-04.12';
-import { importTex } from './importtex.js?v=2026-12-04.12';
-import { today, upgrade, rangePresets, isLit } from './model.js?v=2026-12-04.12';
-import { makeAuth, makeDrive, store } from './google.js?v=2026-12-04.12';
-import { makeDriveStorage, makeLocalStorage, decode, FIRST_TITLE } from './storage.js?v=2026-12-04.12';
-import { toDocx } from './docx.js?v=2026-12-04.12';
-import { defaultStyle } from './importtex.js?v=2026-12-04.12';
-import { makeEditor } from './editor.js?v=2026-12-04.12';
-import { makeStylePanel } from './stylepanel.js?v=2026-12-04.12';
-import { ensureVersions, syncIn, currentVersion, isFirst, addVersion, removeVersion, setMode, forSave, exportName, versionFromSnapshot, snapshotOf } from './versions.js?v=2026-12-04.12';
-import { icon } from './icons.js?v=2026-12-04.12';
-import { docxLines } from './importdocx.js?v=2026-12-04.12';
-import { pdfLines } from './importpdf.js?v=2026-12-04.12';
-import { texLines, isVitaTex } from './importtexlines.js?v=2026-12-04.12';
-import { makeReview } from './importreview.js?v=2026-12-04.12';
-import { mergeInto } from './importfind.js?v=2026-12-04.12';
+import { renderCv, printCss } from './render.js?v=2026-12-05.01';
+import { toTexFile } from './tex.js?v=2026-12-05.01';
+import { importTex } from './importtex.js?v=2026-12-05.01';
+import { today, upgrade, rangePresets, isLit } from './model.js?v=2026-12-05.01';
+import { makeAuth, makeDrive, store } from './google.js?v=2026-12-05.01';
+import { makeDriveStorage, makeLocalStorage, decode, FIRST_TITLE } from './storage.js?v=2026-12-05.01';
+import { toDocx } from './docx.js?v=2026-12-05.01';
+import { defaultStyle } from './importtex.js?v=2026-12-05.01';
+import { makeEditor } from './editor.js?v=2026-12-05.01';
+import { makeStylePanel } from './stylepanel.js?v=2026-12-05.01';
+import { resolveStyle } from './cvstyle.js?v=2026-12-05.01';
+import { ensureVersions, syncIn, currentVersion, isFirst, addVersion, removeVersion, setMode, forSave, exportName, versionFromSnapshot, snapshotOf } from './versions.js?v=2026-12-05.01';
+import { icon } from './icons.js?v=2026-12-05.01';
+import { docxLines } from './importdocx.js?v=2026-12-05.01';
+import { pdfLines } from './importpdf.js?v=2026-12-05.01';
+import { checkOrcid, suggestOrcid, orcidOk } from './orcid.js?v=2026-12-05.01';
+import { makeOrcidSheet } from './orcidsheet.js?v=2026-12-05.01';
+import { texLines, isVitaTex } from './importtexlines.js?v=2026-12-05.01';
+import { makeReview } from './importreview.js?v=2026-12-05.01';
+import { mergeInto } from './importfind.js?v=2026-12-05.01';
 
 const $ = (id) => document.getElementById(id);
 const local = new URLSearchParams(location.search).has('local');
@@ -25,8 +28,8 @@ let cv = null, storage = null, auth = null;
 /* ---------------------------------------------------------------- toast/status */
 let toastTimer, toastUndoFn = null;
 // withUndo: true (Undo undoes the last change to the CV) or a function of its own.
-function toast(t, ms = 3500, withUndo = false) {
-  const el = $('toast'); $('toastText').textContent = t; $('toastUndo').hidden = !withUndo; el.hidden = false;
+function toast(t, ms = 3500, withUndo = false, label = 'Undo') {
+  const el = $('toast'); $('toastText').textContent = t; $('toastUndo').hidden = !withUndo; $('toastUndo').textContent = label; el.hidden = false;
   toastUndoFn = typeof withUndo === 'function' ? withUndo : null;
   clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.hidden = true; }, ms);
 }
@@ -61,9 +64,50 @@ function preview() {
   $('paper').innerHTML = renderCv(shown, { date });
   for (const el of $('paper').querySelectorAll('[data-id]')) { el.tabIndex = 0; el.setAttribute('role', 'button'); el.title = 'Select to edit'; }
   $('printcss').textContent = printCss(shown, date);
-  markSel();
+  $('paper').classList.toggle('a4', resolveStyle(shown.style || {}).paper === 'a4');
+  markSel(); markPages();
   if (styling()) stylePanel.render();
 }
+// Where the pages will break when printed, worked out from the page (1in margins, as the print
+// CSS sets): rows, references and talks aren't split, and a heading stays with what follows.
+// A dashed line marks each break, and "2 pages" shows at the top. Close, not exact.
+function pageBreaks(cvEl, pageH) {
+  const scale = cvEl.getBoundingClientRect().height / (cvEl.offsetHeight || 1) || 1;
+  const top0 = cvEl.getBoundingClientRect().top;
+  const pos = (el) => { const r = el.getBoundingClientRect(); return { t: (r.top - top0) / scale, b: (r.bottom - top0) / scale }; };
+  const units = [...cvEl.querySelectorAll('.row, .ref, .talk, .tgroup, .sec h2, .cvhead, p, li')].filter((el) => !el.parentElement.closest('.row, .ref, .talk, .tgroup'));
+  const total = cvEl.offsetHeight, breaks = [];
+  let start = 0, keepFrom = null;
+  for (const el of units) {
+    const { t, b } = pos(el); if (b <= t) continue;
+    while (t >= start + pageH) { start += pageH; breaks.push(start); }   // text that can break anywhere
+    if (b > start + pageH && b - t < pageH) {
+      start = keepFrom != null && keepFrom > start ? keepFrom : t;
+      breaks.push(start);
+    }
+    keepFrom = el.matches('.sec h2') && !el.closest('.hd-margin') ? t : null;
+  }
+  while (total > start + pageH + 2) { start += pageH; breaks.push(start); }
+  return breaks;
+}
+function markPages() {
+  const paper = $('paper'), count = $('pcount'), cvEl = paper.querySelector('.cv');
+  for (const x of paper.querySelectorAll('.pbreak')) x.remove();
+  if (!cvEl || $('ws').dataset.view !== 'page' || paper.offsetWidth < 500) { count.hidden = true; return; }
+  const inch = 96, pageH = paper.classList.contains('a4') ? 297 / 25.4 * inch - 2 * inch : 9 * inch;
+  const breaks = pageBreaks(cvEl, pageH), pad = cvEl.offsetTop;
+  breaks.forEach((y, i) => {
+    const d = document.createElement('div');
+    d.className = 'pbreak'; d.style.top = (pad + y - 4) + 'px'; d.setAttribute('aria-hidden', 'true');
+    d.innerHTML = '<span>Page ' + (i + 2) + '</span>';
+    paper.append(d);
+  });
+  const n = breaks.length + 1;
+  count.textContent = n + (n === 1 ? ' page' : ' pages') + (paper.classList.contains('a4') ? ', A4' : ', Letter');
+  count.title = 'About how many pages it will print on';
+  count.hidden = false;
+}
+if (document.fonts) document.fonts.ready.then(() => markPages());
 // Click to edit: a click on the page selects that entry (its fields open on the right) and
 // shows a small toolbar over it. Enter or Space does the same from the keyboard.
 $('paper').addEventListener('click', (e) => {
@@ -145,7 +189,22 @@ function change(kind) {
 }
 function announce(t) { $('sr').textContent = ''; setTimeout(() => { $('sr').textContent = t; }, 30); }
 const editor = makeEditor($('ws'), { getCv: () => cv, change, announce, onSelect: () => requestAnimationFrame(markSel), sideExtra: () => snapsHtml(), sideTop: () => cvsHtml(),
-  hlStart: () => { const h = hlState(); h.on = true; h.mode = 'picked'; } });
+  hlStart: () => { const h = hlState(); h.on = true; h.mode = 'picked'; },
+  orcid: { check: (from) => orcidSheet.open({ from }), find: () => suggestOrcid(cv) } });
+const orcidSheet = makeOrcidSheet($('orcid'), { getCv: () => cv, change, announce, render: () => editor.render() });
+// Once a day per CV (on this device), quietly: if ORCID has something new, say so.
+async function orcidDaily() {
+  if (!cv || viewing || !orcidOk(cv.person.orcid)) return;
+  const key = 'vita.orcid.' + (cvId || 'local'), was = cv;
+  if (localStorage.getItem(key) === today()) return;
+  try {
+    const r = await checkOrcid(cv);
+    localStorage.setItem(key, today());
+    if (cv !== was || !(r.added.length + r.changed.length)) return;
+    const what = [r.added.length && r.added.length + ' new publication' + (r.added.length === 1 ? '' : 's'), r.changed.length && r.changed.length + ' update' + (r.changed.length === 1 ? '' : 's')].filter(Boolean).join(' and ');
+    toast('ORCID has ' + what + ' for your CV.', 15000, () => orcidSheet.open({ result: r, from: $('moreBtn') }), 'Review');
+  } catch { /* offline or ORCID down: try again next time */ }
+}
 
 // ⌘Z in a field you've typed in undoes the typing (the browser's own undo); elsewhere it
 // undoes the last change to the CV.
@@ -169,7 +228,7 @@ function setView(v) {
   ws.dataset.view = v;
   if (ws.dataset.pane === 'side') ws.dataset.pane = 'main';
   for (const b of document.querySelectorAll('#view button')) b.setAttribute('aria-pressed', String(b.dataset.view === v));
-  if (v === 'page') requestAnimationFrame(markSel);
+  if (v === 'page') requestAnimationFrame(() => { markSel(); markPages(); });
 }
 $('view').addEventListener('click', (e) => { const b = e.target.closest('[data-view]'); if (!b) return; if (styling()) closeStyle(); if (viewing && b.dataset.view === 'list') closeSnap(); setView(b.dataset.view); });
 document.addEventListener('keydown', (e) => {
@@ -530,6 +589,7 @@ $('more').addEventListener('click', async (e) => {
     case 'json': download('cv.json', JSON.stringify(forSave(cv), null, 1), 'application/json'); break;
     case 'docx': download(shownName() + '.docx', toDocx(shownCv()), DOCX); break;
     case 'snap': snapFrom = $('moreBtn'); setTimeout(() => togglePop($('snapnew'), snapFrom), 0); break;
+    case 'orcid': orcidSheet.open({ from: $('moreBtn') }); break;
     case 'texDrive': case 'docxDrive': {
       const tex = b.dataset.do === 'texDrive';
       status('Saving to Drive…');
@@ -845,6 +905,7 @@ function show(next, where) {
   editor.render(); preview();
   $('status').title = 'Kept in ' + where;
   loadSnaps(); loadCvs();
+  setTimeout(orcidDaily, 3000);
 }
 function blankCv() {
   const sec = (id, title, kind, more) => ({ id, title, kind, items: [], ...more });
