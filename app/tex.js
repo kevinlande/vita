@@ -2,10 +2,10 @@
 // style (cvstyle.js) it follows the typeface, size, colour, references, refereed marks,
 // AOS/AOC lines and footer; headings stay in the margin and dates on the left.
 
-import { PREAMBLE } from './tex-preamble.js?v=2026-12-05.09';
-import { toTex } from './text.js?v=2026-12-05.09';
-import { grouped, visibleSections, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex } from './model.js?v=2026-12-05.09';
-import { resolveStyle, metrics, formatPubStyled, refMark, aosSections, showNote, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-05.09';
+import { PREAMBLE } from './tex-preamble.js?v=2026-12-05.10';
+import { toTex } from './text.js?v=2026-12-05.10';
+import { grouped, visibleSections, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex } from './model.js?v=2026-12-05.10';
+import { resolveStyle, metrics, formatPubStyled, refMark, aosSections, showNote, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-05.10';
 
 // Highlighting (only added when something is lit): rows get a cyan band, references a cyan box.
 const HL_MACROS = String.raw`
@@ -153,5 +153,6 @@ export function toTexFile(cv) {
   }
   lines.push('}', '\\end{document}', '');
   // initials: "K.J. Lande" style spacing after abbreviations inside names
-  return lines.join('\n').replace(/\b([A-Z])\. (?=[A-Z][a-z])/g, '$1.\\ ');
+  // A space after an initial ("A. Moreno") isn't a sentence's end; comment lines are left as written.
+  return lines.join('\n').split('\n').map((l) => l.startsWith('%') ? l : l.replace(/\b([A-Z])\. (?=[A-Z][a-z])/g, '$1.\\ ')).join('\n');
 }

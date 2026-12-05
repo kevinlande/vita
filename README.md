@@ -8,3 +8,8 @@ Open it at https://kevinlande.github.io/vita/
 
 Published from a private working copy with `tools/publish.sh`; changes made here directly
 will be overwritten.
+
+## Credits
+
+The Margin style, and the layout of the .tex Vita writes, are based on the LaTeX CV template
+Copyright (c) 2007, 2008, 2009, 2010, 2011 by Theodore P. Pavlic.

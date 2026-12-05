@@ -751,3 +751,33 @@ details.paste .acts { margin-top: 6px; }
 .stylep .preset .pd { overflow: visible; white-space: normal; text-overflow: clip; }
 .hint.wc { display: block; text-align: right; font-variant-numeric: tabular-nums; }
 .ptools.vert { flex-direction: column; }
+/* Style panel groups (details), exact sizes, credits (2026-12-05.10) */
+.stylep details.sgrp { border-top: 1px solid var(--line); padding: 0 0 4px; margin-top: 4px; }
+.stylep details.sgrp > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 6px; padding: 12px 0 8px; border-radius: 6px; }
+.stylep details.sgrp > summary::-webkit-details-marker { display: none; }
+.stylep details.sgrp > summary::before { content: ""; width: 6px; height: 6px; border-right: 1.6px solid var(--muted); border-bottom: 1.6px solid var(--muted); transform: rotate(-45deg); transition: transform .12s; margin: 0 4px 0 2px; }
+.stylep details.sgrp[open] > summary::before { transform: rotate(45deg); }
+.stylep details.sgrp > summary h3 { margin: 0; }
+.stylep details.sgrp > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.stylep .sexact { display: flex; align-items: center; gap: 14px; margin: 0 0 4px; font-size: 13px; }
+.stylep .sexact .chk { display: inline-flex; align-items: center; gap: 6px; }
+.stylep .sunit { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
+.stylep .sunit select { font: inherit; padding: 3px 6px; border: 1px solid var(--line2); border-radius: 7px; background: var(--bg); color: var(--text); }
+.stylep .szs { margin: 4px 0 12px; display: grid; gap: 8px; }
+.stylep .szs.grid2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 12px; }
+@media (max-width: 599px) and (pointer: coarse) { .stylep .szs.grid2 { grid-template-columns: minmax(0, 1fr); } }
+.stylep .szs.grid2 > .lbl { grid-column: 1 / -1; margin-bottom: 0; }
+.stylep .szrow { display: grid; grid-template-columns: 1fr auto 28px; align-items: center; gap: 6px; font-size: 12.5px; }
+.stylep .szs.grid2 .szrow { grid-template-columns: 1fr auto 28px; }
+.stylep .szrow label { color: var(--text); }
+.stylep .szrow.mine label { font-weight: 600; }
+.stylep .szin { display: inline-flex; align-items: center; gap: 4px; }
+.stylep .szin input { width: 64px; font: inherit; font-variant-numeric: tabular-nums; padding: 4px 6px; border: 1px solid var(--line2); border-radius: 7px; background: var(--bg); color: var(--text); text-align: right; }
+.stylep .szin input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+.stylep .szin .unit { color: var(--muted); font-size: 11.5px; min-width: 2.2em; }
+.stylep .szreset { grid-column: 3; width: 28px; height: 28px; border: 0; background: none; border-radius: 6px; color: var(--accent); cursor: pointer; display: grid; place-items: center; padding: 0; }
+.stylep .szreset .ic { width: 14px; height: 14px; }
+@media (hover: hover) { .stylep .szreset:hover { background: var(--hover); } }
+.stylep .supd { font-size: 12.5px; margin: -4px 0 10px; color: var(--text); }
+.stylep .preset .credit { display: block; margin-top: 3px; font-size: 10.5px; color: var(--muted); font-style: italic; }
+@media (pointer: coarse) { .stylep .sseg button { min-height: 44px; } .stylep details.sgrp > summary { min-height: 44px; padding: 4px 0; } .stylep .sexact .chk { min-height: 44px; } .stylep .sexact input { width: 20px; height: 20px; } .stylep .sunit select { height: 44px; } .stylep .szin input { height: 44px; width: 72px; } .stylep .szreset { width: 44px; height: 44px; } .stylep .szrow { grid-template-columns: 1fr auto 44px; } }

@@ -1,4 +1,4 @@
-import { boldSelf, meFinder, pubVenue } from './model.js?v=2026-12-05.09';
+import { boldSelf, meFinder, pubVenue } from './model.js?v=2026-12-05.10';
 // CV styles: the presets, the options a style is made of, and the pieces of text that
 // change with them (references, refereed marks). Used by render.js (page and PDF),
 // docx.js (Word) and tex.js (.tex), and by the Style panel.
@@ -35,6 +35,7 @@ export const OPTIONS = [
 
 export const PRESETS = [
   { id: 'margin', v: 1, name: 'Margin', sub: 'Headings in the margin, in small caps: your LaTeX CV.',
+    credit: 'Based on the LaTeX CV by Theodore P. Pavlic (© 2007–2011).',
     o: { header: 'split', heads: 'margin', dates: 'left', aos: 'section', density: 'normal', font: 'lm', fontSize: 10, accent: 'none', cite: 'apa', me: 'bold', ref: 'star', footer: 'full' } },
   { id: 'market', v: 1, name: 'Centred, AOS first', sub: 'Centred name, AOS/AOC first, ruled headings, dates right.',
     o: { header: 'center', heads: 'ruled', dates: 'right', aos: 'top', density: 'normal', font: 'times', fontSize: 11, accent: 'none', cite: 'title', me: 'plain', ref: 'word', footer: 'num' } },
@@ -156,13 +157,55 @@ export function styleFor(id, paper = 'letter') {
 }
 // The stored style for these options: the CV's own preset (at its version) plus what differs,
 // or another preset when the options now match it exactly.
+// Sizes the user set (margins, spacing, columns) stay as they are.
 export function styleFrom(o, prev) {
   const cur = upgradeStyle(prev), m = matchPreset(o);
   const base = m && m !== parseBase(cur.base).p.id ? styleFor(m).base : cur.base;
   const set = diffSet(toTree(o), toTree(presetOpts(base)));
   if (set['text.size'] != null) set['text.size'] = +set['text.size'];
+  const choice = new Set(Object.values(PATHS));
+  for (const [k, v] of Object.entries(cur.set)) if (!choice.has(k)) set[k] = v;
   return { base, set };
 }
+
+/* ---------------------------------------------------------------- sizes the user sets */
+// Each size the Style panel offers: its path, label, what it's measured in ('len' in mm, shown in
+// the chosen unit; 'pt'; or 'x', a multiple of the type size), and its step.
+export const SIZES = [
+  { path: 'page.margins.top', l: 'Top', kind: 'len' }, { path: 'page.margins.bottom', l: 'Bottom', kind: 'len' },
+  { path: 'page.margins.left', l: 'Left', kind: 'len' }, { path: 'page.margins.right', l: 'Right', kind: 'len' },
+  { path: 'text.line', l: 'Line height', kind: 'x', step: 0.02 },
+  { path: 'text.sectionGap', l: 'Before each section', kind: 'pt', step: 1 },
+  { path: 'text.groupGap', l: 'Between groups and references', kind: 'pt', step: 1 },
+  { path: 'text.entryGap', l: 'Between entries', kind: 'pt', step: 0.5 },
+  { path: 'heads.width', l: 'Heading column', kind: 'len', when: (o) => o.heads === 'margin' },
+  { path: 'heads.gap', l: 'Space after it', kind: 'len', when: (o) => o.heads === 'margin' },
+  { path: 'dates.width', l: 'Date column', kind: 'len', when: (o) => o.dates === 'left' },
+];
+// The value a size has now (set, or from the preset and Spacing), in its stored unit (mm or pt).
+export function sizeNow(o, path) {
+  const m = metrics(o), mm = (ptv) => r2(ptv / PT);
+  return {
+    'page.margins.top': mm(m.margins.top), 'page.margins.bottom': mm(m.margins.bottom), 'page.margins.left': mm(m.margins.left), 'page.margins.right': mm(m.margins.right),
+    'text.line': m.line, 'text.sectionGap': m.sectionGap, 'text.groupGap': m.groupGap, 'text.entryGap': m.entryGap,
+    'heads.width': mm(m.head.width), 'heads.gap': mm(m.head.gap), 'dates.width': mm(m.date.width),
+  }[path];
+}
+// Set one size (in its stored unit). Returns the new style and the value kept, which is held
+// within LIMITS: { style, value, held } (held: true when it was out of range).
+export function setSize(st, path, v) {
+  const s = upgradeStyle(st), [lo, hi] = LIMITS[path], n = Math.round(+v * 100) / 100;
+  if (!Number.isFinite(n)) return { style: s, value: null, held: false };
+  const value = Math.min(hi, Math.max(lo, n));
+  return { style: { base: s.base, set: { ...s.set, [path]: value } }, value, held: value !== n };
+}
+// Back to the preset's value for one path (or every path, keeping the paper size).
+export function resetSize(st, path) { const s = upgradeStyle(st), set = { ...s.set }; delete set[path]; return { base: s.base, set }; }
+export function resetStyle(st) { const s = upgradeStyle(st); return { base: s.base, set: s.set['page.size'] ? { 'page.size': s.set['page.size'] } : {} }; }
+// What the user changed from the preset (the paper size isn't counted: it's a fact, not a look).
+export function changes(st) { return Object.keys(upgradeStyle(st).set).filter((k) => k !== 'page.size'); }
+export const limitsOf = (path) => LIMITS[path];
+export const MM_PER = { mm: 1, in: 25.4, pt: 25.4 / 72 };
 // A newer version of the CV's built-in style, if Vita has one: { id, name, v }.
 export function styleUpdate(st) {
   const { p, v } = parseBase(upgradeStyle(st).base);

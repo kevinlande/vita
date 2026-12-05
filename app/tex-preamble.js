@@ -1,6 +1,9 @@
-// The LaTeX preamble of the original CV (comments removed), used by tex.js.
+// The LaTeX preamble of the original CV (comments removed), used by tex.js. The Margin style and
+// this preamble are based on the CV template by Theodore P. Pavlic, Copyright (c) 2007, 2008,
+// 2009, 2010, 2011 by Theodore P. Pavlic; the .tex says so in its first lines.
 // {{fontSize}} and {{paper}} are filled in from the CV style.
-export const PREAMBLE = String.raw`\documentclass[{{fontSize}}pt]{article}
+export const PREAMBLE = String.raw`% Based on the CV template Copyright (c) 2007, 2008, 2009, 2010, 2011 by Theodore P. Pavlic
+\documentclass[{{fontSize}}pt]{article}
 \usepackage{changepage,tabularx,multicol}
 \def\changemargin#1#2{\list{}{\rightmargin#2\leftmargin#1}\item[]}
 \let\endchangemargin=\endlist

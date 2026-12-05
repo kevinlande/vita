@@ -1,18 +1,19 @@
-// Versions: ways of printing one CV. All versions share the CV's sections and entries;
-// each has its own selection (what's left out), section order, style and highlighting.
+// Versions: ways of printing one CV. All versions share the CV's sections, entries and style
+// (cv.style: one look for every version, set in Full); each has its own selection (what's left
+// out), section order and highlighting.
 //
-// In the file:  cv.versions = [{ id, name, mode, hide | show, order, style, highlight }],
+// In the file:  cv.versions = [{ id, name, mode, hide | show, order, highlight }],
 //               cv.current = the open version's id.
 //   mode 'all':    everything is in it except the ids in hide (new entries come in);
 //   mode 'picked': only the ids in show are in it (new entries stay out until ticked).
 //
-// While a version is open its selection, order, style and highlighting live where they always
-// have (the hidden flags, the order of cv.sections, cv.style, cv.highlight), so the editor and
+// While a version is open its selection, order and highlighting live where they always
+// have (the hidden flags, the order of cv.sections, cv.highlight), so the editor and
 // the renderers need not know about versions. syncOut() writes them back into the version;
 // syncIn() brings another version's in. The open version's own record may lag behind until
 // then: always read it through these functions.
 
-import { newId } from './model.js?v=2026-12-05.09';
+import { newId } from './model.js?v=2026-12-05.10';
 
 const clone = (x) => (x == null ? x : JSON.parse(JSON.stringify(x)));
 
@@ -29,11 +30,19 @@ function* things(cv) {
 
 // A CV from before versions gets one, "Full", holding what it had.
 export function ensureVersions(cv) {
-  if (!cv || (Array.isArray(cv.versions) && cv.versions.length && cv.versions.some((v) => v.id === cv.current))) return cv;
-  if (Array.isArray(cv.versions) && cv.versions.length) { cv.current = cv.versions[0].id; syncIn(cv, cv.current, true); return cv; }
-  cv.versions = [{ id: 'full', name: 'Full', mode: 'all', hide: [], order: [], style: null, highlight: null }];
-  cv.current = 'full';
-  syncOut(cv);
+  if (!cv) return cv;
+  if (!(Array.isArray(cv.versions) && cv.versions.length && cv.versions.some((v) => v.id === cv.current))) {
+    if (Array.isArray(cv.versions) && cv.versions.length) { cv.current = cv.versions[0].id; syncIn(cv, cv.current, true); }
+    else { cv.versions = [{ id: 'full', name: 'Full', mode: 'all', hide: [], order: [], highlight: null }]; cv.current = 'full'; syncOut(cv); }
+  }
+  return shareStyle(cv);
+}
+// Files from before versions shared one style kept a style in each version: every version now
+// takes Full's (the CV's own when Full is open, as its record may lag behind).
+function shareStyle(cv) {
+  const full = cv.versions[0];
+  if (cv.current !== full.id && full.style) cv.style = clone(full.style);
+  for (const v of cv.versions) delete v.style;
   return cv;
 }
 
@@ -46,13 +55,12 @@ export function syncOut(cv) {
   if (v.mode === 'picked') { v.show = [...things(cv)].filter((x) => !x.hidden && x.id).map((x) => x.id); delete v.hide; }
   else { v.hide = [...things(cv)].filter((x) => x.hidden && x.id).map((x) => x.id); delete v.show; }
   v.order = cv.sections.map((s) => s.id);
-  v.style = clone(cv.style) || null;
   const { saved, ...hl } = cv.highlight || {};
   v.highlight = cv.highlight ? hl : null;
   return cv;
 }
 
-// Open version id: its selection, order, style and highlighting become the CV's.
+// Open version id: its selection, order and highlighting become the CV's.
 // (Saved highlight ranges are shared by all versions.)
 export function syncIn(cv, id, keepCurrent) {
   const v = cv.versions.find((x) => x.id === id); if (!v) return cv;
@@ -71,7 +79,6 @@ export function syncIn(cv, id, keepCurrent) {
     cv.sections.forEach((s, i) => { if (pos.has(s.id)) last = pos.get(s.id); key.set(s, pos.has(s.id) ? pos.get(s.id) : last + 0.001 * (i + 1)); });
     cv.sections = [...cv.sections].sort((a, b) => key.get(a) - key.get(b));
   }
-  if (v.style) cv.style = clone(v.style);
   const saved = cv.highlight && cv.highlight.saved;
   cv.highlight = v.highlight ? clone(v.highlight) : (saved && saved.length ? { on: false, from: cv.highlight.from, to: cv.highlight.to, mode: cv.highlight.mode } : null);
   if (cv.highlight && saved) cv.highlight.saved = saved;
@@ -107,7 +114,7 @@ export function addVersion(cv, name, from = 'this') {
   const src = currentVersion(cv);
   const v = from === 'this'
     ? { ...clone(src), id: newId('v'), name }
-    : { id: newId('v'), name, mode: 'all', hide: [], order: clone(src.order), style: clone(src.style), highlight: null };
+    : { id: newId('v'), name, mode: 'all', hide: [], order: clone(src.order), highlight: null };
   cv.versions.splice(cv.versions.indexOf(src) + 1, 0, v);
   syncIn(cv, v.id, true);
   return v;
@@ -150,12 +157,12 @@ export function counts(cv) {
   return { secs, allSecs: cv.sections.length, entries, allEntries };
 }
 
-// A new version holding a snapshot's choices (what was in, the order, style, highlighting),
+// A new version holding a snapshot's choices (what was in, the order, highlighting),
 // applied to today's entries. snap: the snapshot's CV; it was saved with its version open.
 export function versionFromSnapshot(cv, snap, name) {
   const rec = clone(syncOut(clone(snap)).versions.find((v) => v.id === snap.current));
   syncOut(cv);
-  const v = { ...rec, id: newId('v'), name };
+  const v = { ...rec, id: newId('v'), name }; delete v.style;
   const at = cv.versions.indexOf(currentVersion(cv));
   cv.versions.splice(at + 1, 0, v);
   syncIn(cv, v.id, true);
