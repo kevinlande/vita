@@ -5,11 +5,11 @@
 //   inspector - the fields of whatever is selected, or a form (add a presentation, settings)
 // The same selection drives click-to-edit on the page view (main.js).
 
-import { KINDS, formatPub, blankItem, newId, slug, sortNewestFirst, isLit, lastKey, today, inlineSep, splitInlineSection } from './model.js?v=2026-12-05.02';
-import { toPlain } from './text.js?v=2026-12-05.02';
-import { cleanOrcid, crossrefWork, toRef, normDoi } from './orcid.js?v=2026-12-05.02';
-import { icon, KIND_ICON } from './icons.js?v=2026-12-05.02';
-import { currentVersion, inVersion, setIn, talkIn, counts, isFirst } from './versions.js?v=2026-12-05.02';
+import { KINDS, formatPub, blankItem, newId, slug, sortNewestFirst, isLit, lastKey, today, inlineSep, splitInlineSection } from './model.js?v=2026-12-05.03';
+import { toPlain } from './text.js?v=2026-12-05.03';
+import { cleanOrcid, crossrefWork, toRef, normDoi } from './orcid.js?v=2026-12-05.03';
+import { icon, KIND_ICON } from './icons.js?v=2026-12-05.03';
+import { currentVersion, inVersion, setIn, talkIn, counts, isFirst } from './versions.js?v=2026-12-05.03';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const LABELS = {
@@ -58,8 +58,8 @@ function field(name, value, label, kind) {
 }
 function hlSelect(it) {
   const v = it.hl === true ? 'on' : it.hl === false ? 'off' : '';
-  return '<label class="fld"><span>Highlight</span><select data-f="hl"><option value="">By date</option><option value="on"' + (v === 'on' ? ' selected' : '') +
-    '>Always</option><option value="off"' + (v === 'off' ? ' selected' : '') + '>Never</option></select></label>';
+  return '<label class="fld"><span>Highlight on the CV</span><select data-f="hl"><option value="">If it’s in the highlighted period</option><option value="on"' + (v === 'on' ? ' selected' : '') +
+    '>Always highlight it</option><option value="off"' + (v === 'off' ? ' selected' : '') + '>Never highlight it</option></select></label>';
 }
 function eyeBtn(hidden, what) {
   const t = where ? (hidden ? 'Left out of ' + where + '. Put it in' : 'In ' + where + '. Leave it out') : (hidden ? 'Hidden from the printed CV. Show it' : 'Shown in the printed CV. Hide it');

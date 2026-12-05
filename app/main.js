@@ -1,25 +1,25 @@
 // Vita: open the CV (Drive, or ?local for a test copy in this browser), edit it,
 // preview it, save it, and export it.
-import { renderCv, printCss } from './render.js?v=2026-12-05.02';
-import { toTexFile } from './tex.js?v=2026-12-05.02';
-import { importTex } from './importtex.js?v=2026-12-05.02';
-import { today, upgrade, rangePresets, isLit } from './model.js?v=2026-12-05.02';
-import { makeAuth, makeDrive, store } from './google.js?v=2026-12-05.02';
-import { makeDriveStorage, makeLocalStorage, decode, FIRST_TITLE } from './storage.js?v=2026-12-05.02';
-import { toDocx } from './docx.js?v=2026-12-05.02';
-import { defaultStyle } from './importtex.js?v=2026-12-05.02';
-import { makeEditor } from './editor.js?v=2026-12-05.02';
-import { makeStylePanel } from './stylepanel.js?v=2026-12-05.02';
-import { resolveStyle } from './cvstyle.js?v=2026-12-05.02';
-import { ensureVersions, syncIn, currentVersion, isFirst, addVersion, removeVersion, setMode, forSave, exportName, versionFromSnapshot, snapshotOf } from './versions.js?v=2026-12-05.02';
-import { icon } from './icons.js?v=2026-12-05.02';
-import { docxLines } from './importdocx.js?v=2026-12-05.02';
-import { pdfLines } from './importpdf.js?v=2026-12-05.02';
-import { checkOrcid, suggestOrcid, orcidOk } from './orcid.js?v=2026-12-05.02';
-import { makeOrcidSheet } from './orcidsheet.js?v=2026-12-05.02';
-import { texLines, isVitaTex } from './importtexlines.js?v=2026-12-05.02';
-import { makeReview } from './importreview.js?v=2026-12-05.02';
-import { mergeInto } from './importfind.js?v=2026-12-05.02';
+import { renderCv, printCss } from './render.js?v=2026-12-05.03';
+import { toTexFile } from './tex.js?v=2026-12-05.03';
+import { importTex } from './importtex.js?v=2026-12-05.03';
+import { today, upgrade, rangePresets, isLit, HL_COLORS } from './model.js?v=2026-12-05.03';
+import { makeAuth, makeDrive, store } from './google.js?v=2026-12-05.03';
+import { makeDriveStorage, makeLocalStorage, decode, FIRST_TITLE } from './storage.js?v=2026-12-05.03';
+import { toDocx } from './docx.js?v=2026-12-05.03';
+import { defaultStyle } from './importtex.js?v=2026-12-05.03';
+import { makeEditor } from './editor.js?v=2026-12-05.03';
+import { makeStylePanel } from './stylepanel.js?v=2026-12-05.03';
+import { resolveStyle } from './cvstyle.js?v=2026-12-05.03';
+import { ensureVersions, syncIn, currentVersion, isFirst, addVersion, removeVersion, setMode, forSave, exportName, versionFromSnapshot, snapshotOf } from './versions.js?v=2026-12-05.03';
+import { icon } from './icons.js?v=2026-12-05.03';
+import { docxLines } from './importdocx.js?v=2026-12-05.03';
+import { pdfLines } from './importpdf.js?v=2026-12-05.03';
+import { checkOrcid, suggestOrcid, orcidOk } from './orcid.js?v=2026-12-05.03';
+import { makeOrcidSheet } from './orcidsheet.js?v=2026-12-05.03';
+import { texLines, isVitaTex } from './importtexlines.js?v=2026-12-05.03';
+import { makeReview } from './importreview.js?v=2026-12-05.03';
+import { mergeInto } from './importfind.js?v=2026-12-05.03';
 
 const $ = (id) => document.getElementById(id);
 const local = new URLSearchParams(location.search).has('local');
@@ -133,7 +133,7 @@ function markSel() {
   el.classList.add('psel');
   const q = (k) => tools.querySelector('[data-pt="' + k + '"]');
   q('hl').hidden = !info.hasHl; q('hl').setAttribute('aria-pressed', String(info.lit));
-  { const t = info.lit ? 'Remove highlight' : 'Highlight'; q('hl').title = t; q('hl').querySelector('.sr-only').textContent = t; }
+  { const t = info.lit ? 'Remove this entry’s highlight' : 'Highlight this entry'; q('hl').title = t; q('hl').querySelector('.sr-only').textContent = t; }
   q('up').hidden = q('down').hidden = !info.canMove;
   q('up').setAttribute('aria-disabled', String(!info.canUp)); q('down').setAttribute('aria-disabled', String(!info.canDown));
   tools.hidden = false;
@@ -338,9 +338,9 @@ function vmenuFill() {
     '<button type="button" data-vdo="dup">Duplicate</button>' +
     '<button type="button" data-vdo="new">New version…</button>' +
     '<button type="button" data-vdo="snap">Save a snapshot…</button><hr>' +
-    '<div class="mh" id="vmodeH">New entries</div><div role="group" aria-labelledby="vmodeH">' +
-    '<button type="button" class="vmode" data-vmode="all" aria-pressed="' + (v.mode !== 'picked') + '">Come into this version</button>' +
-    '<button type="button" class="vmode" data-vmode="picked" aria-pressed="' + (v.mode === 'picked') + '">Stay out until I put them in</button></div>' +
+    '<div class="mh" id="vmodeH">Entries you add later</div><div role="group" aria-labelledby="vmodeH">' +
+    '<button type="button" class="vmode" data-vmode="all" aria-pressed="' + (v.mode !== 'picked') + '">Include</button>' +
+    '<button type="button" class="vmode" data-vmode="picked" aria-pressed="' + (v.mode === 'picked') + '">Don’t include</button></div>' +
     (more ? '<hr><button type="button" class="danger" data-vdo="del">Delete “' + escH(v.name) + '”</button>' : '');
 }
 function vnewFill() {
@@ -367,7 +367,7 @@ $('vtabs').addEventListener('click', (e) => {
     return;
   }
   const m = e.target.closest('[data-vmode]');
-  if (m) { setMode(cv, m.dataset.vmode); change(m.dataset.vmode === 'picked' ? 'New entries stay out of ' + currentVersion(cv).name : 'New entries come into ' + currentVersion(cv).name); vmenuFill(); return; }
+  if (m) { setMode(cv, m.dataset.vmode); change(m.dataset.vmode === 'picked' ? 'Entries you add later won’t be included in ' + currentVersion(cv).name : 'Entries you add later will be included in ' + currentVersion(cv).name); vmenuFill(); return; }
   const d = e.target.closest('[data-vdo]'); if (!d) return;
   closePops();
   const v = currentVersion(cv);
@@ -547,7 +547,8 @@ function togglePop(pop, btn) {
 }
 $('moreBtn').onclick = () => togglePop($('more'), $('moreBtn'));
 $('hlBtn').onclick = () => togglePop($('hlpop'), $('hlBtn'));
-document.addEventListener('click', (e) => { if (!e.target.closest('.menu')) closePops(); });
+// A click inside a panel that redrew itself (colours, periods) has a target no longer on the page: not an outside click.
+document.addEventListener('click', (e) => { if (e.target.isConnected && !e.target.closest('.menu')) closePops(); });
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape' || e.target.matches('[data-newsec-name]')) return;
   const b = closePops(); if (b) b.focus();
@@ -585,13 +586,15 @@ function hlFill() {
   fillSel($('hlFromY'), years.map((v) => [v, v]), fy);
   fillSel($('hlToY'), years.map((v) => [v, v]), ty);
   $('hlOn').checked = !!h.on;
+  const col = h.color || 'cyan';
+  $('hlColors').innerHTML = HL_COLORS.map(([k, name, hex]) => '<button type="button" class="sw" data-hlc="' + k + '" aria-pressed="' + (k === col) + '" aria-label="' + name + '" title="' + name + '" style="--c:#' + hex + '"></button>').join('');
   $('hlMode').value = h.mode || 'started';
   const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
   $('hlPresets').innerHTML = rangePresets().map((p, i) => '<button type="button" data-preset="' + i + '">' + p.name + '</button>').join('');
   $('hlSaved').innerHTML = h.saved.length ? '<span class="lbl">Saved</span>' + h.saved.map((p, i) =>
     '<span class="saved"><button type="button" data-saved="' + i + '">' + esc(p.name) + '</button><button type="button" class="x" data-unsave="' + i + '" aria-label="Forget ' + esc(p.name) + '">×</button></span>').join('') : '';
   const hand = byHand();
-  $('hlCount').textContent = (h.on ? countLit() + ' entries highlighted' : 'Off') + (hand ? '; ' + hand + ' set by hand.' : '.');
+  $('hlCount').textContent = (h.on ? countLit() + ' entries highlighted' : 'No highlighting') + (hand ? '; you chose for ' + hand + ' by hand.' : '.');
   $('hlReset').hidden = !hand;
 }
 function hlChanged(msg) { editor.render(); change(msg); hlFill(); }
@@ -610,13 +613,14 @@ $('hlpop').addEventListener('change', (e) => {
 });
 $('hlpop').addEventListener('click', (e) => {
   const h = hlState(); const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.hlc) { h.color = b.dataset.hlc; h.on = true; hlChanged(); const again = $('hlColors').querySelector('[data-hlc="' + h.color + '"]'); if (again) again.focus(); return; }
   if (b.dataset.preset) { const p = rangePresets()[+b.dataset.preset]; Object.assign(h, { from: p.from, to: p.to, on: true }); if (h.mode === 'picked') h.mode = 'started'; hlChanged(); }
   else if (b.dataset.saved) { const p = h.saved[+b.dataset.saved]; Object.assign(h, { from: p.from, to: p.to, mode: p.mode, on: true }); hlChanged(); }
   else if (b.dataset.unsave) { h.saved.splice(+b.dataset.unsave, 1); hlChanged(); }
-  else if (b.id === 'hlReset') { eachEntry((x) => { delete x.hl; }); hlChanged('Highlights set by hand cleared'); $('hlMode').focus(); }
+  else if (b.id === 'hlReset') { eachEntry((x) => { delete x.hl; }); hlChanged('Entry-by-entry highlight choices cleared'); $('hlMode').focus(); }
   else if (b.id === 'hlSave') {
     const name = $('hlName').value.trim();
-    if (!name) { $('hlName').focus(); announce('Type a name for the range first.'); return; }
+    if (!name) { $('hlName').focus(); announce('Type a name for the period first.'); return; }
     h.saved = h.saved.filter((p) => p.name !== name); h.saved.push({ name, from: h.from, to: h.to, mode: h.mode });
     $('hlName').value = ''; hlChanged('Saved “' + name + '”');
   }

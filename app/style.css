@@ -93,11 +93,19 @@ body:has(.ws.setting-up) .brand { width: auto; background: none; border-right: 0
 .mmenu .mh { margin: 6px 10px 2px; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .mmenu hr { margin: 4px 6px; }
 .pop input[type=file] { display: none; }
-.hlpop { min-width: 320px; padding: 14px; gap: 10px; }
+.hlpop { min-width: 320px; width: 360px; padding: 14px; gap: 10px; }
+.hlwhat { margin: 0; font-size: 12.5px; line-height: 1.45; color: var(--muted); }
 .hlrange { display: flex; gap: 6px; align-items: center; font-size: 13px; }
 .hlrange span { width: 40px; color: var(--muted); }
 .hlpop select, .hlsave input { font-size: 13px; padding: 5px 8px; border: 1px solid var(--line2); border-radius: 8px; background: var(--bg); }
 .hlpop .fld select { width: 100%; }
+.hlcolors { display: flex; gap: 6px; align-items: center; font-size: 13px; }
+.hlcolors > span:first-child { width: 40px; color: var(--muted); }
+.hlsw { display: flex; gap: 6px; }
+.hlsw .sw { width: 26px; height: 26px; border-radius: 50%; border: 1px solid rgba(0,0,0,.18); background: var(--c); cursor: pointer; padding: 0; position: relative; }
+.hlsw .sw[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent); }
+.hlsw .sw[aria-pressed="true"]::after { content: "✓"; position: absolute; inset: 0; display: grid; place-items: center; font-size: 13px; font-weight: 700; color: #222; }
+@media (pointer: coarse) { .hlsw .sw { width: 36px; height: 36px; } }
 .hlpresets, .hlsaved { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .hlpop .hlpresets button, .hlpop .hlsaved button, .hlsave button { font-size: 12.5px; height: 28px; padding: 0 10px; border: 1px solid var(--line2); border-radius: 999px; background: var(--bg); cursor: pointer; }
 @media (hover: hover) { .hlpop .hlpresets button:hover, .hlpop .hlsaved button:hover { background: var(--hover); } }
@@ -394,7 +402,7 @@ body.moving, body.moving * { -webkit-user-select: none !important; user-select: 
 .cv .talk.after { display: block; }
 .cv .talk.after { padding-left: 1em; text-indent: -1em; }
 .cv .cols { margin: 0; padding: 0; list-style: none; }
-.cv .hl { background: #9ff0f0; box-shadow: 0 0 0 1px #9ff0f0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.cv .hl { background: var(--hl, #9ff0f0); box-shadow: 0 0 0 1px var(--hl, #9ff0f0); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .cv .bytalk .tgroup { margin-bottom: var(--rg); break-inside: avoid; }
 .cv .bytalk .tgtitle { font-style: italic; }
 .cv .bytalk .row { padding-left: 1em; }

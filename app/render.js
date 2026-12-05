@@ -2,9 +2,9 @@
 // original CV's layout: section names in a left margin column (small caps), name and rule
 // on top, "Lande CV (date), N of M" at the foot of each printed page.
 
-import { toHtml } from './text.js?v=2026-12-05.02';
-import { grouped, visibleSections, today, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep } from './model.js?v=2026-12-05.02';
-import { resolveStyle, formatPubStyled, refMark, aosSections, showNote, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-05.02';
+import { toHtml } from './text.js?v=2026-12-05.03';
+import { grouped, visibleSections, today, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex } from './model.js?v=2026-12-05.03';
+import { resolveStyle, formatPubStyled, refMark, aosSections, showNote, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-05.03';
 
 const h = toHtml;
 
@@ -76,8 +76,8 @@ function sectionBody(s, cv, o) {
 }
 
 // The CSS custom properties and classes a style sets on the article.
-export function styleAttrs(o) {
-  const vars = '--cv-font:' + FONTS[o.font].css + ';--cv-size:' + o.fontSize + 'pt;--ac:#' + ACCENTS[o.accent] + ';';
+export function styleAttrs(o, hl = '9FF0F0') {
+  const vars = '--cv-font:' + FONTS[o.font].css + ';--cv-size:' + o.fontSize + 'pt;--ac:#' + ACCENTS[o.accent] + ';--hl:#' + hl + ';';
   return ' class="cv hd-' + o.heads + ' d-' + o.dates + ' hdr-' + o.header + ' dn-' + o.density + ' f-' + o.font + (o.accent !== 'none' ? ' accent' : '') + '" style=\'' + vars + '\'';
 }
 
@@ -88,7 +88,7 @@ export function renderCv(cv, opts = {}) {
   const surname = (p.citeName || p.name).split(',')[0].trim().split(' ').pop();
   const mail = p.email ? '<a href="mailto:' + p.email + '">' + h(p.email) + '</a>' : '';
   const web = p.website ? h('[' + p.website + '](' + p.website + ')') : '';
-  let html = '<article' + styleAttrs(o) + ' data-foot="' + h(surname) + '">';
+  let html = '<article' + styleAttrs(o, hlHex(cv.highlight)) + ' data-foot="' + h(surname) + '">';
   if (o.header === 'split') {
     const right = [];
     if (mail) right.push('<em>E-mail:</em> ' + mail);

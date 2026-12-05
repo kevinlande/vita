@@ -3,9 +3,9 @@
 // and first entries, and the lines that weren't placed. Changes go into `fix` and the finder
 // (importfind.js) runs again, so the two sides always agree.
 
-import { findCv } from './importfind.js?v=2026-12-05.02';
-import { KINDS, formatPub, talkTitle } from './model.js?v=2026-12-05.02';
-import { toHtml } from './text.js?v=2026-12-05.02';
+import { findCv } from './importfind.js?v=2026-12-05.03';
+import { KINDS, formatPub, talkTitle } from './model.js?v=2026-12-05.03';
+import { toHtml } from './text.js?v=2026-12-05.03';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const AS = { name: 'Name', contact: 'Contact', title: 'Title', heading: 'Heading', dated: 'Dated', entry: 'Entry', ref: 'Reference',

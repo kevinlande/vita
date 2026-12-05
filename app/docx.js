@@ -4,12 +4,13 @@
 // put headings above their entries. Highlighted entries are shaded cyan; the footer is
 // "Lande CV (date), page N of M", a page number, or nothing. Word, Pages and Google Docs open it.
 
-import { parseInline, fullUrl } from './text.js?v=2026-12-05.02';
-import { grouped, visibleSections, today, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep } from './model.js?v=2026-12-05.02';
-import { resolveStyle, formatPubStyled, refMark, aosSections, showNote, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-05.02';
-import { zip } from './zip.js?v=2026-12-05.02';
+import { parseInline, fullUrl } from './text.js?v=2026-12-05.03';
+import { grouped, visibleSections, today, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex } from './model.js?v=2026-12-05.03';
+import { resolveStyle, formatPubStyled, refMark, aosSections, showNote, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-05.03';
+import { zip } from './zip.js?v=2026-12-05.03';
 
-const LINK = '00004D', HL = '9FF0F0';
+const LINK = '00004D';
+let HL = '9FF0F0';   // the highlight colour, set from the CV in toDocx
 const TW = 20;                       // twips per point
 const IN = 1440;                     // twips per inch
 const x = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -31,6 +32,7 @@ export function toDocx(cv, opts = {}) {
   const D = { airy: { gap: 16, rg: 7, line: 270 }, normal: { gap: 12, rg: 6, line: 245 }, compact: { gap: 7, rg: 3, line: 228 } }[o.density];
   const surname = (p.citeName || p.name).split(',')[0].trim().split(' ').pop();
   const hl = cv.highlight;
+  HL = hlHex(hl);
   const links = [];
 
   /* ---- runs ---- */

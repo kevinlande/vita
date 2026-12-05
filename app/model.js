@@ -280,6 +280,11 @@ export function spans(str) {
   return out;
 }
 
+// Highlight colours: light enough that black text stays easy to read, on screen and in print.
+export const HL_COLORS = [['cyan', 'Cyan', '9FF0F0'], ['yellow', 'Yellow', 'FFF09E'], ['green', 'Green', 'C4F0BE'],
+  ['pink', 'Pink', 'FFD0DE'], ['lilac', 'Lilac', 'DDD3F4'], ['grey', 'Grey', 'E2E2E2']];
+export function hlHex(hl) { const c = HL_COLORS.find(([k]) => k === (hl && hl.color)); return (c || HL_COLORS[0])[2]; }
+
 // Is this entry lit for the range? (Manual hl wins.)
 export function isLit(item, kind, hl, now = thisMonth()) {
   if (!hl || !hl.on) return false;
