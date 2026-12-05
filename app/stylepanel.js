@@ -7,10 +7,10 @@
 import { OPTIONS, PRESETS, SIZES, resolveStyle, matchPreset, styleFor, styleFrom, styleUpdate, updateStyle,
   sizeNow, setSize, resetSize, resetStyle, changes, limitsOf, upgradeStyle, MM_PER, ACCENTS,
   setRunning, runningOf, slotParts, fieldText, TOKENS, SECTION_SIZES, setSectionValue, sectionSizeNow, aosSections,
-  styleFile, readStyleFile, applyStyle, sameStyle, HEAD_KEYS, CONTACT, styleValueNow, setStyleValue } from './cvstyle.js?v=2026-12-05.16';
-import { today, visibleSections } from './model.js?v=2026-12-05.16';
-import { renderCv } from './render.js?v=2026-12-05.16';
-import { icon } from './icons.js?v=2026-12-05.16';
+  styleFile, readStyleFile, applyStyle, sameStyle, HEAD_KEYS, CONTACT, styleValueNow, setStyleValue, fitHeads, metrics } from './cvstyle.js?v=2026-12-05.17';
+import { today, visibleSections } from './model.js?v=2026-12-05.17';
+import { renderCv } from './render.js?v=2026-12-05.17';
+import { icon } from './icons.js?v=2026-12-05.17';
 
 const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 const OPT = Object.fromEntries(OPTIONS.flatMap((g) => g.items).map((x) => [x.k, x]));
@@ -99,10 +99,19 @@ export function makeStylePanel(el, { getCv, change, onClose, onPeek }) {
   // Headings: what this layout lets you change.
   function headsGroup(o, set) {
     const k = HEAD_KEYS[o.heads];
-    return '<p class="hint" style="margin:0 0 8px">For the ' + esc(OPT.heads.v.find(([v]) => v === o.heads)[1].toLowerCase()) + ' headings.</p>' +
+    const where = { margin: 'in the margin', ruled: 'above the entries, ruled', caps: 'in centred capitals', bar: 'with a colour bar', run: 'small and bold' }[o.heads];
+    return '<p class="hint" style="margin:0 0 8px">For headings ' + where + '.</p>' +
       vchoice(o, 'heads.weight') + vchoice(o, 'heads.caps') + (k.includes('align') ? vchoice(o, 'heads.align') : '') +
       (k.includes('rule') ? '<div class="chks">' + vcheck(o, 'heads.rule', 'Line under it') + '</div>' : '') +
-      '<div class="szs" role="group" aria-label="Heading sizes">' + ['heads.size', 'heads.spacing', 'heads.after'].map((p) => size(o, set, p)).join('') + '</div>';
+      '<div class="szs" role="group" aria-label="Heading sizes">' + ['heads.size', 'heads.spacing', 'heads.after'].map((p) => size(o, set, p)).join('') + '</div>' + fitNote(o);
+  }
+  // In the margin, headings too wide for the column are set smaller (and the column widened).
+  function fitNote(o) {
+    const m = metrics(o), f = fitHeads(m, getCv(), o);
+    if (!f.hd.fitted) return '';
+    const x = SZ['heads.width'], wider = f.head.width > m.head.width;
+    return '<p class="hint">So every heading fits its column, they’re set at ' + f.hd.size + ' × type size' +
+      (wider ? ' and the column is widened to ' + toShown(x, f.head.width * MM_PER.pt) + ' ' + unit() : '') + '.</p>';
   }
   // Name and contact: the name's size, which details show and in what order, the address, labels.
   function nameGroup(o, set) {

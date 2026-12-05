@@ -2,11 +2,11 @@
 // (cvstyle.js): typeface, size, colour, spacing, references, refereed marks, header and footer,
 // and the layout (tex-layout.js redefines the commands for headings above and other dates).
 
-import { PREAMBLE } from './tex-preamble.js?v=2026-12-05.16';
-import { layoutTex, sectionTex, nameBlockTex, contactTex, aosTex, datedTex, original } from './tex-layout.js?v=2026-12-05.16';
-import { toTex } from './text.js?v=2026-12-05.16';
-import { grouped, visibleSections, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex } from './model.js?v=2026-12-05.16';
-import { resolveStyle, metrics, formatPubStyled, refMark, aosSections, showNote, runningOf, slotParts, fieldText, sectionOf, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-05.16';
+import { PREAMBLE } from './tex-preamble.js?v=2026-12-05.17';
+import { layoutTex, sectionTex, nameBlockTex, contactTex, aosTex, datedTex, original } from './tex-layout.js?v=2026-12-05.17';
+import { toTex } from './text.js?v=2026-12-05.17';
+import { grouped, visibleSections, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex } from './model.js?v=2026-12-05.17';
+import { resolveStyle, metrics, fitHeads, formatPubStyled, refMark, aosSections, showNote, runningOf, slotParts, fieldText, sectionOf, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-05.17';
 
 // Highlighting (only added when something is lit): rows get a cyan band, references a cyan box.
 const HL_MACROS = String.raw`
@@ -136,7 +136,7 @@ export function toTexFile(cv) {
   let pre = PREAMBLE.replace('{{fontSize}}', String(o.fontSize)).replace('{{paper}}', o.paper === 'a4' ? 'a4' : 'letter')
     .replace('{{surname}}', toTex(surname));
   // The page and its columns, from metrics() (the numbers the page and Word use).
-  const m = metrics(o), mg = m.margins, above = o.heads !== 'margin';
+  const m = fitHeads(metrics(o), cv, o), mg = m.margins, above = o.heads !== 'margin';
   pre = pre.replace('marginparwidth=1.2in,', 'marginparwidth=' + m.head.width + 'pt,').replace('marginparsep=.05in,', 'marginparsep=' + m.head.gap + 'pt,')
     .replace('margin=1in,               % 1 inch margins', 'top=' + mg.top + 'pt, bottom=' + mg.bottom + 'pt, left=' + mg.left + 'pt, right=' + mg.right + 'pt,')
     .replace(/p\{42pt\}/g, 'p{' + m.date.width + 'pt}').replace(/p\{60pt\}/g, 'p{' + m.date.wide + 'pt}');

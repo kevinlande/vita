@@ -1,4 +1,4 @@
-import { boldSelf, meFinder, pubVenue } from './model.js?v=2026-12-05.16';
+import { boldSelf, meFinder, pubVenue, visibleSections } from './model.js?v=2026-12-05.17';
 // CV styles: the presets, the options a style is made of, and the pieces of text that
 // change with them (references, refereed marks). Used by render.js (page and PDF),
 // docx.js (Word) and tex.js (.tex), and by the Style panel.
@@ -437,6 +437,28 @@ export function metrics(o, layout = o.heads) {
     hang: en.hang != null ? mm(en.hang) : layout === 'margin' ? size : 21.6, hangSet: en.hang != null,
     bullet: en.bullet || 'none',
   };
+}
+
+// Your own headings in the margin: a title's longest word must fit the column, or Word breaks it
+// mid-word (and the page runs past it). Too wide, the headings are set smaller, to no less than 0.8 ×
+// the type size; still too wide, the column widens to fit. A word's width is estimated, as each output
+// sets it a little differently: ems per letter in each typeface (measured; the wider of the page's and
+// Word's), regular and bold, for capitals, small capitals and lower case, plus 4%.
+const LETTER = {
+  lm: { up: [0.68, 0.78], sc: [0.56, 0.56], low: [0.46, 0.53] }, times: { up: [0.63, 0.67], sc: [0.44, 0.47], low: [0.43, 0.46] },
+  palatino: { up: [0.66, 0.69], sc: [0.47, 0.49], low: [0.48, 0.5] }, garamond: { up: [0.66, 0.69], sc: [0.47, 0.49], low: [0.48, 0.5] },
+  baskerville: { up: [0.66, 0.69], sc: [0.44, 0.44], low: [0.43, 0.52] }, sans: { up: [0.66, 0.72], sc: [0.46, 0.48], low: [0.48, 0.52] },
+};
+export function fitHeads(m, cv, o) {
+  const H = m.hd; if (!H.own || o.heads !== 'margin') return m;
+  const L = LETTER[o.font] || LETTER.lm, b = H.weight === 'bold' ? 1 : 0;
+  const em = (w) => 1.04 * [...w].reduce((t, c) => t + H.spacing + (H.caps === 'all' || /\p{Lu}/u.test(c) ? L.up[b] : H.caps === 'small' && /\p{Ll}/u.test(c) ? L.sc[b] : L.low[b]), 0);
+  const titles = [...visibleSections(cv).filter((x) => x.items.length).map((x) => x.title), ...(o.header === 'split' ? ['Contact Information'] : [])];
+  const widest = Math.max(0, ...titles.flatMap((t) => String(t).split(/\s+/)).map(em)) * o.fontSize;   // pt at 1 × type size
+  if (!widest || H.size * widest <= m.head.width - 6) return m;
+  const size = Math.max(Math.min(H.size, 0.8), Math.floor((m.head.width - 6) / widest * 100) / 100);
+  const width = Math.min(LIMITS['heads.width'][1] * PT, Math.max(m.head.width, Math.ceil(size * widest + 6)));
+  return { ...m, hd: { ...H, size, fitted: true }, head: { ...m.head, width } };
 }
 
 export const FONTS = {

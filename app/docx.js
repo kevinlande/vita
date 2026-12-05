@@ -4,10 +4,10 @@
 // put headings above their entries. Highlighted entries are shaded cyan; the footer is
 // "Lande CV (date), page N of M", a page number, or nothing. Word, Pages and Google Docs open it.
 
-import { parseInline, fullUrl } from './text.js?v=2026-12-05.16';
-import { grouped, visibleSections, today, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex } from './model.js?v=2026-12-05.16';
-import { resolveStyle, metrics, formatPubStyled, refMark, aosSections, showNote, runningOf, slotParts, fieldText, sectionOf, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-05.16';
-import { zip } from './zip.js?v=2026-12-05.16';
+import { parseInline, fullUrl } from './text.js?v=2026-12-05.17';
+import { grouped, visibleSections, today, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex } from './model.js?v=2026-12-05.17';
+import { resolveStyle, metrics, fitHeads, formatPubStyled, refMark, aosSections, showNote, runningOf, slotParts, fieldText, sectionOf, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-05.17';
+import { zip } from './zip.js?v=2026-12-05.17';
 
 const LINK = '00004D';
 let HL = '9FF0F0';   // the highlight colour, set from the CV in toDocx
@@ -22,7 +22,7 @@ export function toDocx(cv, opts = {}) {
   const FONT = FONTS[o.font].word;
   const AC = ACCENTS[o.accent], coloured = o.accent !== 'none';
   const a4 = o.paper === 'a4';
-  const m = metrics(o), tw = (ptv) => Math.round(ptv * TW);   // the layout's numbers, pt -> twips
+  const m = fitHeads(metrics(o), cv, o), tw = (ptv) => Math.round(ptv * TW);   // the layout's numbers, pt -> twips
   const pageW = tw(m.page.w), pageH = tw(m.page.h);
   const textW = pageW - tw(m.margins.left) - tw(m.margins.right);
   const margin = o.heads === 'margin';
@@ -133,20 +133,22 @@ export function toDocx(cv, opts = {}) {
   }
   // A borderless table row of [width, paragraphs] cells, kept on one page and shaded when highlighted;
   // indented as a whole (the cells' paragraphs aren't).
+  // In the margin layout the row is a table in a table's cell: Word starts it at the cell's text whatever
+  // its indent, and clips paragraphs' shading there too, so the row's first cell has no padding (measured).
   // Word shades a paragraph a little past its text (29 twips each side, measured); the row reaches
   // (the table's indent is to its first cell's text, so that cell's padding moves its edge out)
   // as far, its first and last cells padded by the same, so text and shading line up with paragraphs.
   const OVER = 29;
   function row(indent, shd, cells) {
     const b0 = base; base = 0;
-    const last = cells.length - 1;
+    const last = cells.length - 1, L = margin ? 0 : OVER;
     const tc = cells.map(([w, p], i) => {
-      const mar = (i === 0 ? '<w:left w:w="' + OVER + '" w:type="dxa"/>' : '') + (i === last ? '<w:right w:w="' + OVER + '" w:type="dxa"/>' : '');
-      const cw = w + (i === 0 ? OVER : 0) + (i === last ? OVER : 0);
+      const mar = (i === 0 && L ? '<w:left w:w="' + L + '" w:type="dxa"/>' : '') + (i === last ? '<w:right w:w="' + OVER + '" w:type="dxa"/>' : '');
+      const cw = w + (i === 0 ? L : 0) + (i === last ? OVER : 0);
       return '<w:tc><w:tcPr><w:tcW w:w="' + cw + '" w:type="dxa"/>' + (mar ? '<w:tcMar>' + mar + '</w:tcMar>' : '') + (shd ? '<w:shd w:val="clear" w:color="auto" w:fill="' + HL + '"/>' : '') + '</w:tcPr>' + (typeof p === 'function' ? p() : p) + '</w:tc>';
     }).join('');
     base = b0;
-    const widths = cells.map(([w], i) => w + (i === 0 ? OVER : 0) + (i === last ? OVER : 0));
+    const widths = cells.map(([w], i) => w + (i === 0 ? L : 0) + (i === last ? OVER : 0));
     return '<w:tbl><w:tblPr><w:tblW w:w="' + widths.reduce((t, w) => t + w, 0) + '" w:type="dxa"/><w:tblInd w:w="' + (indent + base) + '" w:type="dxa"/><w:tblLayout w:type="fixed"/>' +
       '<w:tblBorders><w:top w:val="nil"/><w:left w:val="nil"/><w:bottom w:val="nil"/><w:right w:val="nil"/><w:insideH w:val="nil"/><w:insideV w:val="nil"/></w:tblBorders>' +
       '<w:tblCellMar><w:left w:w="0" w:type="dxa"/><w:right w:w="0" w:type="dxa"/></w:tblCellMar></w:tblPr>' +

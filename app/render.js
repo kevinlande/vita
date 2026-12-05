@@ -2,9 +2,9 @@
 // original CV's layout: section names in a left margin column (small caps), name and rule
 // on top, "Lande CV (date), N of M" at the foot of each printed page.
 
-import { toHtml } from './text.js?v=2026-12-05.16';
-import { grouped, visibleSections, today, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex } from './model.js?v=2026-12-05.16';
-import { resolveStyle, metrics, formatPubStyled, refMark, aosSections, showNote, runningOf, slotParts, fieldText, sectionOf, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-05.16';
+import { toHtml } from './text.js?v=2026-12-05.17';
+import { grouped, visibleSections, today, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex } from './model.js?v=2026-12-05.17';
+import { resolveStyle, metrics, fitHeads, formatPubStyled, refMark, aosSections, showNote, runningOf, slotParts, fieldText, sectionOf, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-05.17';
 
 const h = toHtml;
 
@@ -79,8 +79,7 @@ function sectionBody(s, cv, o) {
 // The CSS custom properties and classes a style sets on the article.
 const ORCID_ICON = '<svg class="orcid-ic" viewBox="0 0 256 256" aria-hidden="true"><path fill="#A6CE39" d="M256 128c0 70.7-57.3 128-128 128S0 198.7 0 128 57.3 0 128 0s128 57.3 128 128z"/><path fill="#fff" d="M86.3 186.2H70.9V79.1h15.4v107.1zM108.9 79.1h41.6c39.6 0 57 28.3 57 53.6 0 27.5-21.5 53.6-56.8 53.6h-41.8V79.1zm15.4 93.3h24.5c34.9 0 42.9-26.5 42.9-39.7 0-21.5-13.7-39.7-43.7-39.7h-23.7v79.4zM88.7 56.8c0 5.5-4.5 10.1-10.1 10.1s-10.1-4.6-10.1-10.1c0-5.6 4.5-10.1 10.1-10.1s10.1 4.6 10.1 10.1z"/></svg>';
 
-export function styleAttrs(o, hl = '9FF0F0') {
-  const m = metrics(o);
+export function styleAttrs(o, hl = '9FF0F0', m = metrics(o)) {
   // Lengths from metrics(), the same numbers Word and LaTeX use.
   const vars = '--cv-font:' + FONTS[o.font].css + ';--cv-size:' + o.fontSize + 'pt;--ac:#' + ACCENTS[o.accent] + ';--hl:#' + hl + ';' +
     '--lh:' + m.line + ';--gap:' + m.sectionGap + 'pt;--eg:' + m.entryGap + 'pt;--rg:' + m.groupGap + 'pt;' +
@@ -102,7 +101,7 @@ export function renderCv(cv, opts = {}) {
   const web = p.website ? h('[' + p.website + '](' + p.website + ')') : '';
   // The ORCID iD with its icon, linked to the record (as ORCID asks it to be shown).
   const orcid = p.orcid ? '<span class="orcid"><a href="https://orcid.org/' + h(p.orcid) + '" aria-label="ORCID iD ' + h(p.orcid) + '">' + ORCID_ICON + h(p.orcid) + '</a></span>' : '';
-  let html = '<article' + styleAttrs(o, hlHex(cv.highlight)) + ' data-foot="' + h(surname) + '">';
+  let html = '<article' + styleAttrs(o, hlHex(cv.highlight), fitHeads(metrics(o), cv, o)) + ' data-foot="' + h(surname) + '">';
   // The contact details the style shows, in its order, labelled or not; and the address.
   const nb = metrics(o).name, lab = (l) => nb.labels ? '<em>' + l + ':</em> ' : '';
   const shown = nb.contact.map((k) => k === 'email' ? mail && lab('E-mail') + mail : k === 'website' ? web && lab('Website') + web : orcid).filter(Boolean);
