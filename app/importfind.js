@@ -13,8 +13,8 @@
 // as: name | contact | title | heading | dated | entry | ref | talk | group | joined |
 //     unplaced | dropped
 
-import { newId, slug, upgrade } from './model.js?v=2026-12-05.01';
-import { parsePub } from './importtex.js?v=2026-12-05.01';
+import { newId, slug, upgrade } from './model.js?v=2026-12-05.02';
+import { parsePub } from './importtex.js?v=2026-12-05.02';
 
 const plain = (md) => String(md || '').replace(/\\([*\[\]\\])/g, '$1').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/\*+/g, '').replace(/\s+/g, ' ').trim();
 const unbold = (md) => String(md || '').replace(/^\*\*([\s\S]*)\*\*$/, '$1').replace(/\*\*/g, '').trim();

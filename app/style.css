@@ -115,7 +115,19 @@ body:has(.ws.setting-up) .brand { width: auto; background: none; border-right: 0
 .toast button:focus-visible { outline-color: var(--bg); }
 
 /* ---- workspace ---- */
-.ws { flex: 1; min-height: 0; display: grid; grid-template-columns: 248px minmax(0, 1fr) 340px; }
+.ws { flex: 1; min-height: 0; display: grid; grid-template-columns: 248px minmax(0, 1fr) var(--inspw, 340px); position: relative; }
+/* the details column: hidden with the toolbar button, resized from its edge (wide windows only) */
+@media (min-width: 1181px) {
+  .ws.insp-closed { grid-template-columns: 248px minmax(0, 1fr) 0; }
+  .ws.insp-closed > .insp, .ws.insp-closed > .inspgrip { display: none; }
+}
+.inspgrip { position: absolute; top: 0; bottom: 0; right: calc(var(--inspw, 340px) - 4px); width: 8px; z-index: 7; cursor: col-resize; touch-action: none; }
+.inspgrip::after { content: ""; position: absolute; top: 0; bottom: 0; left: 3px; width: 2px; background: transparent; transition: background .12s; }
+@media (hover: hover) { .inspgrip:hover::after { background: var(--accent); } }
+.inspgrip:focus-visible { outline: 0; } .inspgrip:focus-visible::after, body.resizing .inspgrip::after { background: var(--accent); }
+body.resizing { cursor: col-resize; user-select: none; }
+body.resizing .paper, body.resizing .list { pointer-events: none; }
+.ws.setting-up > .inspgrip, .ws.styling > .inspgrip, .ws.snapview > .inspgrip { display: none; }
 /* the page shrinks a little when it would not fit beside the panes */
 @media (min-width: 900px) and (max-width: 1480px) { .pagewrap .paper { zoom: .86; } }
 .side { overflow-y: auto; background: var(--side); border-right: 1px solid var(--line); padding: 10px 8px 40px; }
@@ -165,6 +177,9 @@ body:has(.ws.setting-up) .brand { width: auto; background: none; border-right: 0
 .lhead .seg { margin-right: 4px; }
 .lnote { margin: 8px 20px 0; font-size: 12.5px; color: var(--muted); }
 .lsec + .lsec { margin-top: 22px; }
+/* a hidden section stays in the column, faded; its "Hidden" / "Left out" tag and buttons stay clear */
+.lsec.hid > :not(.lhead), .lsec.hid .ltitle, .lsec.hid .lhead > .cnt { opacity: .45; transition: opacity .12s; }
+.lsec.hid:hover > :not(.lhead), .lsec.hid:focus-within > :not(.lhead), .lsec.hid:hover .ltitle, .lsec.hid:focus-within .ltitle { opacity: .7; }
 .lsec:last-of-type { min-height: 100%; }   /* so the last section can scroll up to the top too */
 .items { list-style: none; margin: 0; padding: 0; }
 .list .line { display: flex; align-items: center; gap: 2px; padding: 0 12px 0 8px; border-bottom: 1px solid var(--line); min-height: 40px; }
@@ -252,6 +267,9 @@ body.moving, body.moving * { -webkit-user-select: none !important; user-select: 
 .ptools button[aria-disabled="true"] { opacity: .35; cursor: default; }
 
 /* narrower windows: details float over the list */
+@media (max-width: 1180px) {
+  #inspBtn, .inspgrip { display: none !important; }
+}
 @media (max-width: 1180px) and (min-width: 900px) {
   :root { --sidew: 220px; }
   .ws { grid-template-columns: 220px minmax(0, 1fr) 0; position: relative; }

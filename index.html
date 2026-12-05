@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="vita-version" content="2026-12-05.01">
+<meta name="vita-version" content="2026-12-05.02">
 <title>Vita</title>
 <meta name="description" content="Your CV as data: edit it, print it, export LaTeX.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Vita">
-<link rel="stylesheet" href="app/style.css?v=2026-12-05.01">
+<link rel="stylesheet" href="app/style.css?v=2026-12-05.02">
 <style id="printcss"></style>
 <script src="config.js"></script>
 <script src="https://accounts.google.com/gsi/client" async></script>
-<script type="module" src="app/main.js?v=2026-12-05.01"></script>
+<script type="module" src="app/main.js?v=2026-12-05.02"></script>
 </head>
 <body>
 <header class="bar">
@@ -59,6 +59,7 @@
       <p class="hint hlcount"><span id="hlCount"></span> <button type="button" id="hlReset" class="linkish" hidden>Clear the ones set by hand</button></p>
     </div>
   </div>
+  <button type="button" id="inspBtn" class="b tb icon" aria-pressed="true" aria-controls="insp" aria-label="Details column" title="Show or hide the details column (⌥⌘D)"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg></button>
   <button type="button" id="undo" class="b icon ghost" title="Undo (⌘Z)" aria-label="Undo"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button>
   <button type="button" id="redo" class="b icon ghost" title="Redo (⇧⌘Z)" aria-label="Redo"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 14l5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/></svg></button>
   <div class="menu">
@@ -102,6 +103,7 @@
       </div>
     </div>
   </section>
+  <div id="inspGrip" class="inspgrip" role="separator" aria-orientation="vertical" aria-controls="insp" aria-label="Width of the details column" aria-valuemin="280" aria-valuemax="600" aria-valuenow="340" tabindex="0" title="Drag to resize; double-click for the usual width"></div>
   <aside id="insp" class="insp" aria-label="Details"></aside>
 </main>
 <div class="menu cvmenuwrap"><div class="pop cvmenu" id="cvmenu" hidden></div></div>

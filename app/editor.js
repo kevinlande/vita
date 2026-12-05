@@ -5,11 +5,11 @@
 //   inspector - the fields of whatever is selected, or a form (add a presentation, settings)
 // The same selection drives click-to-edit on the page view (main.js).
 
-import { KINDS, formatPub, blankItem, newId, slug, sortNewestFirst, isLit, lastKey, today, inlineSep, splitInlineSection } from './model.js?v=2026-12-05.01';
-import { toPlain } from './text.js?v=2026-12-05.01';
-import { cleanOrcid, crossrefWork, toRef, normDoi } from './orcid.js?v=2026-12-05.01';
-import { icon, KIND_ICON } from './icons.js?v=2026-12-05.01';
-import { currentVersion, inVersion, setIn, talkIn, counts, isFirst } from './versions.js?v=2026-12-05.01';
+import { KINDS, formatPub, blankItem, newId, slug, sortNewestFirst, isLit, lastKey, today, inlineSep, splitInlineSection } from './model.js?v=2026-12-05.02';
+import { toPlain } from './text.js?v=2026-12-05.02';
+import { cleanOrcid, crossrefWork, toRef, normDoi } from './orcid.js?v=2026-12-05.02';
+import { icon, KIND_ICON } from './icons.js?v=2026-12-05.02';
+import { currentVersion, inVersion, setIn, talkIn, counts, isFirst } from './versions.js?v=2026-12-05.02';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const LABELS = {
@@ -74,7 +74,6 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
   const side = ws.querySelector('#side'), list = ws.querySelector('#list'), insp = ws.querySelector('#insp');
   const expanded = new Set();
   let cur = null;   // the section picked in the sidebar (the list shows them all)
-  let peek = null;  // a hidden section picked in the sidebar: shown in the list until another is picked
   let sel = null;   // { t: 'person' | 'item' | 'talk' | 'event' | 'add' | 'settings', sec, id, title }
   let filter = '', newSec = false, refocus = null, listTimer = null;
 
@@ -113,7 +112,7 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
     if (next && next.sec) cur = next.sec;
     if (next && next.t === 'event') { const r2 = resolve(); if (r2.talk) expanded.add(r2.talk.id); }
     if (next) ws.dataset.pane = 'insp'; else if (ws.dataset.pane === 'insp') ws.dataset.pane = 'main';
-    if (onSelect) onSelect(next && ['item', 'talk', 'event'].includes(next.t) ? next.id : null);
+    if (onSelect) onSelect(next && ['item', 'talk', 'event'].includes(next.t) ? next.id : null, next);
   }
 
   /* ------------------------------------------------------------ sidebar */
@@ -180,13 +179,14 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
   // left out (hidden) aren't in it, unless one was just picked in the sidebar.
   function renderList(cv, f) {
     curSec();
-    const shown = cv.sections.filter((s) => (f ? secMatches(s, f) : !s.hidden || s.id === peek));
-    if (!shown.length) return '<div class="iempty"><p>' + (f ? 'Nothing matches “' + esc(filter) + '”.' : cv.sections.length ? 'Every section is left out. Show one with its eye in the sidebar.' : 'No sections yet.') + '</p></div>';
+    // Every section is in the column; one that's hidden (or left out of this version) is faded.
+    const shown = cv.sections.filter((s) => (f ? secMatches(s, f) : true));
+    if (!shown.length) return '<div class="iempty"><p>' + (f ? 'Nothing matches “' + esc(filter) + '”.' : 'No sections yet.') + '</p></div>';
     return shown.map((s) => listSection(cv, s, f)).join('');
   }
   function listSection(cv, s, f) {
     const lit = litCount(s, cv), talks = s.kind === 'talks', hid = 'lt-' + esc(s.id);
-    let h = '<section class="lsec" id="ls-' + esc(s.id) + '" data-sec="' + esc(s.id) + '" aria-labelledby="' + hid + '"><div class="lhead" data-sec="' + esc(s.id) + '" data-key="lh-' + esc(s.id) + '">' +
+    let h = '<section class="lsec' + (s.hidden ? ' hid' : '') + '" id="ls-' + esc(s.id) + '" data-sec="' + esc(s.id) + '" aria-labelledby="' + hid + '"><div class="lhead" data-sec="' + esc(s.id) + '" data-key="lh-' + esc(s.id) + '">' +
       '<button type="button" class="b icon ghost back" data-act="back-side" aria-label="All sections">' + icon('back') + '</button>' +
       '<h2 class="ltitle" id="' + hid + '">' + esc(toPlain(s.title)) + '</h2>' + hidTag(s.hidden) +
       '<span class="cnt">' + countOf(s) + (lit ? ' · <b class="newc">' + lit + ' new</b>' : '') + '</span><span class="sp"></span>';
@@ -552,7 +552,7 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
     }
     const s = secOf(b); if (!s) return;
     if (act === 'pick') {
-      cur = s.id; peek = s.hidden ? s.id : null;
+      cur = s.id;
       if (sel && sel.t === 'person') setSel(null);
       ws.dataset.pane = 'main'; render();
       spyOff = true; scrollToSec(s.id); requestAnimationFrame(() => { spyOff = false; });
@@ -561,7 +561,6 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
     if (act === 'eye') {
       const r = side.contains(b) ? null : resolve(selFromRow(b, s));
       if (r) toggleHidden(r); else if (s.hidden) delete s.hidden; else s.hidden = true;
-      if (!r && s.hidden && peek === s.id) peek = null;
       const host = b.closest('[data-ev], [data-key]');
       refocus = host ? (side.contains(b) ? '#side ' : '#list ') + (host.dataset.ev ? '[data-ev="' + host.dataset.ev + '"]' : '[data-key="' + CSS.escape(host.dataset.key) + '"]') + ' .eye' : null;
       change(); render(); return;

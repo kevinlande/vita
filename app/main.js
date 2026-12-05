@@ -1,25 +1,25 @@
 // Vita: open the CV (Drive, or ?local for a test copy in this browser), edit it,
 // preview it, save it, and export it.
-import { renderCv, printCss } from './render.js?v=2026-12-05.01';
-import { toTexFile } from './tex.js?v=2026-12-05.01';
-import { importTex } from './importtex.js?v=2026-12-05.01';
-import { today, upgrade, rangePresets, isLit } from './model.js?v=2026-12-05.01';
-import { makeAuth, makeDrive, store } from './google.js?v=2026-12-05.01';
-import { makeDriveStorage, makeLocalStorage, decode, FIRST_TITLE } from './storage.js?v=2026-12-05.01';
-import { toDocx } from './docx.js?v=2026-12-05.01';
-import { defaultStyle } from './importtex.js?v=2026-12-05.01';
-import { makeEditor } from './editor.js?v=2026-12-05.01';
-import { makeStylePanel } from './stylepanel.js?v=2026-12-05.01';
-import { resolveStyle } from './cvstyle.js?v=2026-12-05.01';
-import { ensureVersions, syncIn, currentVersion, isFirst, addVersion, removeVersion, setMode, forSave, exportName, versionFromSnapshot, snapshotOf } from './versions.js?v=2026-12-05.01';
-import { icon } from './icons.js?v=2026-12-05.01';
-import { docxLines } from './importdocx.js?v=2026-12-05.01';
-import { pdfLines } from './importpdf.js?v=2026-12-05.01';
-import { checkOrcid, suggestOrcid, orcidOk } from './orcid.js?v=2026-12-05.01';
-import { makeOrcidSheet } from './orcidsheet.js?v=2026-12-05.01';
-import { texLines, isVitaTex } from './importtexlines.js?v=2026-12-05.01';
-import { makeReview } from './importreview.js?v=2026-12-05.01';
-import { mergeInto } from './importfind.js?v=2026-12-05.01';
+import { renderCv, printCss } from './render.js?v=2026-12-05.02';
+import { toTexFile } from './tex.js?v=2026-12-05.02';
+import { importTex } from './importtex.js?v=2026-12-05.02';
+import { today, upgrade, rangePresets, isLit } from './model.js?v=2026-12-05.02';
+import { makeAuth, makeDrive, store } from './google.js?v=2026-12-05.02';
+import { makeDriveStorage, makeLocalStorage, decode, FIRST_TITLE } from './storage.js?v=2026-12-05.02';
+import { toDocx } from './docx.js?v=2026-12-05.02';
+import { defaultStyle } from './importtex.js?v=2026-12-05.02';
+import { makeEditor } from './editor.js?v=2026-12-05.02';
+import { makeStylePanel } from './stylepanel.js?v=2026-12-05.02';
+import { resolveStyle } from './cvstyle.js?v=2026-12-05.02';
+import { ensureVersions, syncIn, currentVersion, isFirst, addVersion, removeVersion, setMode, forSave, exportName, versionFromSnapshot, snapshotOf } from './versions.js?v=2026-12-05.02';
+import { icon } from './icons.js?v=2026-12-05.02';
+import { docxLines } from './importdocx.js?v=2026-12-05.02';
+import { pdfLines } from './importpdf.js?v=2026-12-05.02';
+import { checkOrcid, suggestOrcid, orcidOk } from './orcid.js?v=2026-12-05.02';
+import { makeOrcidSheet } from './orcidsheet.js?v=2026-12-05.02';
+import { texLines, isVitaTex } from './importtexlines.js?v=2026-12-05.02';
+import { makeReview } from './importreview.js?v=2026-12-05.02';
+import { mergeInto } from './importfind.js?v=2026-12-05.02';
 
 const $ = (id) => document.getElementById(id);
 const local = new URLSearchParams(location.search).has('local');
@@ -188,7 +188,7 @@ function change(kind) {
   if (!$('hlpop').hidden) hlFill();
 }
 function announce(t) { $('sr').textContent = ''; setTimeout(() => { $('sr').textContent = t; }, 30); }
-const editor = makeEditor($('ws'), { getCv: () => cv, change, announce, onSelect: () => requestAnimationFrame(markSel), sideExtra: () => snapsHtml(), sideTop: () => cvsHtml(),
+const editor = makeEditor($('ws'), { getCv: () => cv, change, announce, onSelect: (id, next) => { if (next && !inspOpen) setInsp(true); requestAnimationFrame(markSel); }, sideExtra: () => snapsHtml(), sideTop: () => cvsHtml(),
   hlStart: () => { const h = hlState(); h.on = true; h.mode = 'picked'; },
   orcid: { check: (from) => orcidSheet.open({ from }), find: () => suggestOrcid(cv) } });
 const orcidSheet = makeOrcidSheet($('orcid'), { getCv: () => cv, change, announce, render: () => editor.render() });
@@ -220,6 +220,52 @@ document.addEventListener('keydown', (e) => {
 });
 $('undo').onclick = () => step(undo, redo);
 $('redo').onclick = () => step(redo, undo);
+
+/* ---------------------------------------------------------------- the details column */
+// On wide windows the details column can be hidden (the toolbar button, or ⌥⌘D) to give the
+// page more room, and resized by dragging its edge (or with the arrow keys on the edge).
+// Picking an entry to edit shows it again. Both are remembered in this browser.
+const INSP_W = 340, INSP_MIN = 280, INSP_MAX = 600;
+let inspOpen = localStorage.getItem('vita.inspOpen') !== '0';
+function setInsp(open) {
+  inspOpen = open; localStorage.setItem('vita.inspOpen', open ? '1' : '0');
+  $('ws').classList.toggle('insp-closed', !open);
+  $('inspBtn').setAttribute('aria-pressed', String(open));
+  requestAnimationFrame(() => { markSel(); });
+}
+function inspMax() { const w = $('ws').clientWidth, side = $('side').offsetWidth; return Math.max(INSP_MIN, Math.min(INSP_MAX, w - side - 420)); }
+function setInspW(px, save = true) {
+  const w = Math.round(Math.max(INSP_MIN, Math.min(inspMax(), px)));
+  $('ws').style.setProperty('--inspw', w + 'px');
+  const g = $('inspGrip'); g.setAttribute('aria-valuenow', String(w)); g.setAttribute('aria-valuemax', String(inspMax()));
+  if (save) localStorage.setItem('vita.inspW', String(w));
+  return w;
+}
+setInspW(+localStorage.getItem('vita.inspW') || INSP_W, false);
+setInsp(inspOpen);
+$('inspBtn').onclick = () => { setInsp(!inspOpen); if (!inspOpen) announce('Details column hidden'); };
+document.addEventListener('keydown', (e) => {
+  if (e.altKey && (e.metaKey || e.ctrlKey) && e.code === 'KeyD') { e.preventDefault(); setInsp(!inspOpen); }
+});
+{
+  const g = $('inspGrip');
+  g.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    e.preventDefault(); g.setPointerCapture(e.pointerId); document.body.classList.add('resizing');
+    const right = $('ws').getBoundingClientRect().right;
+    const move = (ev) => setInspW(right - ev.clientX, false);
+    const up = () => { g.removeEventListener('pointermove', move); g.removeEventListener('pointerup', up); g.removeEventListener('pointercancel', up);
+      document.body.classList.remove('resizing'); setInspW(parseFloat(getComputedStyle($('ws')).getPropertyValue('--inspw')) || INSP_W); markSel(); };
+    g.addEventListener('pointermove', move); g.addEventListener('pointerup', up); g.addEventListener('pointercancel', up);
+  });
+  g.addEventListener('dblclick', () => { setInspW(INSP_W); markSel(); });
+  g.addEventListener('keydown', (e) => {
+    const now = +g.getAttribute('aria-valuenow');
+    const to = { ArrowLeft: now + 20, ArrowRight: now - 20, Home: INSP_MAX, End: INSP_MIN }[e.key];
+    if (to == null) return;
+    e.preventDefault(); setInspW(to); markSel();
+  });
+}
 
 /* ---------------------------------------------------------------- view */
 // List: the chosen section's entries. Page: the CV itself, click any line to edit it.
