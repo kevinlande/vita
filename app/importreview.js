@@ -3,9 +3,9 @@
 // and first entries, and the lines that weren't placed. Changes go into `fix` and the finder
 // (importfind.js) runs again, so the two sides always agree.
 
-import { findCv } from './importfind.js?v=2026-12-05.03';
-import { KINDS, formatPub, talkTitle } from './model.js?v=2026-12-05.03';
-import { toHtml } from './text.js?v=2026-12-05.03';
+import { findCv, respace } from './importfind.js?v=2026-12-05.04';
+import { KINDS, formatPub, talkTitle } from './model.js?v=2026-12-05.04';
+import { toHtml } from './text.js?v=2026-12-05.04';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const AS = { name: 'Name', contact: 'Contact', title: 'Title', heading: 'Heading', dated: 'Dated', entry: 'Entry', ref: 'Reference',
@@ -32,7 +32,7 @@ export function makeReview(root, { announce }) {
   function draw() {
     const { res, lines, sel } = st;
     const c = res.counts;
-    const leftKey = '<div class="rvkey" aria-hidden="true"><span><i class="k-h"></i>Heading</span><span><i class="k-d"></i>Date</span><span><i class="k-u"></i>Not placed</span><span><i class="k-x"></i>Dropped</span></div>';
+    const leftKey = '<div class="rvkey" aria-hidden="true"><span><i class="k-h"></i>Heading</span><span><i class="k-d"></i>Date</span><span><i class="k-j">↳</i>Joined to the line above</span><span><i class="k-u"></i>Not placed</span><span><i class="k-x"></i>Dropped</span></div>';
     const tools = sel == null ? '<p class="rvhint">Choose a line to change how it’s read.</p>' : lineTools(sel);
     const left = '<div class="rvl" role="region" aria-label="The file as read">' + leftKey +
       '<div class="rvtools" id="rvTools">' + tools + '</div>' +
@@ -60,10 +60,10 @@ export function makeReview(root, { announce }) {
 
   const plainLine = (l) => (l.cols ? l.cols.join('  ') : l.text).replace(/\\([*\\])/g, '$1').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/\*+/g, '');
   function lineHtml(l, i, info, on) {
-    const cls = { heading: 'h', dated: 'd', talk: 'd', ref: 'd', unplaced: 'u', dropped: 'x', name: 'n', title: 'x' }[info.as] || '';
-    let t = esc(plainLine(l));
+    const cls = { heading: 'h', dated: 'd', talk: 'd', ref: 'd', unplaced: 'u', dropped: 'x', name: 'n', title: 'x', joined: 'j' }[info.as] || '';
+    let t = esc(info.as === 'heading' ? respace(plainLine(l).trim()) : plainLine(l));
     if (info.date && cls === 'd') { const d = esc(info.raw || info.date); let at = t.indexOf(d), len = d.length; if (at < 0) { at = t.indexOf(d.slice(0, 4)); len = 4; } if (at >= 0) t = t.slice(0, at) + '<span class="dt">' + t.slice(at, at + len) + '</span>' + t.slice(at + len); }
-    return '<li class="ln ' + cls + (on ? ' sel' : '') + '"><button type="button" data-ln="' + i + '" aria-pressed="' + on + '"><span class="no">' + (i + 1) + '</span><span class="tx">' + t + '</span><span class="as">' + (AS[info.as] || '') + '</span></button></li>';
+    return '<li class="ln ' + cls + (on ? ' sel' : '') + '"><button type="button" data-ln="' + i + '" aria-pressed="' + on + '"><span class="no">' + (i + 1) + '</span><span class="tx">' + (cls === 'j' ? '<span class="jn" aria-hidden="true">↳ </span>' : '') + t + '</span><span class="as">' + (AS[info.as] || '') + '</span></button></li>';
   }
   function lineTools(i) {
     const info = st.res.lines[i], f = st.fix;

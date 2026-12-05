@@ -1,25 +1,25 @@
 // Vita: open the CV (Drive, or ?local for a test copy in this browser), edit it,
 // preview it, save it, and export it.
-import { renderCv, printCss } from './render.js?v=2026-12-05.03';
-import { toTexFile } from './tex.js?v=2026-12-05.03';
-import { importTex } from './importtex.js?v=2026-12-05.03';
-import { today, upgrade, rangePresets, isLit, HL_COLORS } from './model.js?v=2026-12-05.03';
-import { makeAuth, makeDrive, store } from './google.js?v=2026-12-05.03';
-import { makeDriveStorage, makeLocalStorage, decode, FIRST_TITLE } from './storage.js?v=2026-12-05.03';
-import { toDocx } from './docx.js?v=2026-12-05.03';
-import { defaultStyle } from './importtex.js?v=2026-12-05.03';
-import { makeEditor } from './editor.js?v=2026-12-05.03';
-import { makeStylePanel } from './stylepanel.js?v=2026-12-05.03';
-import { resolveStyle } from './cvstyle.js?v=2026-12-05.03';
-import { ensureVersions, syncIn, currentVersion, isFirst, addVersion, removeVersion, setMode, forSave, exportName, versionFromSnapshot, snapshotOf } from './versions.js?v=2026-12-05.03';
-import { icon } from './icons.js?v=2026-12-05.03';
-import { docxLines } from './importdocx.js?v=2026-12-05.03';
-import { pdfLines } from './importpdf.js?v=2026-12-05.03';
-import { checkOrcid, suggestOrcid, orcidOk } from './orcid.js?v=2026-12-05.03';
-import { makeOrcidSheet } from './orcidsheet.js?v=2026-12-05.03';
-import { texLines, isVitaTex } from './importtexlines.js?v=2026-12-05.03';
-import { makeReview } from './importreview.js?v=2026-12-05.03';
-import { mergeInto } from './importfind.js?v=2026-12-05.03';
+import { renderCv, printCss } from './render.js?v=2026-12-05.04';
+import { toTexFile } from './tex.js?v=2026-12-05.04';
+import { importTex } from './importtex.js?v=2026-12-05.04';
+import { today, upgrade, rangePresets, isLit, HL_COLORS } from './model.js?v=2026-12-05.04';
+import { makeAuth, makeDrive, store } from './google.js?v=2026-12-05.04';
+import { makeDriveStorage, makeLocalStorage, decode, FIRST_TITLE } from './storage.js?v=2026-12-05.04';
+import { toDocx } from './docx.js?v=2026-12-05.04';
+import { defaultStyle } from './importtex.js?v=2026-12-05.04';
+import { makeEditor } from './editor.js?v=2026-12-05.04';
+import { makeStylePanel } from './stylepanel.js?v=2026-12-05.04';
+import { resolveStyle } from './cvstyle.js?v=2026-12-05.04';
+import { ensureVersions, syncIn, currentVersion, isFirst, addVersion, removeVersion, setMode, forSave, exportName, versionFromSnapshot, snapshotOf } from './versions.js?v=2026-12-05.04';
+import { icon } from './icons.js?v=2026-12-05.04';
+import { docxLines } from './importdocx.js?v=2026-12-05.04';
+import { pdfLines } from './importpdf.js?v=2026-12-05.04';
+import { checkOrcid, suggestOrcid, orcidOk } from './orcid.js?v=2026-12-05.04';
+import { makeOrcidSheet } from './orcidsheet.js?v=2026-12-05.04';
+import { texLines, isVitaTex } from './importtexlines.js?v=2026-12-05.04';
+import { makeReview } from './importreview.js?v=2026-12-05.04';
+import { mergeInto } from './importfind.js?v=2026-12-05.04';
 
 const $ = (id) => document.getElementById(id);
 const local = new URLSearchParams(location.search).has('local');
@@ -926,7 +926,7 @@ async function createNewCv() {
   } else {
     const t = document.querySelector('input[name="ncTmpl"]:checked').value;
     next = { version: 2, person: JSON.parse(JSON.stringify(cv.person)), style: JSON.parse(JSON.stringify(cv.style || defaultStyle())),
-      sections: TEMPLATES[t].map(([title, kind]) => ({ id: slugify(title), title, kind, items: [], ...(kind === 'talks' ? { order: 'date' } : {}) })) };
+      sections: templateSections(t) };
   }
   if (other) next.person = blankPerson;
   if (from === 'file') withStyle(next);
@@ -951,19 +951,20 @@ async function makeCv(title, next) {
 function show(next, where) {
   cv = ensureVersions(upgrade(next)); viewing = null; $('ws').classList.remove('snapview'); $('snapbar').hidden = true;
   cvId = storage.currentId ? storage.currentId() : null; snapshot(); undo.length = redo.length = 0; buttons(); renderTabs();
-  $('ws').classList.remove('setting-up');
+  $('ws').classList.remove('setting-up'); cvTools(true);
   editor.render(); preview();
   $('status').title = 'Kept in ' + where;
   loadSnaps(); loadCvs();
   setTimeout(orcidDaily, 3000);
 }
-function blankCv() {
-  const sec = (id, title, kind, more) => ({ id, title, kind, items: [], ...more });
-  return {
-    version: 2, person: { name: '', citeName: '', address: [], email: '', website: '' }, style: defaultStyle(),
-    sections: [sec('employment', 'Employment', 'entries'), sec('education', 'Education', 'entries'),
-      sec('publications', 'Publications', 'publications'), sec('talks', 'Talks', 'talks', { order: 'date' })],
-  };
+// A CV with a template's sections, empty, ready to fill.
+const templateSections = (t) => TEMPLATES[t].map(([title, kind]) => ({ id: slugify(title), title, kind, items: [], ...(kind === 'talks' ? { order: 'date' } : {}) }));
+function blankCv(t = 'faculty') {
+  return { version: 2, person: { name: '', citeName: '', address: [], email: '', website: '' }, style: defaultStyle(), sections: templateSections(t) };
+}
+// Until there's a CV, the tools that act on one are greyed out.
+function cvTools(on) {
+  for (const b of [$('styleBtn'), $('hlBtn'), $('moreBtn'), $('vaddBtn'), $('inspBtn'), ...document.querySelectorAll('#view button')]) if (b) b.disabled = !on;
 }
 // First run: nothing found. Choose where cv.json goes and what it starts from.
 let setupFolder = null;   // {id, name} chosen in the picker; null: a new "Vita" folder
@@ -982,9 +983,16 @@ function showSetup() {
     '<fieldset><legend>Start from</legend><div class="starts">' +
     (local ? '' : '<button type="button" class="b pri" data-start="drive">My CV in Google Drive (PDF, Word, Google Doc, .tex)…</button>') +
     '<button type="button" class="b' + (local ? ' pri' : '') + '" data-start="file">My CV on this computer (PDF, Word, .tex)…</button>' +
-    '<button type="button" class="b ghost" data-start="blank">A blank CV</button>' +
-    '</div></fieldset></section>';
+    '</div></fieldset>' +
+    '<fieldset class="stmpl"><legend>Or start with empty sections, in the usual order for</legend>' +
+    '<div class="tmpl" role="radiogroup" aria-label="Sections for">' +
+    [['faculty', 'Academic faculty'], ['grad', 'Graduate student'], ['short', 'Short CV'], ['empty', 'No sections']].map(([v, l], i) =>
+      '<label><input type="radio" name="stTmpl" value="' + v + '"' + (i ? '' : ' checked') + '><span>' + l + '</span></label>').join('') + '</div>' +
+    '<p class="secprev" id="stPrev">' + stPrev('faculty') + '</p>' +
+    '<button type="button" class="b" data-start="blank">Start with these sections</button></fieldset></section>';
+  cvTools(false);
 }
+function stPrev(t) { return TEMPLATES[t].length ? TEMPLATES[t].map((x) => x[0]).join(' · ') : 'Add your own sections.'; }
 async function firstCv(next, from) {
   status('Setting up…');
   try {
@@ -995,6 +1003,7 @@ async function firstCv(next, from) {
   } catch (e) { status('Couldn’t set up: ' + e.message, 'bad'); }
 }
 $('list').addEventListener('change', async (e) => {
+  if (e.target.name === 'stTmpl') { $('stPrev').textContent = stPrev(e.target.value); return; }
   if (e.target.name !== 'sfold') return;
   if (e.target.value === 'new') { setupFolder = null; $('sfName').textContent = ''; return; }
   try {
@@ -1007,7 +1016,7 @@ $('list').addEventListener('change', async (e) => {
 $('list').addEventListener('click', async (e) => {
   const b = e.target.closest('[data-start]'); if (!b || cv) return;
   if (b.dataset.start === 'file') { $('open').click(); return; }
-  if (b.dataset.start === 'blank') { firstCv(blankCv(), null); return; }
+  if (b.dataset.start === 'blank') { firstCv(blankCv(document.querySelector('input[name="stTmpl"]:checked').value), null); return; }
   const got = await fromDrive(); if (got) importInto(got.name, got.bytes);
 });
 

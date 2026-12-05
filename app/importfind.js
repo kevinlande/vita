@@ -13,8 +13,8 @@
 // as: name | contact | title | heading | dated | entry | ref | talk | group | joined |
 //     unplaced | dropped
 
-import { newId, slug, upgrade } from './model.js?v=2026-12-05.03';
-import { parsePub } from './importtex.js?v=2026-12-05.03';
+import { newId, slug, upgrade } from './model.js?v=2026-12-05.04';
+import { parsePub } from './importtex.js?v=2026-12-05.04';
 
 const plain = (md) => String(md || '').replace(/\\([*\[\]\\])/g, '$1').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/\*+/g, '').replace(/\s+/g, ' ').trim();
 const unbold = (md) => String(md || '').replace(/^\*\*([\s\S]*)\*\*$/, '$1').replace(/\*\*/g, '').trim();
@@ -76,12 +76,12 @@ const DATE_ONLY = new RegExp(String.raw`^\(?(?:${RANGE}|${WORDY})\)?[.,:]?$`, 'i
 const AT_START = new RegExp(String.raw`^\(?(${RANGE})\)?(?:[.,:]\s*|\s*[–—-]\s+|\s+)(?=\S)`, 'i');
 const AT_END = new RegExp(String.raw`(?:[.,;:]?\s+|\s*[–—-]\s*|\s*\()\(?(${RANGE})\)?\.?$`, 'i');
 
-// "2019 - 2021" -> "2019–21", "Jul. 2021 to present" -> "Jul 2021–"
+// "2019 - 2021" -> "2019–21", "Jul. 2021 to present" -> "Jul 2021–present" (the word is kept, as written)
 export function tidyDate(d) {
   let s = plain(d).replace(/^\(|\)$/g, '').replace(/\.$/, '').trim();
   s = s.replace(new RegExp('(' + MON + ')', 'gi'), (m) => { const w = m.replace(/\.$/, ''); return /^(spring|summer|fall|autumn|winter)$/i.test(w) ? w[0].toUpperCase() + w.slice(1).toLowerCase() : w[0].toUpperCase() + w.slice(1, 3).toLowerCase(); });
   s = s.replace(/\s*(?:–|—|-|to|until)\s*/i, '–');
-  s = s.replace(/–\s*(present|current|now|ongoing|today|date)$/i, '–');
+  s = s.replace(/–\s*(present|current|now|ongoing|today|date)$/i, '–present');
   const m = /^(.*?)((?:19|20)(\d\d))–(?:([A-Z][a-z]{2}) )?((?:19|20)(\d\d))$/.exec(s);
   if (m) s = m[1] + m[2] + '–' + (m[4] ? m[4] + ' ' + m[5] : m[2].slice(0, 2) === m[5].slice(0, 2) ? m[6] : m[5]);
   return s;

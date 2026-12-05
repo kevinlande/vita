@@ -77,7 +77,7 @@ export function startYear(d) {
 // The last year a date string covers: "2022–5" -> 2025, "2025–" -> ongoing (Infinity).
 export function endYear(d) {
   const s = String(d || '');
-  if (/[–-]\s*$/.test(s)) return Infinity;
+  if (/[–-]\s*(present|current|now|ongoing|today)?\s*$/i.test(s)) return Infinity;
   const all = [...s.matchAll(/(\d{4})(?:\s*[–-]\s*(\d{1,4}))?/g)];
   if (!all.length) return null;
   const last = all[all.length - 1];

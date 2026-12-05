@@ -1,4 +1,4 @@
-import { boldSelf, meFinder } from './model.js?v=2026-12-05.03';
+import { boldSelf, meFinder } from './model.js?v=2026-12-05.04';
 // CV styles: the presets, the options a style is made of, and the pieces of text that
 // change with them (references, refereed marks). Used by render.js (page and PDF),
 // docx.js (Word) and tex.js (.tex), and by the Style panel.
@@ -12,7 +12,7 @@ export const OPTIONS = [
     { k: 'heads', l: 'Section headings', v: [['margin', 'In the margin'], ['ruled', 'Above, ruled'], ['caps', 'Centred capitals'], ['bar', 'Colour bar'], ['run', 'Small, bold']] },
     { k: 'dates', l: 'Dates', v: [['left', 'Left column'], ['right', 'Flush right'], ['after', 'After the entry']] },
     { k: 'aos', l: 'AOS / AOC', v: [['top', 'Under the header'], ['section', 'As sections']],
-      hint: 'Philosophy job-market CVs put them first, under the contact details. Uses your sections named Specialization and Competence (or AOS, AOC), joined on one line.' },
+      hint: 'Job-market CVs often put them first, under the contact details. Uses your sections named Specialization and Competence (or AOS, AOC), joined on one line.' },
     { k: 'density', l: 'Spacing', v: [['airy', 'Roomy'], ['normal', 'Normal'], ['compact', 'Compact']] },
   ] },
   { group: 'Type', items: [
@@ -22,7 +22,7 @@ export const OPTIONS = [
   ] },
   { group: 'Entries', items: [
     { k: 'cite', l: 'Publications', v: [['apa', 'APA'], ['chicago', 'Chicago author-date'], ['title', 'Title first']],
-      hint: 'Title first leaves your own name out and names co-authors after it, as many philosophy CVs do.' },
+      hint: 'Title first leaves your own name out and names co-authors after it, as many humanities CVs do.' },
     { k: 'me', l: 'Your name in author lists', v: [['bold', 'Bold'], ['plain', 'Plain']] },
     { k: 'ref', l: 'Refereed talks', v: [['star', '* before'], ['word', '“(refereed)” after'], ['none', 'Not marked']] },
     { k: 'footer', l: 'Footer', v: [['full', 'Name CV (date), 1 of N'], ['num', 'Page number'], ['none', 'None']] },
@@ -85,9 +85,13 @@ export function refMark(md, refereed, o) {
   return o.ref === 'star' ? '*' + md : md + ' (refereed)';
 }
 
-// A section's note, unless it explains the * and refereed talks aren't starred.
+// A section's note, unless it explains the * and refereed talks aren't starred. When refereed
+// entries are starred and the section has no note, one says what the * means.
 export function showNote(s, o) {
-  if (!s.note) return '';
+  if (!s.note) {
+    const starred = o.ref === 'star' && s.items.some((it) => !it.hidden && (it.refereed || (it.events || []).some((e) => e.refereed && !e.hidden)));
+    return starred ? '\\* refereed' : '';
+  }
   return o.ref !== 'star' && /\*/.test(s.note.replace(/\*\*|\*[^*"“”]+\*/g, '')) ? '' : s.note;
 }
 
