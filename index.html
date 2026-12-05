@@ -3,18 +3,38 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="vita-version" content="2026-12-05.06">
+<meta name="vita-version" content="2026-12-05.07">
 <title>Vita</title>
 <meta name="description" content="Your CV as data: edit it, print it, export LaTeX.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Vita">
 <link rel="icon" href="app/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="app/icon-180.png">
-<link rel="stylesheet" href="app/style.css?v=2026-12-05.06">
+<link rel="stylesheet" href="app/style.css?v=2026-12-05.07">
 <style id="printcss"></style>
 <script src="config.js"></script>
 <script src="https://accounts.google.com/gsi/client" async></script>
-<script type="module" src="app/main.js?v=2026-12-05.06"></script>
+<script>
+// If Vita's own scripts fail to load (a dropped connection, a half-updated cache), say so instead of leaving an empty shell.
+(function () {
+  function fail() {
+    if (window.vitaReady || document.getElementById('loadfail')) return;
+    var show = function () {
+      var d = document.createElement('div'); d.id = 'loadfail'; d.setAttribute('role', 'alert');
+      d.innerHTML = '<p><strong>Vita couldn’t load.</strong> Your CV is safe. Check your connection, then reload.</p><button type="button">Reload</button>';
+      d.querySelector('button').onclick = function () { location.reload(); };
+      document.body.appendChild(d); d.querySelector('button').focus();
+    };
+    document.body ? show() : document.addEventListener('DOMContentLoaded', show);
+  }
+  addEventListener('error', function (e) {
+    var t = e.target, src = (t && t.src) || e.filename || '';
+    if (/\/app\/[^\/]+\.js/.test(src)) fail();
+  }, true);
+  window.vitaLoadFail = fail;
+})();
+</script>
+<script type="module" src="app/main.js?v=2026-12-05.07" onerror="vitaLoadFail()"></script>
 </head>
 <body>
 <header class="bar">
@@ -130,6 +150,7 @@
             <label><input type="radio" name="ncTmpl" value="faculty" checked><span>Academic faculty</span></label>
             <label><input type="radio" name="ncTmpl" value="grad"><span>Graduate student</span></label>
             <label><input type="radio" name="ncTmpl" value="short"><span>Short CV</span></label>
+            <label><input type="radio" name="ncTmpl" value="narrative"><span>Narrative CV</span></label>
             <label><input type="radio" name="ncTmpl" value="empty"><span>Empty</span></label>
           </div>
           <p class="secprev" id="ncPrev"></p>

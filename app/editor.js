@@ -5,20 +5,26 @@
 //   inspector - the fields of whatever is selected, or a form (add a presentation, settings)
 // The same selection drives click-to-edit on the page view (main.js).
 
-import { dashDate, KINDS, formatPub, blankItem, newId, slug, sortNewestFirst, isLit, lastKey, today, inlineSep, splitInlineSection } from './model.js?v=2026-12-05.06';
-import { toPlain } from './text.js?v=2026-12-05.06';
-import { cleanOrcid, crossrefWork, toRef, normDoi } from './orcid.js?v=2026-12-05.06';
-import { knownKind } from './importfind.js?v=2026-12-05.06';
-import { icon, KIND_ICON } from './icons.js?v=2026-12-05.06';
-import { currentVersion, inVersion, setIn, talkIn, counts, isFirst } from './versions.js?v=2026-12-05.06';
+import { dashDate, KINDS, formatPub, blankItem, newId, slug, sortNewestFirst, isLit, lastKey, today, inlineSep, splitInlineSection } from './model.js?v=2026-12-05.07';
+import { toPlain, toHtml } from './text.js?v=2026-12-05.07';
+import { parsePub } from './importtex.js?v=2026-12-05.07';
+import { cleanOrcid, crossrefWork, toRef, normDoi } from './orcid.js?v=2026-12-05.07';
+import { knownKind } from './importfind.js?v=2026-12-05.07';
+import { icon, KIND_ICON } from './icons.js?v=2026-12-05.07';
+import { currentVersion, inVersion, setIn, talkIn, counts, isFirst } from './versions.js?v=2026-12-05.07';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const LABELS = {
-  date: 'Date', text: 'Text', authors: 'Authors', year: 'Year', title: 'Title', venue: 'Venue (journal, volume, pages)',
+  date: 'Date', text: 'Text', authors: 'Authors', year: 'Year', title: 'Title', journal: 'Journal or book', venue: 'Volume, issue, pages',
   doi: 'DOI', note: 'Note (printed in [brackets])', status: 'Status (e.g. Under review at *Mind*)',
   group: 'Heading (bold)', subgroup: 'Subheading (italic)',
 };
 const LONG = new Set(['text', 'venue', 'title', 'authors']);
+// Fields whose *italics*, **bold** and [links](…) are shown as they print, under the field.
+const PREVIEW = new Set(['text', 'venue', 'title', 'note', 'status']);
+const hasMd = (v) => /\*|\]\(/.test(String(v || ''));
+const words = (v) => { const n = (toPlain(v).match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu) || []).length; return n + (n === 1 ? ' word' : ' words'); };
+const mdPreview = (v) => toHtml(v).replace(/<a [^>]*>/g, '<u>').replace(/<\/a>/g, '</u>');
 const FORMATS = ['', 'Poster', 'Keynote', 'Plenary', 'Panel', 'Workshop', 'Invited'];
 const thisYM = () => today().slice(0, 7);
 const short = (t, n = 60) => { t = String(t || ''); return t.length > n ? t.slice(0, n - 1) + '…' : t; };
@@ -43,7 +49,8 @@ const countOf = (s) => s.kind === 'talks' ? s.items.reduce((a, t) => a + (t.even
 // Hints under publication fields: the form the CV expects.
 const HINTS = {
   authors: 'As “Last, F.M., & Last, F.”. Your name is bolded however it’s written.',
-  venue: 'Wrap the journal or book in *asterisks* for italics: *Mind, 133*(4), 1–20.',
+  journal: 'Printed in italics.',
+  venue: 'As “133(4), 1–20”. With no journal above, put the whole venue here, the journal in *asterisks*.',
   status: '*Asterisks* make italics.',
 };
 function field(name, value, label, kind) {
@@ -55,7 +62,14 @@ function field(name, value, label, kind) {
     return '<div class="fld f-doi"><label for="f-doi">' + LABELS.doi + '</label><div class="mvrow"><input type="text" id="f-doi" data-f="doi" value="' + esc(value) + '" placeholder="10.1093/mind/…">' +
       btn('doi-fill', 'Fill from DOI') + '</div><p class="hint" id="h-doi" aria-live="polite">Fills the empty fields from Crossref.</p></div>';
   }
-  return '<label class="fld f-' + name + '"><span>' + (label || LABELS[name] || name) + '</span>' + tag + (hint ? '<span class="hint" id="h-' + name + '">' + hint + '</span>' : '') + '</label>';
+  const prev = PREVIEW.has(name) ? '<span class="hint mdprev" data-prev="' + name + '"' + (hasMd(value) ? '' : ' hidden') + '>Prints as: <span>' + (hasMd(value) ? mdPreview(value) : '') + '</span></span>' : '';
+  const wc = name === 'text' ? '<span class="hint wc" data-words>' + words(value) + '</span>' : '';
+  return '<label class="fld f-' + name + '"><span>' + (label || LABELS[name] || name) + '</span>' + tag + (hint ? '<span class="hint" id="h-' + name + '">' + hint + '</span>' : '') + prev + wc + '</label>';
+}
+function pasteBox() {
+  return '<details class="paste"><summary>Paste a citation</summary><div class="fld"><label for="f-paste">A reference copied from anywhere, or just its DOI</label>' +
+    '<textarea id="f-paste" data-paste rows="3" aria-describedby="h-paste" placeholder="Last, F. (2024). Title. *Journal, 12*(3), 1–20. https://doi.org/10…"></textarea>' +
+    '<div class="acts">' + btn('paste-fill', 'Fill the empty fields') + '</div><p class="hint" id="h-paste" aria-live="polite">Only empty fields are filled; nothing you typed is replaced.</p></div></details>';
 }
 function hlSelect(it) {
   const v = it.hl === true ? 'on' : it.hl === false ? 'off' : '';
@@ -307,7 +321,7 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
       const groupFields = s.kind === 'text' ? '' : '<div class="two">' + field('group', it.group || '') + field('subgroup', it.subgroup || '') + '</div>';
       return ihead(toPlain(s.title), summary(it, s.kind, cv).main) +
         '<div class="iform" data-key="insp-' + it.id + '" data-sec="' + esc(s.id) + '" data-item="' + it.id + '">' +
-        KINDS[s.kind].fields.map((f) => field(f, it[f], null, s.kind)).join('') + groupFields + hlSelect(it) + vchips(cv, it) +
+        (s.kind === 'publications' ? pasteBox() : '') + KINDS[s.kind].fields.map((f) => field(f, it[f], null, s.kind)).join('') + groupFields + hlSelect(it) + vchips(cv, it) +
         '<div class="acts sep">' + btn('dup', 'Duplicate', 'copy', 'ghost') + delActs(cv, !!it.hidden, 'del', 'Delete') + '</div></div>';
     }
     if (r.talk && sel.t === 'talk') {
@@ -333,7 +347,7 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
         '<div class="fld"><label for="mv-' + ev.id + '">Belongs to the talk (pick another and press Move)</label><div class="mvrow"><input type="text" id="mv-' + ev.id + '" data-ev-move list="vita-talks" value="' + esc(talk.title) + '">' + btn('ev-move', 'Move') + '</div></div>' +
         '<div class="acts sep">' + delActs(cv, !!ev.hidden, 'ev-del', 'Delete') + '</div></div>';
     }
-    return '<div class="iempty" data-key="insp-none"><p>Select an entry to edit it.</p><p class="muted">In Page view, click any line of the CV.</p></div>';
+    return '<div class="iempty inone" data-key="insp-none">' + icon('pencil') + '<p>Select an entry to edit it.</p><p class="muted">In Page view, click any line of the CV.</p></div>';
   }
 
   function datalists(cv) {
@@ -463,7 +477,10 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
     }
     const it = itemOf(t, s); if (!it || !t.dataset.f || t.tagName === 'SELECT') return;
     const v = t.value, k = t.dataset.f;
-    if (v === '' && ['group', 'subgroup', 'doi', 'note', 'status'].includes(k)) delete it[k]; else it[k] = v;
+    if (v === '' && ['group', 'subgroup', 'doi', 'note', 'status', 'journal'].includes(k)) delete it[k]; else it[k] = v;
+    const pv = t.closest('.fld') && t.closest('.fld').querySelector('[data-prev]');
+    if (pv) { pv.hidden = !hasMd(v); pv.lastElementChild.innerHTML = hasMd(v) ? mdPreview(v) : ''; }
+    const wc = k === 'text' && t.closest('.fld').querySelector('[data-words]'); if (wc) wc.textContent = words(v);
     if (s.kind === 'publications' && (k === 'status' || k === 'year')) it.statusAt = thisYM();
     const h = insp.querySelector('.ititle'); if (h) h.textContent = summary(it, s.kind, cv).main;
     change('typing'); renderSoon();
@@ -533,6 +550,30 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
     switch (act) {
       case 'person': setSel({ t: 'person' }); render(); focusInsp(); return;
       case 'orcid-check': orcid.check(b); return;
+      case 'paste-fill': {
+        const r = resolve(), it = r.item, hint = insp.querySelector('#h-paste'); if (!it) return;
+        const text = insp.querySelector('[data-paste]').value.trim();
+        if (!text) { hint.textContent = 'Paste a reference or a DOI first.'; insp.querySelector('[data-paste]').focus(); return; }
+        const doiM = /10\.\d{4,}\/[^\s\]\)>"]+/.exec(text), doi = doiM ? doiM[0].replace(/[.,;]+$/, '') : '';
+        const ref = parsePub(text.replace(/\s*(?:https?:\/\/(?:dx\.)?doi\.org\/|doi:\s*)10\.\S+\s*$/i, '')) || {}, filled = [];
+        if (doi && !ref.doi) ref.doi = doi;
+        // Copied as plain text, with no italics: "Title. Journal, 12(3), 1–20" -> title, journal, volume and pages.
+        if (ref.title && !ref.venue) {
+          const m = /^(.+?[.?!])\s+([^.]+?),\s*(\d+.*?)\.?$/.exec(ref.title);
+          if (m) { ref.title = m[1].replace(/\.$/, ''); ref.journal = m[2].trim(); ref.venue = m[3].trim(); }
+        }
+        for (const k of ['authors', 'year', 'title', 'journal', 'venue', 'doi', 'note', 'status']) if (ref[k] && !String(it[k] || '').trim()) { it[k] = ref[k]; filled.push(LABELS[k].split(' (')[0].toLowerCase()); }
+        const viaDoi = () => crossrefWork(normDoi(it.doi)).then((m) => {
+          const cr = toRef({ doi: it.doi, title: '', year: '' }, m), more = [];
+          for (const k of ['authors', 'year', 'title', 'venue']) if (cr[k] && !String(it[k] || '').trim()) { it[k] = cr[k]; more.push(LABELS[k].toLowerCase()); }
+          if (more.length) { change('Filled ' + more.join(', ') + ' from Crossref'); render(); }
+        }).catch(() => {});
+        if (!filled.length && !doi) { hint.textContent = 'Couldn’t read that as a reference. Try “Authors (Year). Title. *Journal*…”, or paste just the DOI.'; return; }
+        if (filled.length) { change('Filled ' + filled.join(', ') + ' from the citation'); refocus = '#insp [data-act="paste-fill"]'; render(); }
+        if (it.doi && ['authors', 'year', 'title', 'venue'].some((k) => !String(it[k] || '').trim())) { insp.querySelector('#h-paste') && (insp.querySelector('#h-paste').textContent = 'Asking Crossref for the rest…'); viaDoi(); }
+        else if (!filled.length) hint.textContent = 'Nothing to fill: those fields aren’t empty.';
+        return;
+      }
       case 'doi-fill': {
         const r = resolve(), it = r.item, hint = insp.querySelector('#h-doi'); if (!it) return;
         const doi = normDoi(it.doi);

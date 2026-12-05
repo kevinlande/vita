@@ -1,25 +1,25 @@
 // Vita: open the CV (Drive, or ?local for a test copy in this browser), edit it,
 // preview it, save it, and export it.
-import { renderCv, printCss } from './render.js?v=2026-12-05.06';
-import { toTexFile } from './tex.js?v=2026-12-05.06';
-import { importTex } from './importtex.js?v=2026-12-05.06';
-import { today, upgrade, rangePresets, isLit, HL_COLORS } from './model.js?v=2026-12-05.06';
-import { makeAuth, makeDrive, store } from './google.js?v=2026-12-05.06';
-import { makeDriveStorage, makeLocalStorage, decode, FIRST_TITLE } from './storage.js?v=2026-12-05.06';
-import { toDocx } from './docx.js?v=2026-12-05.06';
-import { defaultStyle } from './importtex.js?v=2026-12-05.06';
-import { makeEditor } from './editor.js?v=2026-12-05.06';
-import { makeStylePanel } from './stylepanel.js?v=2026-12-05.06';
-import { resolveStyle } from './cvstyle.js?v=2026-12-05.06';
-import { ensureVersions, syncIn, currentVersion, isFirst, addVersion, removeVersion, setMode, forSave, exportName, versionFromSnapshot, snapshotOf } from './versions.js?v=2026-12-05.06';
-import { icon } from './icons.js?v=2026-12-05.06';
-import { docxLines } from './importdocx.js?v=2026-12-05.06';
-import { pdfLines } from './importpdf.js?v=2026-12-05.06';
-import { checkOrcid, suggestOrcid, orcidOk } from './orcid.js?v=2026-12-05.06';
-import { makeOrcidSheet } from './orcidsheet.js?v=2026-12-05.06';
-import { texLines, isVitaTex } from './importtexlines.js?v=2026-12-05.06';
-import { makeReview } from './importreview.js?v=2026-12-05.06';
-import { mergeInto } from './importfind.js?v=2026-12-05.06';
+import { renderCv, printCss } from './render.js?v=2026-12-05.07';
+import { toTexFile } from './tex.js?v=2026-12-05.07';
+import { importTex } from './importtex.js?v=2026-12-05.07';
+import { today, upgrade, rangePresets, isLit, HL_COLORS } from './model.js?v=2026-12-05.07';
+import { makeAuth, makeDrive, store } from './google.js?v=2026-12-05.07';
+import { makeDriveStorage, makeLocalStorage, decode, FIRST_TITLE } from './storage.js?v=2026-12-05.07';
+import { toDocx } from './docx.js?v=2026-12-05.07';
+import { defaultStyle } from './importtex.js?v=2026-12-05.07';
+import { makeEditor } from './editor.js?v=2026-12-05.07';
+import { makeStylePanel } from './stylepanel.js?v=2026-12-05.07';
+import { resolveStyle } from './cvstyle.js?v=2026-12-05.07';
+import { ensureVersions, syncIn, currentVersion, isFirst, addVersion, removeVersion, setMode, forSave, exportName, versionFromSnapshot, snapshotOf } from './versions.js?v=2026-12-05.07';
+import { icon } from './icons.js?v=2026-12-05.07';
+import { docxLines } from './importdocx.js?v=2026-12-05.07';
+import { pdfLines } from './importpdf.js?v=2026-12-05.07';
+import { checkOrcid, suggestOrcid, orcidOk } from './orcid.js?v=2026-12-05.07';
+import { makeOrcidSheet } from './orcidsheet.js?v=2026-12-05.07';
+import { texLines, isVitaTex } from './importtexlines.js?v=2026-12-05.07';
+import { makeReview } from './importreview.js?v=2026-12-05.07';
+import { mergeInto } from './importfind.js?v=2026-12-05.07';
 
 const $ = (id) => document.getElementById(id);
 const local = new URLSearchParams(location.search).has('local');
@@ -121,7 +121,7 @@ $('paper').addEventListener('click', (e) => {
 $('paper').addEventListener('keydown', (e) => {
   if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-id]')) {
     e.preventDefault(); editor.select(e.target.dataset.id);
-    const b = $('ptools').querySelector('[data-pt="edit"]'); if (!$('ptools').hidden) b.focus();
+    const b = $('ptools').querySelector('button:not([hidden])'); if (!$('ptools').hidden && b) b.focus();
   }
 });
 // Outline the selected entry on the page and put the toolbar above it.
@@ -136,13 +136,27 @@ function markSel() {
   q('hl').hidden = !info.hasHl; q('hl').setAttribute('aria-pressed', String(info.lit));
   { const t = info.lit ? 'Remove this entry’s highlight' : 'Highlight this entry'; q('hl').title = t; q('hl').querySelector('.sr-only').textContent = t; }
   q('up').hidden = q('down').hidden = !info.canMove;
+  // With the details column open beside the page, Edit would only move focus there; hide it.
+  q('edit').hidden = innerWidth > 1180 && inspOpen;
   q('up').setAttribute('aria-disabled', String(!info.canUp)); q('down').setAttribute('aria-disabled', String(!info.canDown));
   tools.hidden = false;
   if (document.getElementById('ws').dataset.view !== 'page') return;
   const r = el.getBoundingClientRect(), w = wrap.getBoundingClientRect();
-  let top = r.top - w.top + wrap.scrollTop - tools.offsetHeight - 8;
-  if (top < wrap.scrollTop + 4) top = r.bottom - w.top + wrap.scrollTop + 8;
-  const left = Math.max(8, Math.min(r.right - w.left + wrap.scrollLeft - tools.offsetWidth, wrap.clientWidth - tools.offsetWidth - 8));
+  // Beside the page, level with the entry, when there's room; otherwise above it (below at the top), so it covers as little as it can.
+  const pr = paper.getBoundingClientRect();
+  let top, left;
+  tools.classList.remove('vert');
+  const room = pr.right - r.right;   // the page's right margin, beside the entry
+  if (w.right - pr.right < tools.offsetWidth + 16 && room >= 44) {
+    tools.classList.add('vert');
+    top = r.top - w.top + wrap.scrollTop - 4; left = r.right - w.left + wrap.scrollLeft + (room - tools.offsetWidth) / 2;
+  } else if (w.right - pr.right >= tools.offsetWidth + 16) {
+    top = r.top - w.top + wrap.scrollTop; left = pr.right - w.left + wrap.scrollLeft + 8;
+  } else {
+    top = r.top - w.top + wrap.scrollTop - tools.offsetHeight - 8;
+    if (top < wrap.scrollTop + 4) top = r.bottom - w.top + wrap.scrollTop + 8;
+    left = Math.max(8, Math.min(r.right - w.left + wrap.scrollLeft - tools.offsetWidth, wrap.clientWidth - tools.offsetWidth - 8));
+  }
   tools.style.top = top + 'px'; tools.style.left = left + 'px';
 }
 $('ptools').addEventListener('click', (e) => {
@@ -850,6 +864,9 @@ const TEMPLATES = {
     ['Talks', 'talks'], ['Grants & Awards', 'entries'], ['Teaching', 'list'], ['Service', 'list'], ['Refereeing', 'list'], ['References', 'text']],
   grad: [['Areas of Specialization', 'text'], ['Areas of Competence', 'text'], ['Education', 'entries'], ['Dissertation', 'text'], ['Publications', 'publications'],
     ['Works in Progress', 'publications'], ['Talks', 'talks'], ['Teaching', 'list'], ['Awards', 'entries'], ['References', 'text']],
+  // A narrative CV, as UK and European funders ask for (UKRI's Résumé for Research and Innovation): prose, with short lists of posts.
+  narrative: [['Personal statement', 'text'], ['Employment', 'entries'], ['Education', 'entries'], ['Contributions to knowledge', 'text'],
+    ['Development of others', 'text'], ['Contributions to the research community', 'text'], ['Contributions to society', 'text'], ['Additional information', 'text']],
   short: [['Employment', 'entries'], ['Education', 'entries'], ['Selected Publications', 'publications'], ['Grants', 'entries']],
   empty: [],
 };
@@ -990,7 +1007,7 @@ function showSetup() {
     '</div></fieldset>' +
     '<fieldset class="stmpl"><legend>Or start with empty sections, in the usual order for</legend>' +
     '<div class="tmpl" role="radiogroup" aria-label="Sections for">' +
-    [['faculty', 'Academic faculty'], ['grad', 'Graduate student'], ['short', 'Short CV'], ['empty', 'No sections']].map(([v, l], i) =>
+    [['faculty', 'Academic faculty'], ['grad', 'Graduate student'], ['short', 'Short CV'], ['narrative', 'Narrative CV'], ['empty', 'No sections']].map(([v, l], i) =>
       '<label><input type="radio" name="stTmpl" value="' + v + '"' + (i ? '' : ' checked') + '><span>' + l + '</span></label>').join('') + '</div>' +
     '<p class="secprev" id="stPrev">' + stPrev('faculty') + '</p>' +
     '<button type="button" class="b" data-start="blank">Start with these sections</button></fieldset></section>';
@@ -1050,4 +1067,5 @@ else {
 if (local) for (const b of document.querySelectorAll('[data-drive]')) b.hidden = true;
 $('hlName').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('hlSave').click(); } });
 buttons();
+window.vitaReady = true;
 start();

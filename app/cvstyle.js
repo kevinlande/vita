@@ -1,4 +1,4 @@
-import { boldSelf, meFinder } from './model.js?v=2026-12-05.06';
+import { boldSelf, meFinder, pubVenue } from './model.js?v=2026-12-05.07';
 // CV styles: the presets, the options a style is made of, and the pieces of text that
 // change with them (references, refereed marks). Used by render.js (page and PDF),
 // docx.js (Word) and tex.js (.tex), and by the Style panel.
@@ -135,13 +135,13 @@ export function formatPubStyled(p, citeName, o) {
     let s = endDot(au);
     if (p.year) s += ' ' + p.year + '.';
     if (p.title) s += ' “' + endDot(p.title) + '”';
-    if (p.venue) s += ' ' + endDot(chicagoVenue(p.venue));
+    if (pubVenue(p)) s += ' ' + endDot(chicagoVenue(pubVenue(p)));
     return (s + tail(p)).trim();
   }
   if (o.cite === 'title' && list) {
     const others = list.filter((a) => !isMe(a, citeName)).map((a) => a.init + ' ' + a.last);
     let s = p.title ? '“' + endDot(p.title) + '”' : '';
-    const venue = chicagoVenue(p.venue).replace(/ \(([^)]+)\):/, '($1):');
+    const venue = chicagoVenue(pubVenue(p)).replace(/ \(([^)]+)\):/, '($1):');
     if (venue) s += ' ' + venue.replace(/\.$/, '');
     if (p.year) s += ' (' + p.year + ')';
     if (others.length && others.length < list.length) s += ' (with ' + (others.length < 3 ? others.join(' and ') : others.slice(0, -1).join(', ') + ', and ' + others[others.length - 1]) + ')';
@@ -153,6 +153,6 @@ export function formatPubStyled(p, citeName, o) {
   if (p.year) s += ' (' + p.year + ').';
   else if (s) s = endDot(s);
   if (p.title) s += ' ' + endDot(p.title);
-  if (p.venue) s += ' ' + endDot(p.venue);
+  if (pubVenue(p)) s += ' ' + endDot(pubVenue(p));
   return (s + tail(p)).trim();
 }

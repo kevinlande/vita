@@ -21,7 +21,7 @@ export const KINDS = {
   text: { label: 'Paragraph', fields: ['text'] },
   entries: { label: 'Dated entries', fields: ['date', 'text'] },
   list: { label: 'List', fields: ['text'] },
-  publications: { label: 'Publications', fields: ['authors', 'year', 'title', 'venue', 'doi', 'note', 'status'] },
+  publications: { label: 'Publications', fields: ['authors', 'year', 'title', 'journal', 'venue', 'doi', 'note', 'status'] },
   talks: { label: 'Talks', fields: ['title'] },
 };
 
@@ -55,13 +55,22 @@ export function boldSelf(authors, citeName) {
   const name = hit[0].replace(/\s+$/, '');
   return plain.slice(0, hit.index) + '**' + name + '**' + plain.slice(hit.index + name.length);
 }
+// Where a publication appeared, as Markdown: the journal (or book) in italics, then volume and pages.
+// "Mind" + "133(4), 1–20" -> "*Mind, 133*(4), 1–20", as APA sets it; entries without a journal keep their venue.
+export function pubVenue(p) {
+  const j = String(p.journal || '').trim().replace(/^\*+|\*+$/g, ''), v = String(p.venue || '').trim();
+  if (!j) return v;
+  const m = /^(\d+)(.*)$/.exec(v);
+  if (m) return '*' + j + ', ' + m[1] + '*' + m[2];
+  return '*' + j + '*' + (v ? ', ' + v : '');
+}
 export function formatPub(p, citeName) {
   let s = boldSelf(p.authors, citeName);
   const end = (x) => /[.?!]$/.test(x.replace(/\*+$/, '')) ? x : x + '.';
   if (p.year) s += ' (' + p.year + ').';
   else if (s) s = end(s);
   if (p.title) s += ' ' + end(p.title);
-  if (p.venue) s += ' ' + end(p.venue);
+  if (pubVenue(p)) s += ' ' + end(pubVenue(p));
   if (p.doi) s += ' [DOI: ' + p.doi + '](https://doi.org/' + p.doi + ')';
   if (p.note) s += ' [' + p.note + ']';
   if (p.status) s += ' (' + p.status + ')';
