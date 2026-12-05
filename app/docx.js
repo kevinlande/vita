@@ -4,10 +4,10 @@
 // put headings above their entries. Highlighted entries are shaded cyan; the footer is
 // "Lande CV (date), page N of M", a page number, or nothing. Word, Pages and Google Docs open it.
 
-import { parseInline, fullUrl } from './text.js?v=2026-12-04.10';
-import { grouped, visibleSections, today, isLit, eventsByDate, talkTitle, sortNewestFirst } from './model.js?v=2026-12-04.10';
-import { resolveStyle, formatPubStyled, refMark, aosSections, showNote, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-04.10';
-import { zip } from './zip.js?v=2026-12-04.10';
+import { parseInline, fullUrl } from './text.js?v=2026-12-04.11';
+import { grouped, visibleSections, today, isLit, eventsByDate, talkTitle, sortNewestFirst } from './model.js?v=2026-12-04.11';
+import { resolveStyle, formatPubStyled, refMark, aosSections, showNote, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-04.11';
+import { zip } from './zip.js?v=2026-12-04.11';
 
 const LINK = '00004D', HL = '9FF0F0';
 const TW = 20;                       // twips per point

@@ -1,21 +1,22 @@
 // Vita: open the CV (Drive, or ?local for a test copy in this browser), edit it,
 // preview it, save it, and export it.
-import { renderCv, printCss } from './render.js?v=2026-12-04.10';
-import { toTexFile } from './tex.js?v=2026-12-04.10';
-import { importTex } from './importtex.js?v=2026-12-04.10';
-import { today, upgrade, rangePresets, isLit } from './model.js?v=2026-12-04.10';
-import { makeAuth, makeDrive, store } from './google.js?v=2026-12-04.10';
-import { makeDriveStorage, makeLocalStorage, decode, FIRST_TITLE } from './storage.js?v=2026-12-04.10';
-import { toDocx } from './docx.js?v=2026-12-04.10';
-import { defaultStyle } from './importtex.js?v=2026-12-04.10';
-import { makeEditor } from './editor.js?v=2026-12-04.10';
-import { makeStylePanel } from './stylepanel.js?v=2026-12-04.10';
-import { ensureVersions, syncIn, currentVersion, isFirst, addVersion, removeVersion, setMode, forSave, exportName, versionFromSnapshot, snapshotOf } from './versions.js?v=2026-12-04.10';
-import { icon } from './icons.js?v=2026-12-04.10';
-import { docxLines } from './importdocx.js?v=2026-12-04.10';
-import { texLines, isVitaTex } from './importtexlines.js?v=2026-12-04.10';
-import { makeReview } from './importreview.js?v=2026-12-04.10';
-import { mergeInto } from './importfind.js?v=2026-12-04.10';
+import { renderCv, printCss } from './render.js?v=2026-12-04.11';
+import { toTexFile } from './tex.js?v=2026-12-04.11';
+import { importTex } from './importtex.js?v=2026-12-04.11';
+import { today, upgrade, rangePresets, isLit } from './model.js?v=2026-12-04.11';
+import { makeAuth, makeDrive, store } from './google.js?v=2026-12-04.11';
+import { makeDriveStorage, makeLocalStorage, decode, FIRST_TITLE } from './storage.js?v=2026-12-04.11';
+import { toDocx } from './docx.js?v=2026-12-04.11';
+import { defaultStyle } from './importtex.js?v=2026-12-04.11';
+import { makeEditor } from './editor.js?v=2026-12-04.11';
+import { makeStylePanel } from './stylepanel.js?v=2026-12-04.11';
+import { ensureVersions, syncIn, currentVersion, isFirst, addVersion, removeVersion, setMode, forSave, exportName, versionFromSnapshot, snapshotOf } from './versions.js?v=2026-12-04.11';
+import { icon } from './icons.js?v=2026-12-04.11';
+import { docxLines } from './importdocx.js?v=2026-12-04.11';
+import { pdfLines } from './importpdf.js?v=2026-12-04.11';
+import { texLines, isVitaTex } from './importtexlines.js?v=2026-12-04.11';
+import { makeReview } from './importreview.js?v=2026-12-04.11';
+import { mergeInto } from './importfind.js?v=2026-12-04.11';
 
 const $ = (id) => document.getElementById(id);
 const local = new URLSearchParams(location.search).has('local');
@@ -544,7 +545,7 @@ $('more').addEventListener('click', async (e) => {
 const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 // A file (bytes) to import: { cv } when it's read exactly (Vita's .json and .tex), { lines }
 // when it goes through the review (Word, other LaTeX CVs), or null after saying why not.
-const IMPORTABLE = /\.(tex|json|docx)$/i;
+const IMPORTABLE = /\.(tex|json|docx|pdf)$/i;
 async function readFile(name, bytes) {
   try {
     if (/\.json$/i.test(name)) {
@@ -564,13 +565,19 @@ async function readFile(name, bytes) {
       if (!lines.length) { toast(name + ' has no text Vita can read.', 6000); return null; }
       return { lines };
     }
-    if (/\.pdf$/i.test(name)) { toast('PDFs can’t be imported yet. Open it in Word or Google Docs and save it as .docx, then import that.', 9000); return null; }
+    if (/\.pdf$/i.test(name)) {
+      const el = $('status'), was = [el.textContent, el.className];
+      status('Reading ' + name + '…');
+      try { return { lines: await pdfLines(bytes) }; }
+      catch (err) { if (!err.scan) throw err; toast(err.message, 10000); return null; }
+      finally { [el.textContent, el.className] = was; }
+    }
     if (/\.doc$/i.test(name)) { toast('That’s an old Word file (.doc). Save it as .docx in Word, then import that.', 8000); return null; }
-    toast(name + ' isn’t a file Vita can import (.docx, .tex or .json).', 6000); return null;
+    toast(name + ' isn’t a file Vita can import (.docx, .pdf, .tex or .json).', 6000); return null;
   } catch (err) { toast('Couldn’t read ' + name + ': ' + err.message, 7000); return null; }
 }
 const review = makeReview($('review'), { announce });
-const baseName = (n) => n.replace(/\.(tex|json|docx)$/i, '');
+const baseName = (n) => n.replace(/\.(tex|json|docx|pdf)$/i, '');
 // A file chosen in Google's picker: { name, bytes }, or null if none.
 async function fromDrive() {
   try {
@@ -854,8 +861,8 @@ function showSetup() {
       '<label><input type="radio" name="sfold" value="pick"> A folder I choose in Google Drive… <span id="sfName" class="muted"></span></label>' +
       '</fieldset>') +
     '<fieldset><legend>Start from</legend><div class="starts">' +
-    (local ? '' : '<button type="button" class="b pri" data-start="drive">My CV in Google Drive (Word, Google Doc, .tex)…</button>') +
-    '<button type="button" class="b' + (local ? ' pri' : '') + '" data-start="file">My CV on this computer (Word, .tex)…</button>' +
+    (local ? '' : '<button type="button" class="b pri" data-start="drive">My CV in Google Drive (PDF, Word, Google Doc, .tex)…</button>') +
+    '<button type="button" class="b' + (local ? ' pri' : '') + '" data-start="file">My CV on this computer (PDF, Word, .tex)…</button>' +
     '<button type="button" class="b ghost" data-start="blank">A blank CV</button>' +
     '</div></fieldset></section>';
 }

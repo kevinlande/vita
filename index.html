@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="vita-version" content="2026-12-04.10">
+<meta name="vita-version" content="2026-12-04.11">
 <title>Vita</title>
 <meta name="description" content="Your CV as data: edit it, print it, export LaTeX.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Vita">
-<link rel="stylesheet" href="app/style.css?v=2026-12-04.10">
+<link rel="stylesheet" href="app/style.css?v=2026-12-04.11">
 <style id="printcss"></style>
 <script src="config.js"></script>
 <script src="https://accounts.google.com/gsi/client" async></script>
-<script type="module" src="app/main.js?v=2026-12-04.10"></script>
+<script type="module" src="app/main.js?v=2026-12-04.11"></script>
 </head>
 <body>
 <header class="bar">
@@ -72,7 +72,7 @@
       <button type="button" data-do="snap">Save a snapshot…</button>
       <hr>
       <button type="button" data-do="importDrive" data-drive>Import from Google Drive…</button>
-      <label class="btn">Import a file (Word, .tex)…<input type="file" id="open" accept=".docx,.tex,.json"></label>
+      <label class="btn">Import a file (PDF, Word, .tex)…<input type="file" id="open" accept=".pdf,.docx,.tex,.json"></label>
       <button type="button" data-do="signout" data-drive>Sign out</button>
     </div>
   </div>
@@ -122,9 +122,9 @@
         </div>
         <div class="opt" data-opt="file">
           <label class="oh"><input type="radio" name="ncFrom" value="file"><b>Import a file</b></label>
-          <p>A Word file (.docx), a Google Doc, a LaTeX CV (.tex) or a Vita .json. You check how it was read before anything is saved.</p>
+          <p>A PDF, a Word file (.docx), a Google Doc, a LaTeX CV (.tex) or a Vita .json. You check how it was read before anything is saved.</p>
           <div class="acts"><button type="button" class="b" id="ncPickLocal">On this computer…</button><button type="button" class="b" id="ncPickDrive" data-drive>From Google Drive…</button><span class="ncfile" id="ncFileName"></span></div>
-          <input type="file" id="ncFile" accept=".docx,.tex,.json" hidden>
+          <input type="file" id="ncFile" accept=".pdf,.docx,.tex,.json" hidden>
         </div>
       </fieldset>
       <label class="chk ncother"><input type="checkbox" id="ncOther"> For someone else</label>

@@ -197,7 +197,7 @@ export function makeDrive(auth) {
         .setOAuthToken(t)
         .setDeveloperKey(cfg.pickerKey)
         .setAppId(cfg.clientId.split('-')[0])
-        .setTitle(folders ? 'Choose the folder to keep your CV in' : 'Choose your CV (Word, Google Doc, .tex or .json)')
+        .setTitle(folders ? 'Choose the folder to keep your CV in' : 'Choose your CV (PDF, Word, Google Doc, .tex or .json)')
         .setCallback((d) => {
           if (d.action === P.Action.PICKED) { const x = d.docs[0]; ok({ id: x.id, name: x.name, mimeType: x.mimeType }); }
           else if (d.action === P.Action.CANCEL) ok(null);
