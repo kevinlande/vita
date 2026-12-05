@@ -2,11 +2,11 @@
 // (cvstyle.js): typeface, size, colour, spacing, references, refereed marks, header and footer,
 // and the layout (tex-layout.js redefines the commands for headings above and other dates).
 
-import { PREAMBLE } from './tex-preamble.js?v=2026-12-05.15';
-import { layoutTex, sectionTex, nameBlockTex, aosTex, datedTex, original } from './tex-layout.js?v=2026-12-05.15';
-import { toTex } from './text.js?v=2026-12-05.15';
-import { grouped, visibleSections, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex } from './model.js?v=2026-12-05.15';
-import { resolveStyle, metrics, formatPubStyled, refMark, aosSections, showNote, runningOf, slotParts, fieldText, sectionOf, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-05.15';
+import { PREAMBLE } from './tex-preamble.js?v=2026-12-05.16';
+import { layoutTex, sectionTex, nameBlockTex, contactTex, aosTex, datedTex, original } from './tex-layout.js?v=2026-12-05.16';
+import { toTex } from './text.js?v=2026-12-05.16';
+import { grouped, visibleSections, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex } from './model.js?v=2026-12-05.16';
+import { resolveStyle, metrics, formatPubStyled, refMark, aosSections, showNote, runningOf, slotParts, fieldText, sectionOf, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-05.16';
 
 // Highlighting (only added when something is lit): rows get a cyan band, references a cyan box.
 const HL_MACROS = String.raw`
@@ -44,7 +44,7 @@ function inlineTex(s, cv) {
   return s.items.map((it) => isLit(it, s.kind, cv.highlight) ? '\\hlbox{' + toTex(it.text) + '}' : toTex(it.text)).join(toTex(inlineSep(s)));
 }
 function body(s, cv, o) {
-  const out = [];
+  const out = [], m = metrics(o);
   const lit = (it, kind = s.kind) => isLit(it, kind, cv.highlight);
   const groups = grouped(s.items);
   const cmd = (it) => (lit(it) ? '\\hl' : '\\') + (s.dateWidth === 60 ? 'job' : 'dateitem');
@@ -52,9 +52,10 @@ function body(s, cv, o) {
   if (s.inline) return inlineTex(s, cv);
   if (s.kind === 'publications' || (s.kind === 'list' && !s.items.some((i) => i.group) && !s.columns)) {
     out.push('\\begin{lonelist}');
+    const bul = s.kind === 'list' && m.bullet !== 'none' ? (m.bullet === 'dash' ? '\\textendash' : '\\textbullet') + '\\ \\ ' : '';
     for (const it of s.items) {
       const t = toTex(s.kind === 'publications' ? formatPubStyled(it, cv.person.citeName, o) : it.text);
-      out.push('\\item[] ' + (lit(it) ? '\\hlbox{' + t + '}' : t));
+      out.push('\\item[] ' + bul + (lit(it) ? '\\hlbox{' + t + '}' : t));
     }
     out.push('\\end{lonelist}', ...(o.heads === 'margin' ? ['\\'] : []));
     return out.join('\n');
@@ -114,7 +115,7 @@ const r2 = (x) => Math.round(x * 100) / 100;
 // Your own header and footer with fancyhdr: each slot's text and fields (\\thepage, the last
 // page's number), the rules, and a first page without the header.
 function runningTex(cv, o, run, m) {
-  const size = Math.min(o.fontSize, 10), font = '\\fontsize{' + size + '}{' + r2(size * 1.2) + '}\\selectfont ';
+  const size = m.run, font = '\\fontsize{' + size + '}{' + r2(size * 1.2) + '}\\selectfont ';
   const slot = (t) => slotParts(t).map((x) => typeof x === 'string' ? toTex(x) : x.f === 'page' ? '\\thepage' : x.f === 'pages' ? '\\pageref*{LastPage}' : x.f === 'updated' ? '\\today' : toTex(fieldText(x.f, cv, ''))).join('');
   const out = [];
   for (const [cmd, slots] of [['fancyhead', run.head], ['fancyfoot', run.foot]]) {
@@ -144,7 +145,7 @@ export function toTexFile(cv) {
   else if (o.footer === 'none') pre = pre.replace(FOOT, '');
   const run = runningOf(o);
   if (run) pre = pre.replace(FOOT, () => runningTex(cv, o, run, m)).replace('\\fancyfootoffset{', '\\fancyhfoffset[L]{')
-    .replace('includemp]{geometry}', () => 'headheight=' + r2(Math.min(o.fontSize, 10) * 1.2) + 'pt, headsep=' + r2(Math.max(2, mg.top - m.header - Math.min(o.fontSize, 10) * 1.2)) + 'pt, footskip=' + r2(Math.max(Math.min(o.fontSize, 10) * 1.2, mg.bottom - m.footer)) + 'pt,\n            includemp]{geometry}');
+    .replace('includemp]{geometry}', () => 'headheight=' + r2(m.run * 1.2) + 'pt, headsep=' + r2(Math.max(2, mg.top - m.header - m.run * 1.2)) + 'pt, footskip=' + r2(Math.max(m.run * 1.2, mg.bottom - m.footer)) + 'pt,\n            includemp]{geometry}');
   const extra = [];
   if (FONTS[o.font].tex) extra.push(FONTS[o.font].tex);
   // Line spacing: LaTeX's single spacing is about the page's 1.22.
@@ -161,20 +162,20 @@ export function toTexFile(cv) {
   const anyLit = cv.highlight && cv.highlight.on;
   const hlMacros = HL_MACROS.replace(/p\{42pt\}/g, 'p{' + m.date.width + 'pt}').replace(/p\{60pt\}/g, 'p{' + m.date.wide + 'pt}');
   const lines = [pre + (anyLit ? hlMacros.replace('\\definecolor{hl}{rgb}{0.62,0.94,0.94}', '\\definecolor{hl}{HTML}{' + hlHex(cv.highlight) + '}') : '') +
-    (original(o) && o.header === 'split' && o.aos !== 'top' && !m.entryGap && !Object.keys(o.sections).length ? '' : layoutTex(o, m, anyLit)), '\\begin{document}', '',
+    (original(o) && o.header === 'split' && o.aos !== 'top' && !m.entryGap && !m.hd.own && !m.hangSet && !Object.keys(o.sections).length ? '' : layoutTex(o, m, anyLit)), '\\begin{document}', '',
     ...(run && !run.firstHead ? ['\\thispagestyle{vitafirst}'] : [])];
   if (o.header !== 'split') lines.push(...nameBlockTex(cv, o, m), '{\\raggedright', '');
-  else lines.push('\\makeheading[\\emph{Curriculum Vitae} $|$ \\today]{' + toTex(p.name).replace(/\. /g, '.\\ ') + '}', '');
-  // Contact
-  const right = [];
-  if (p.email) right.push('\\textit{E-mail:} \\email{' + toTex(p.email) + '}');
-  if (p.website) right.push('\\textit{Website:} \\href{' + p.website + '}{' + toTex(p.website) + '}');
-  if (p.orcid) right.push('\\orcidlink{' + p.orcid + '}\\,\\href{https://orcid.org/' + p.orcid + '}{' + p.orcid + '}');
-  const n = Math.max(p.address.length, right.length);
+  else {
+    const nm = toTex(p.name).replace(/\. /g, '.\\ ');
+    lines.push('\\makeheading[\\emph{Curriculum Vitae} $|$ \\today]{' + (m.name.own ? '{\\fontsize{' + r2(o.fontSize * m.name.size) + '}{' + r2(o.fontSize * m.name.size * 1.2) + '}\\selectfont ' + nm + '}' : nm) + '}', '');
+  }
+  // Contact: the details the style shows, in its order; the address if shown.
+  const right = contactTex(p, m), addr = m.name.address ? p.address : [];
+  const n = Math.max(addr.length, right.length);
   if (o.header === 'split') lines.push(sectionTex('Contact Information', '', o),
     '\\newlength{\\rcollength}\\setlength{\\rcollength}{2.35in}%',
     '\\begin{tabular}[t]{@{}p{\\textwidth-\\rcollength}p{\\rcollength}}');
-  if (o.header === 'split') for (let i = 0; i < n; i++) lines.push('\t' + toTex(p.address[i] || '') + ' & ' + (right[i] || '') + (i < n - 1 ? ' \\\\' : ''));
+  if (o.header === 'split') for (let i = 0; i < n; i++) lines.push('\t' + toTex(addr[i] || '') + ' & ' + (right[i] || '') + (i < n - 1 ? ' \\\\' : ''));
   if (o.header === 'split') lines.push('\\end{tabular}', '', '{\\raggedright', '');
   const top = aosSections(cv, o);
   // AOS and AOC under the header, as on the page.

@@ -4,10 +4,10 @@
 // put headings above their entries. Highlighted entries are shaded cyan; the footer is
 // "Lande CV (date), page N of M", a page number, or nothing. Word, Pages and Google Docs open it.
 
-import { parseInline, fullUrl } from './text.js?v=2026-12-05.15';
-import { grouped, visibleSections, today, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex } from './model.js?v=2026-12-05.15';
-import { resolveStyle, metrics, formatPubStyled, refMark, aosSections, showNote, runningOf, slotParts, fieldText, sectionOf, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-05.15';
-import { zip } from './zip.js?v=2026-12-05.15';
+import { parseInline, fullUrl } from './text.js?v=2026-12-05.16';
+import { grouped, visibleSections, today, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex } from './model.js?v=2026-12-05.16';
+import { resolveStyle, metrics, formatPubStyled, refMark, aosSections, showNote, runningOf, slotParts, fieldText, sectionOf, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-05.16';
+import { zip } from './zip.js?v=2026-12-05.16';
 
 const LINK = '00004D';
 let HL = '9FF0F0';   // the highlight colour, set from the CV in toDocx
@@ -161,10 +161,12 @@ export function toDocx(cv, opts = {}) {
     if (s.kind === 'text') return s.items.map((it) => para(runs(it.text), { after: 60 })).join('');
     if (s.inline) return para(inlineRuns(s), { after: 60 });
     if (s.kind === 'publications' || (s.kind === 'list' && !s.items.some((i) => i.group) && !s.columns)) {
-      const ind = margin ? 720 : 432;
+      // The first line where it always is; the rest at your own hanging indent, if set.
+      const first = margin ? 360 : 0, hang = m.hangSet ? tw(m.hang) : margin ? 360 : 432;
+      const bul = s.kind === 'list' && m.bullet !== 'none' ? (m.bullet === 'dash' ? '–' : '•') + '\u00a0\u00a0' : '';
       for (const it of s.items) {
         const md = s.kind === 'publications' ? formatPubStyled(it, p.citeName, o) : it.text;
-        out.push(para(runs(md), { left: ind, hanging: margin ? 360 : ind, after: D.rg * TW, keepLines: true, shd: lit(it, s.kind) }));
+        out.push(para((bul ? text(bul) : '') + runs(md), { left: first + hang, hanging: hang, after: D.rg * TW, keepLines: true, shd: lit(it, s.kind) }));
       }
       return out.join('');
     }
@@ -212,16 +214,27 @@ export function toDocx(cv, opts = {}) {
   }
 
   /* ---- a section: margin table, or a heading above ---- */
+  // A heading in the margin: small capitals, or your own.
+  function marginHead() {
+    const H = m.hd, color = coloured ? AC : null;
+    return H.own ? { b: H.weight === 'bold', caps: H.caps === 'small', allCaps: H.caps === 'all', sz: Math.round(size * H.size), spacing: Math.round(H.spacing * o.fontSize * H.size * 20), color } : { caps: true, color };
+  }
   function heading(title, note) {
     const nt = note ? '(' + note + ')' : '';
     const col = coloured ? AC : null;
+    // Your own headings: the size, weight, capitals and letter spacing; above the entries, also the
+    // alignment, a rule and the space after.
+    const H = m.hd, own = { b: H.weight === 'bold', caps: H.caps === 'small', allCaps: H.caps === 'all', color: col,
+      sz: Math.round(size * H.size), spacing: Math.round(H.spacing * o.fontSize * H.size * 20) };
+    if (H.own && o.heads !== 'bar') return para(runs(title, own) + (nt ? text(' ') + runs(nt, { sz: size - 2 }) : ''),
+      { keepNext: true, border: H.rule ? col || true : false, jc: H.align === 'center' ? 'center' : null, after: Math.round(H.after * TW) });
     if (o.heads === 'ruled') return para(runs(title, { b: true, color: col, sz: Math.round(size * 1.08) }) + (nt ? text(' ') + runs(nt, { sz: size - 2 }) : ''), { keepNext: true, border: col || true, after: 4 * TW });
     if (o.heads === 'caps') return para(runs(title, { allCaps: true, spacing: 28, color: col, sz: size - 1 }) + (nt ? text(' ') + runs(nt, { sz: size - 2 }) : ''), { keepNext: true, jc: 'center', after: 6 * TW });
     if (o.heads === 'bar') {
       // As on the page: a bar in the dates' column, level with the title, and the title after the gap.
-      const tsz = Math.round(size * 1.15), line = tsz / 2 * 1.2 * TW, barH = Math.round(tsz / 2 * .3 * TW);
+      const tsz = Math.round(size * (H.own ? H.size : 1.15)), line = tsz / 2 * 1.2 * TW, barH = Math.round(tsz / 2 * .3 * TW);
       const bar = () => '<w:p><w:pPr><w:keepNext/><w:shd w:val="clear" w:color="auto" w:fill="' + (col || '000000') + '"/><w:spacing w:before="' + Math.round((line - barH) / 2) + '" w:after="0" w:line="' + barH + '" w:lineRule="exact"/></w:pPr></w:p>';
-      const t = () => para(runs(title, { color: col, sz: tsz }) + (nt ? br + runs(nt, { color: col, sz: size - 2 }) : ''), { keepNext: true, left: BARGAP_TW, after: 4 * TW });
+      const t = () => para(runs(title, H.own ? { ...own, sz: tsz } : { color: col, sz: tsz }) + (nt ? br + runs(nt, { color: col, sz: size - 2 }) : ''), { keepNext: true, left: BARGAP_TW, after: Math.round(H.after * TW) });
       return row(0, false, [[BAR_TW, bar], [textW - BAR_TW, t]]);
     }
     return para(runs(title, { b: true, allCaps: true, spacing: 10, color: col, sz: size - 1 }) + (nt ? text(' ') + runs(nt, { sz: size - 2 }) : ''), { keepNext: true, after: 2 * TW });
@@ -231,7 +244,7 @@ export function toDocx(cv, opts = {}) {
   function section(title, note, content, sx = {}) {
     const gap = sx.sectionGap ?? D.gap;
     if (margin) {
-      const t = para(runs(title, { caps: true, color: coloured ? AC : null }) + (note ? br + runs('(' + note + ')', { caps: true }) : ''), { keepNext: true });
+      const t = para(runs(title, marginHead()) + (note ? br + runs('(' + note + ')', { caps: true }) : ''), { keepNext: true });
       parts.push(para('', { after: (gap - 12) * TW > 0 ? Math.round((gap - 12) * TW) : 0, pageBreak: sx.newPage }));
       parts.push(table([leftW, rightW], [t, content || para('')]));
     } else {
@@ -248,30 +261,31 @@ export function toDocx(cv, opts = {}) {
   const web = p.website ? runs('[' + p.website + '](' + p.website + ')') : '';
   // ORCID iD: a green "iD" mark (Word has no icon to hand) and the iD, linked to the record.
   const orcid = p.orcid ? text(' iD ', { b: true, color: 'FFFFFF', fill: 'A6CE39', sz: size - 2 }) + text(' ') + runs('[' + p.orcid + '](https://orcid.org/' + p.orcid + ')') : '';
+  // The contact details the style shows, in its order, labelled or not; and the address.
+  const nb = m.name, lab = (l) => nb.labels ? text(l + ': ', { i: true }) : '';
+  const shown = nb.contact.map((k) => k === 'email' ? mail && lab('E-mail') + mail : k === 'website' ? web && lab('Website') + web : orcid).filter(Boolean);
+  const lines = nb.address ? p.address || [] : [];
   if (o.header === 'split') {
-    parts.push(para(text(p.name, { b: true, sz: size + 4 }) + text('\t') + text('Curriculum Vitae', { b: true, i: true, sz: size + 4 }) + text(' | ' + date, { b: true, sz: size + 4 }),
+    parts.push(para(text(p.name, { b: true, sz: nb.own ? Math.round(size * nb.size) : size + 4 }) + text('\t') + text('Curriculum Vitae', { b: true, i: true, sz: size + 4 }) + text(' | ' + date, { b: true, sz: size + 4 }),
       { tabs: [{ pos: textW, right: true }], border: true, after: 14 * TW }));
-    const right = [];
-    if (mail) right.push(text('E-mail: ', { i: true }) + mail);
-    if (web) right.push(text('Website: ', { i: true }) + web);
-    if (orcid) right.push(orcid);
+    const right = shown;
     const contactW = Math.round(2.35 * IN);
     const contact = table([W - contactW, contactW], [
-      para((p.address || []).map((l, i) => (i ? br : '') + runs(l)).join('')),
+      para(lines.map((l, i) => (i ? br : '') + runs(l)).join('')),
       para(right.join(br)),
     ], W) + para('');
-    if (margin) parts.push(table([leftW, rightW], [para(text('Contact Information', { caps: true, color: coloured ? AC : null })), contact]));
+    if (margin) parts.push(table([leftW, rightW], [para(text('Contact Information', marginHead())), contact]));
     else section('Contact Information', '', contact);
   } else {
-    const addr = (p.address || []).join(', ');
+    const addr = lines.join(', ');
     const sep = text(' · ');
-    const contact = [mail, web, orcid].filter(Boolean).join(sep);
+    const contact = shown.join(sep);
     if (o.header === 'center') {
-      parts.push(para(text(p.name, { caps: true, color: coloured ? AC : null, sz: Math.round(size * 1.9) }), { jc: 'center' }));
+      parts.push(para(text(p.name, { caps: true, color: coloured ? AC : null, sz: Math.round(size * nb.size) }), { jc: 'center' }));
       if (addr) parts.push(para(runs(addr), { jc: 'center' }));
       if (contact) parts.push(para(contact, { jc: 'center' }));
     } else {
-      parts.push(para(text(p.name, { b: true, color: coloured ? AC : null, sz: Math.round(size * 2.1) }), { after: 2 * TW }));
+      parts.push(para(text(p.name, { b: true, color: coloured ? AC : null, sz: Math.round(size * nb.size) }), { after: 2 * TW }));
       parts.push(para(text('Curriculum Vitae', { i: true }) + (addr ? sep + runs(addr) : '') + (contact ? sep + contact : '')));
     }
     parts.push(para('', { after: 4 * TW }));
@@ -296,7 +310,9 @@ export function toDocx(cv, opts = {}) {
   const fld = (code, f = {}) => '<w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> ' + code + ' </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r>' + rPr(f) + '<w:t>1</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r>';
   // Your own header and footer: left, centre and right slots on tab stops, with PAGE and NUMPAGES
   // fields; a first page without the header is Word's "different first page".
-  const run = runningOf(o), rsz = Math.min(o.fontSize, 10) * 2;
+  const run = runningOf(o), rsz = Math.round(m.run * 2);
+  // The built-in footers are at the body's size unless the type size was set.
+  const fs = o.tree.running.size != null ? { sz: rsz } : {};
   const slotRuns = (t) => slotParts(t).map((x) => typeof x === 'string' ? text(x, { sz: rsz }) : x.f === 'page' ? fld('PAGE', { sz: rsz }) : x.f === 'pages' ? fld('NUMPAGES', { sz: rsz }) : text(fieldText(x.f, cv, date), { sz: rsz })).join('');
   const runPara = (slots, rule, top) => para(slotRuns(slots.l) + text('\t') + slotRuns(slots.c) + text('\t') + slotRuns(slots.r),
     { tabs: [{ pos: Math.round(textW / 2), center: true }, { pos: textW, right: true }], border: rule && !top, borderSz: 4, topRule: rule && top });
@@ -306,7 +322,7 @@ export function toDocx(cv, opts = {}) {
     '<w:pgMar w:top="' + tw(m.margins.top) + '" w:right="' + tw(m.margins.right) + '" w:bottom="' + tw(m.margins.bottom) + '" w:left="' + tw(m.margins.left) + '" w:header="' + tw(m.header) + '" w:footer="' + tw(m.footer) + '" w:gutter="0"/>' + (run && !run.firstHead ? '<w:titlePg/>' : '') + '</w:sectPr>';
   const document = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ' + NS + '><w:body>' + parts.join('') + sect + '</w:body></w:document>';
   const footer = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:ftr ' + NS + '>' +
-    (run ? runPara(run.foot, run.footRule, true) : o.footer === 'num' ? para(fld('PAGE'), { jc: 'center' }) : para(text(surname + ' CV (' + date + '), ') + fld('PAGE') + text(' of ') + fld('NUMPAGES'), { jc: 'right' })) + '</w:ftr>';
+    (run ? runPara(run.foot, run.footRule, true) : o.footer === 'num' ? para(fld('PAGE', fs), { jc: 'center' }) : para(text(surname + ' CV (' + date + '), ', fs) + fld('PAGE', fs) + text(' of ', fs) + fld('NUMPAGES', fs), { jc: 'right' })) + '</w:ftr>';
   const header = run && '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:hdr ' + NS + '>' + runPara(run.head, run.headRule, false) + '</w:hdr>';
   const header2 = run && '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:hdr ' + NS + '>' + para('') + '</w:hdr>';
   const styles = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +

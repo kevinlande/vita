@@ -2,8 +2,8 @@
 // print check, test/print-check.html, runs the same code). Breaks are worked out from the page,
 // a spacer before the entry that starts each page makes the gap between sheets, and each sheet
 // carries the header and footer it prints with. Print CSS hides the sheets and spacers.
-import { runningSlots, slotText } from './render.js?v=2026-12-05.15';
-import { FONTS } from './cvstyle.js?v=2026-12-05.15';
+import { runningSlots, slotText } from './render.js?v=2026-12-05.16';
+import { FONTS } from './cvstyle.js?v=2026-12-05.16';
 
 // Where the pages will break when printed, worked out from the page (the margins metrics() gives the print
 // CSS sets): rows, references and talks aren't split, and a heading stays with what follows.
@@ -73,7 +73,7 @@ export function layPages(paper, at) {
   if (end > last.top + last.h) last.h = end - last.top;   // more than fits: the sheet runs on
   paper.style.minHeight = (last.top + last.h) + 'px';
   const slots = runningSlots(shown, o, date);
-  const size = Math.min(o.fontSize, 10), font = size + 'pt/' + Math.round(size * 1.2 * 100) / 100 + 'pt ' + FONTS[o.font].css;
+  const size = m.run, font = size + 'pt/' + Math.round(size * 1.2 * 100) / 100 + 'pt ' + FONTS[o.font].css;
   for (const s of sheets) {
     const d = document.createElement('div');
     d.className = 'psheet'; d.setAttribute('aria-hidden', 'true');

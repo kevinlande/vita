@@ -1,4 +1,4 @@
-import { boldSelf, meFinder, pubVenue } from './model.js?v=2026-12-05.15';
+import { boldSelf, meFinder, pubVenue } from './model.js?v=2026-12-05.16';
 // CV styles: the presets, the options a style is made of, and the pieces of text that
 // change with them (references, refereed marks). Used by render.js (page and PDF),
 // docx.js (Word) and tex.js (.tex), and by the Style panel.
@@ -69,19 +69,39 @@ export const DEFAULTS = {
   running: { head: { l: '', c: '', r: '' }, foot: { l: '', c: '', r: '' }, headRule: false, footRule: false, firstHead: false },
 };
 const TEXTS = new Set(['running.head.l', 'running.head.c', 'running.head.r', 'running.foot.l', 'running.foot.c', 'running.foot.r']);
-const BOOLS = new Set(['running.headRule', 'running.footRule', 'running.firstHead']);
+const BOOLS = new Set(['running.headRule', 'running.footRule', 'running.firstHead', 'heads.rule', 'header.address', 'header.labels']);
 export const TOKENS = [['{page}', 'Page number'], ['{pages}', 'Page count'], ['{name}', 'Name'], ['{surname}', 'Surname'], ['{updated}', 'Date updated'], ['{version}', 'Version']];
 // Set only when the user changes them; otherwise they follow the Spacing choice (text.*, in pt
 // and as a multiple of the type size) or the layout (dates.width, in mm).
-const OPTIONAL = ['text.line', 'text.sectionGap', 'text.entryGap', 'text.groupGap', 'dates.width'];
+const OPTIONAL = ['text.line', 'text.sectionGap', 'text.entryGap', 'text.groupGap', 'dates.width',
+  'heads.size', 'heads.weight', 'heads.caps', 'heads.spacing', 'heads.rule', 'heads.align', 'heads.after',
+  'header.nameSize', 'header.contact', 'header.address', 'header.labels', 'running.size', 'entries.hang', 'entries.bullet'];
+// Section headings: how each layout draws them (size as a multiple of the type size, letter
+// spacing in em, space after in pt), and what of that the user can change in each layout.
+export const HEAD_LOOK = {
+  margin: { size: 1, weight: 'normal', caps: 'small', spacing: 0, rule: false, align: 'left', after: 0 },
+  ruled: { size: 1.08, weight: 'bold', caps: 'none', spacing: 0, rule: true, align: 'left', after: 4 },
+  caps: { size: 0.92, weight: 'normal', caps: 'all', spacing: 0.14, rule: false, align: 'center', after: 6 },
+  bar: { size: 1.15, weight: 'normal', caps: 'none', spacing: 0, rule: false, align: 'left', after: 4 },
+  run: { size: 0.92, weight: 'bold', caps: 'all', spacing: 0.05, rule: false, align: 'left', after: 2 },
+};
+const HEAD_ALL = ['size', 'weight', 'caps', 'spacing', 'rule', 'align', 'after'];
+export const HEAD_KEYS = { margin: ['size', 'weight', 'caps', 'spacing'], bar: ['size', 'weight', 'caps', 'spacing', 'after'], ruled: HEAD_ALL, caps: HEAD_ALL, run: HEAD_ALL };
+// The name's size (a multiple of the type size) in each header; the contact details, in order.
+export const NAME_SIZE = { split: 1.2, center: 1.9, left: 2.1 };
+export const CONTACT = [['email', 'E-mail'], ['website', 'Website'], ['orcid', 'ORCID iD']];
+const cleanContact = (v) => [...new Set(String(v ?? '').split(',').map((x) => x.trim()).filter((x) => CONTACT.some(([k]) => k === x)))].join(',');
 // Allowed ranges for numbers; choices must be one of the panel's options.
 export const LIMITS = {
   'page.margins.top': [5, 50], 'page.margins.right': [5, 50], 'page.margins.bottom': [5, 50], 'page.margins.left': [5, 50],
   'page.header': [3, 30], 'page.footer': [3, 30], 'heads.width': [15, 60], 'heads.gap': [0, 15],
   'text.line': [1, 2], 'text.sectionGap': [0, 36], 'text.entryGap': [0, 12], 'text.groupGap': [0, 18], 'dates.width': [8, 50],
+  'heads.size': [0.7, 2], 'heads.spacing': [0, 0.3], 'heads.after': [0, 18], 'header.nameSize': [0.8, 3], 'running.size': [6, 12], 'entries.hang': [0, 20],
 };
+// Choices beyond the panel's options above.
+const MORE_CHOICES = { 'heads.weight': ['normal', 'bold'], 'heads.caps': ['none', 'small', 'all'], 'heads.align': ['left', 'center'], 'entries.bullet': ['none', 'bullet', 'dash'] };
 const ALLOWED = new Set([...Object.values(PATHS), ...OPTIONAL]);
-const CHOICES = Object.fromEntries(OPTIONS.flatMap((g) => g.items).map((x) => [PATHS[x.k], x.v.map(([v]) => String(v))]));
+const CHOICES = { ...Object.fromEntries(OPTIONS.flatMap((g) => g.items).map((x) => [PATHS[x.k], x.v.map(([v]) => String(v))])), ...MORE_CHOICES };
 const clone = (x) => JSON.parse(JSON.stringify(x));
 const getPath = (o, path) => path.split('.').reduce((a, k) => (a == null ? undefined : a[k]), o);
 function setPath(o, path, v) { const ks = path.split('.'); let a = o; for (const k of ks.slice(0, -1)) a = a[k] = a[k] && typeof a[k] === 'object' ? a[k] : {}; a[ks[ks.length - 1]] = v; }
@@ -109,6 +129,7 @@ function presetOpts(base) {
 function clampTo(t, fallback) {
   for (const [path, v] of Object.entries(flatten(t))) {
     if (TEXTS.has(path)) setPath(t, path, cleanText(v));
+    else if (path === 'header.contact') setPath(t, path, cleanContact(v));
     else if (BOOLS.has(path)) setPath(t, path, v === true || v === 'true');
     else if (CHOICES[path]) { if (!CHOICES[path].includes(String(v))) setPath(t, path, getPath(fallback, path)); }
     else if (LIMITS[path]) { const [lo, hi] = LIMITS[path]; const n = +v; setPath(t, path, Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : getPath(fallback, path)); }
@@ -193,6 +214,12 @@ export const SIZES = [
   { path: 'heads.width', l: 'Heading column', kind: 'len', when: (o) => o.heads === 'margin' },
   { path: 'heads.gap', l: 'Space after it', kind: 'len', when: (o) => o.heads === 'margin' },
   { path: 'dates.width', l: 'Date column', kind: 'len', when: (o) => o.dates === 'left' },
+  { path: 'heads.size', l: 'Size', kind: 'x', step: 0.02 },
+  { path: 'heads.spacing', l: 'Letter spacing', kind: 'em', step: 0.01 },
+  { path: 'heads.after', l: 'Space after', kind: 'pt', step: 1, when: (o) => HEAD_KEYS[o.heads].includes('after') },
+  { path: 'header.nameSize', l: 'Name size', kind: 'x', step: 0.05 },
+  { path: 'running.size', l: 'Type size', kind: 'pt', step: 0.5, when: (o) => o.footer !== 'none' },
+  { path: 'entries.hang', l: 'Hanging indent', kind: 'len' },
 ];
 // The value a size has now (set, or from the preset and Spacing), in its stored unit (mm or pt).
 export function sizeNow(o, path) {
@@ -201,7 +228,31 @@ export function sizeNow(o, path) {
     'page.margins.top': mm(m.margins.top), 'page.margins.bottom': mm(m.margins.bottom), 'page.margins.left': mm(m.margins.left), 'page.margins.right': mm(m.margins.right),
     'text.line': m.line, 'text.sectionGap': m.sectionGap, 'text.groupGap': m.groupGap, 'text.entryGap': m.entryGap,
     'heads.width': mm(m.head.width), 'heads.gap': mm(m.head.gap), 'dates.width': mm(m.date.width),
+    'heads.size': m.hd.size, 'heads.spacing': m.hd.spacing, 'heads.after': m.hd.after, 'header.nameSize': m.name.size,
+    'running.size': m.run, 'entries.hang': mm(m.hang),
   }[path];
+}
+// A heading, name-block or list choice as it is now (set, or the layout's).
+export function styleValueNow(o, path) {
+  const m = metrics(o), k = path.split('.')[1];
+  if (path.startsWith('heads.')) return m.hd[k];
+  if (path === 'header.contact') return m.name.contact.join(',');
+  if (path === 'header.address' || path === 'header.labels') return m.name[k];
+  if (path === 'entries.bullet') return m.bullet;
+  return undefined;
+}
+// Set one of those choices (a switch, a choice, or the contact list as 'email,orcid'). The same
+// as the layout's own isn't kept as a change.
+export function setStyleValue(st, path, v) {
+  const s = upgradeStyle(st), set = { ...s.set };
+  let val;
+  if (path === 'header.contact') val = cleanContact(Array.isArray(v) ? v.join(',') : v);
+  else if (BOOLS.has(path) && !path.startsWith('running.')) val = !!v;
+  else if (MORE_CHOICES[path]) { if (!MORE_CHOICES[path].includes(String(v))) return s; val = String(v); }
+  else return s;
+  delete set[path];
+  const without = secs(s, { base: s.base, set });
+  return val === styleValueNow(resolveStyle(without), path) ? without : secs(s, { base: s.base, set: { ...set, [path]: val } });
 }
 // Set one size (in its stored unit). Returns the new style and the value kept, which is held
 // within LIMITS: { style, value, held } (held: true when it was out of range).
@@ -298,6 +349,7 @@ export function readStyleFile(x) {
   for (const [path, val] of Object.entries(x.set && typeof x.set === 'object' ? x.set : {})) {
     if (path === 'page.size') continue;
     if (TEXTS.has(path)) { if (typeof val === 'string') set[path] = cleanText(val); }
+    else if (path === 'header.contact') { if (typeof val === 'string') set[path] = cleanContact(val); }
     else if (BOOLS.has(path)) { if (typeof val === 'boolean') set[path] = val; }
     else if (CHOICES[path]) { if (CHOICES[path].includes(String(val))) set[path] = path === 'text.size' ? +val : val; }
     else if (LIMITS[path]) { const n = +val, [lo, hi] = LIMITS[path]; if (typeof val === 'number' && Number.isFinite(n)) set[path] = Math.min(hi, Math.max(lo, n)); }
@@ -362,7 +414,10 @@ export function metrics(o, layout = o.heads) {
   const mm = (v) => r2(v * PT), m = t.page.margins;
   const page = o.paper === 'a4' ? { w: 595.28, h: 841.89 } : { w: 612, h: 792 };
   const margins = { top: mm(m.top), right: mm(m.right), bottom: mm(m.bottom), left: mm(m.left) };
-  const tx = t.text || {}, dw = t.dates && t.dates.width;
+  const tx = t.text || {}, dw = t.dates && t.dates.width, hs = t.heads || {}, hr = t.header || {}, en = t.entries || {};
+  // The headings: the layout's look, with what the user changed (that this layout has).
+  const hd = { ...(HEAD_LOOK[layout] || HEAD_LOOK.margin), own: false };
+  for (const k of HEAD_KEYS[layout] || []) if (hs[k] != null) { hd[k] = hs[k]; hd.own = true; }
   return {
     size, page, margins,
     textW: r2(page.w - margins.left - margins.right), textH: r2(page.h - margins.top - margins.bottom),
@@ -371,6 +426,16 @@ export function metrics(o, layout = o.heads) {
     // Dates: the column, the space after it, and the wider column for grouped entries.
     date: { width: dw ? mm(dw) : r2((layout === 'margin' ? 4.2 : 5.2) * size), gap: r2(1.2 * size), wide: r2(6 * size) },
     line: tx.line ?? d.line, sectionGap: tx.sectionGap ?? d.sectionGap, entryGap: tx.entryGap ?? d.entryGap, groupGap: tx.groupGap ?? d.groupGap,
+    hd,
+    // The name block: the name's size (× type size), the contact details shown in order, the
+    // address, and "E-mail:" / "Website:" labels.
+    name: { size: hr.nameSize ?? NAME_SIZE[o.header] ?? 1.2, own: hr.nameSize != null,
+      contact: (hr.contact ?? 'email,website,orcid').split(',').filter(Boolean), address: hr.address ?? true, labels: hr.labels ?? o.header === 'split' },
+    // The running header and footer's type size (pt).
+    run: (t.running && t.running.size) ?? Math.min(size, 10),
+    // References and plain lists: the hanging indent (pt; hangSet when the user set it), and a bullet.
+    hang: en.hang != null ? mm(en.hang) : layout === 'margin' ? size : 21.6, hangSet: en.hang != null,
+    bullet: en.bullet || 'none',
   };
 }
 

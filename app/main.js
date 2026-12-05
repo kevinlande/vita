@@ -1,26 +1,26 @@
 // Vita: open the CV (Drive, or ?local for a test copy in this browser), edit it,
 // preview it, save it, and export it.
-import { renderCv, printCss } from './render.js?v=2026-12-05.15';
-import { layPages, clearPages } from './pages.js?v=2026-12-05.15';
-import { toTexFile } from './tex.js?v=2026-12-05.15';
-import { importTex } from './importtex.js?v=2026-12-05.15';
-import { today, upgrade, rangePresets, isLit, HL_COLORS } from './model.js?v=2026-12-05.15';
-import { makeAuth, makeDrive, store } from './google.js?v=2026-12-05.15';
-import { makeDriveStorage, makeLocalStorage, decode, FIRST_TITLE } from './storage.js?v=2026-12-05.15';
-import { toDocx } from './docx.js?v=2026-12-05.15';
-import { defaultStyle } from './importtex.js?v=2026-12-05.15';
-import { makeEditor } from './editor.js?v=2026-12-05.15';
-import { makeStylePanel } from './stylepanel.js?v=2026-12-05.15';
-import { resolveStyle, metrics, styleUpdate, updateStyle } from './cvstyle.js?v=2026-12-05.15';
-import { ensureVersions, syncIn, currentVersion, isFirst, addVersion, removeVersion, setMode, forSave, exportName, versionFromSnapshot, snapshotOf } from './versions.js?v=2026-12-05.15';
-import { icon } from './icons.js?v=2026-12-05.15';
-import { docxLines } from './importdocx.js?v=2026-12-05.15';
-import { pdfLines } from './importpdf.js?v=2026-12-05.15';
-import { checkOrcid, suggestOrcid, orcidOk } from './orcid.js?v=2026-12-05.15';
-import { makeOrcidSheet } from './orcidsheet.js?v=2026-12-05.15';
-import { texLines, isVitaTex } from './importtexlines.js?v=2026-12-05.15';
-import { makeReview } from './importreview.js?v=2026-12-05.15';
-import { mergeInto } from './importfind.js?v=2026-12-05.15';
+import { renderCv, printCss } from './render.js?v=2026-12-05.16';
+import { layPages, clearPages } from './pages.js?v=2026-12-05.16';
+import { toTexFile } from './tex.js?v=2026-12-05.16';
+import { importTex } from './importtex.js?v=2026-12-05.16';
+import { today, upgrade, rangePresets, isLit, HL_COLORS } from './model.js?v=2026-12-05.16';
+import { makeAuth, makeDrive, store } from './google.js?v=2026-12-05.16';
+import { makeDriveStorage, makeLocalStorage, decode, FIRST_TITLE } from './storage.js?v=2026-12-05.16';
+import { toDocx } from './docx.js?v=2026-12-05.16';
+import { defaultStyle } from './importtex.js?v=2026-12-05.16';
+import { makeEditor } from './editor.js?v=2026-12-05.16';
+import { makeStylePanel } from './stylepanel.js?v=2026-12-05.16';
+import { resolveStyle, metrics, styleUpdate, updateStyle } from './cvstyle.js?v=2026-12-05.16';
+import { ensureVersions, syncIn, currentVersion, isFirst, addVersion, removeVersion, setMode, forSave, exportName, versionFromSnapshot, snapshotOf } from './versions.js?v=2026-12-05.16';
+import { icon } from './icons.js?v=2026-12-05.16';
+import { docxLines } from './importdocx.js?v=2026-12-05.16';
+import { pdfLines } from './importpdf.js?v=2026-12-05.16';
+import { checkOrcid, suggestOrcid, orcidOk } from './orcid.js?v=2026-12-05.16';
+import { makeOrcidSheet } from './orcidsheet.js?v=2026-12-05.16';
+import { texLines, isVitaTex } from './importtexlines.js?v=2026-12-05.16';
+import { makeReview } from './importreview.js?v=2026-12-05.16';
+import { mergeInto } from './importfind.js?v=2026-12-05.16';
 
 const $ = (id) => document.getElementById(id);
 const local = new URLSearchParams(location.search).has('local');
@@ -289,13 +289,19 @@ function openStyle() {
   $('styleBtn').setAttribute('aria-pressed', 'true');
   setView('page'); stylePanel.render(true); stylePanel.focus();
 }
+// Phones: the panel fills the screen, so Preview shows the page until "Back to style".
+function peek(on) {
+  $('ws').classList.toggle('peek', on);
+  if (on) $('peekBack').focus(); else { const b = $('stylep').querySelector('[data-peek]'); if (b) b.focus(); }
+}
+$('peekBack').onclick = () => peek(false);
 function closeStyle() {
   if (!styling()) return;
-  $('ws').classList.remove('styling'); $('stylep').hidden = true;
+  $('ws').classList.remove('styling', 'peek'); $('stylep').hidden = true;
   $('styleBtn').setAttribute('aria-pressed', 'false');
   setView(viewBefore); $('styleBtn').focus();
 }
-const stylePanel = makeStylePanel($('stylep'), { getCv: () => cv, change, onClose: closeStyle });
+const stylePanel = makeStylePanel($('stylep'), { getCv: () => cv, change, onClose: closeStyle, onPeek: () => peek(true) });
 $('styleBtn').onclick = () => (styling() ? closeStyle() : openStyle());
 
 /* ---------------------------------------------------------------- versions */

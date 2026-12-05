@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="vita-version" content="2026-12-05.15">
+<meta name="vita-version" content="2026-12-05.16">
 <title>Vita</title>
 <meta name="description" content="Your CV as data: edit it, print it, export LaTeX.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Vita">
 <link rel="icon" href="app/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="app/icon-180.png">
-<link rel="stylesheet" href="app/style.css?v=2026-12-05.15">
+<link rel="stylesheet" href="app/style.css?v=2026-12-05.16">
 <style id="printcss"></style>
 <script src="config.js"></script>
 <script src="https://accounts.google.com/gsi/client" async></script>
@@ -34,7 +34,7 @@
   window.vitaLoadFail = fail;
 })();
 </script>
-<script type="module" src="app/main.js?v=2026-12-05.15" onerror="vitaLoadFail()"></script>
+<script type="module" src="app/main.js?v=2026-12-05.16" onerror="vitaLoadFail()"></script>
 </head>
 <body>
 <header class="bar">
@@ -118,6 +118,7 @@
   <aside id="stylep" class="stylep" aria-labelledby="styleH" hidden></aside>
   <section class="main" aria-label="Entries">
     <div class="mback"><button type="button" class="b ghost" data-act="back-side"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg><span>Sections</span></button></div>
+    <div class="peekbar"><button type="button" class="b" id="peekBack"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg><span>Back to style</span></button></div>
     <div id="list" class="list"></div>
     <div id="snapbar" class="snapbar" role="region" aria-labelledby="snapH" hidden></div>
     <div id="pagewrap" class="pagewrap">

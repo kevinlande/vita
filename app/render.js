@@ -2,9 +2,9 @@
 // original CV's layout: section names in a left margin column (small caps), name and rule
 // on top, "Lande CV (date), N of M" at the foot of each printed page.
 
-import { toHtml } from './text.js?v=2026-12-05.15';
-import { grouped, visibleSections, today, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex } from './model.js?v=2026-12-05.15';
-import { resolveStyle, metrics, formatPubStyled, refMark, aosSections, showNote, runningOf, slotParts, fieldText, sectionOf, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-05.15';
+import { toHtml } from './text.js?v=2026-12-05.16';
+import { grouped, visibleSections, today, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex } from './model.js?v=2026-12-05.16';
+import { resolveStyle, metrics, formatPubStyled, refMark, aosSections, showNote, runningOf, slotParts, fieldText, sectionOf, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-05.16';
 
 const h = toHtml;
 
@@ -84,8 +84,13 @@ export function styleAttrs(o, hl = '9FF0F0') {
   // Lengths from metrics(), the same numbers Word and LaTeX use.
   const vars = '--cv-font:' + FONTS[o.font].css + ';--cv-size:' + o.fontSize + 'pt;--ac:#' + ACCENTS[o.accent] + ';--hl:#' + hl + ';' +
     '--lh:' + m.line + ';--gap:' + m.sectionGap + 'pt;--eg:' + m.entryGap + 'pt;--rg:' + m.groupGap + 'pt;' +
-    '--hw:' + m.head.width + 'pt;--hg:' + m.head.gap + 'pt;--dw:' + m.date.width + 'pt;--dg:' + m.date.gap + 'pt;--ww:' + m.date.wide + 'pt;';
-  return ' class="cv hd-' + o.heads + ' d-' + o.dates + ' hdr-' + o.header + ' dn-' + o.density + ' f-' + o.font + (o.accent !== 'none' ? ' accent' : '') + '" style=\'' + vars + '\'';
+    '--hw:' + m.head.width + 'pt;--hg:' + m.head.gap + 'pt;--dw:' + m.date.width + 'pt;--dg:' + m.date.gap + 'pt;--ww:' + m.date.wide + 'pt;' +
+    // Only what the user changed: their headings, name size, hanging indent.
+    (m.hd.own ? '--hsz:' + m.hd.size + 'em;--hwt:' + (m.hd.weight === 'bold' ? 700 : 400) + ';--htt:' + (m.hd.caps === 'all' ? 'uppercase' : 'none') +
+      ';--hfv:' + (m.hd.caps === 'small' ? 'small-caps' : 'normal') + ';--hls:' + m.hd.spacing + 'em;--hal:' + m.hd.align + ';--hmb:' + m.hd.after + 'pt;' : '') +
+    (m.name.own ? '--nm:' + m.name.size + ';' : '') + (m.hangSet ? '--hang:' + m.hang + 'pt;' : '');
+  const more = (m.hd.own ? ' hown hc-' + m.hd.caps + (m.hd.rule ? ' hrule' : '') : '') + (m.name.own ? ' nown' : '') + (m.hangSet ? ' hang' : '') + (m.bullet !== 'none' ? ' bl-' + m.bullet : '');
+  return ' class="cv hd-' + o.heads + ' d-' + o.dates + ' hdr-' + o.header + ' dn-' + o.density + ' f-' + o.font + (o.accent !== 'none' ? ' accent' : '') + more + '" style=\'' + vars + '\'';
 }
 
 export function renderCv(cv, opts = {}) {
@@ -98,16 +103,16 @@ export function renderCv(cv, opts = {}) {
   // The ORCID iD with its icon, linked to the record (as ORCID asks it to be shown).
   const orcid = p.orcid ? '<span class="orcid"><a href="https://orcid.org/' + h(p.orcid) + '" aria-label="ORCID iD ' + h(p.orcid) + '">' + ORCID_ICON + h(p.orcid) + '</a></span>' : '';
   let html = '<article' + styleAttrs(o, hlHex(cv.highlight)) + ' data-foot="' + h(surname) + '">';
+  // The contact details the style shows, in its order, labelled or not; and the address.
+  const nb = metrics(o).name, lab = (l) => nb.labels ? '<em>' + l + ':</em> ' : '';
+  const shown = nb.contact.map((k) => k === 'email' ? mail && lab('E-mail') + mail : k === 'website' ? web && lab('Website') + web : orcid).filter(Boolean);
+  const lines = nb.address ? p.address : [];
   if (o.header === 'split') {
-    const right = [];
-    if (mail) right.push('<em>E-mail:</em> ' + mail);
-    if (web) right.push('<em>Website:</em> ' + web);
-    if (orcid) right.push(orcid);
     html += '<header class="cvhead"><span class="name">' + h(p.name) + '</span><span class="what"><em>Curriculum Vitae</em> | ' + h(date) + '</span></header>';
-    html += '<section class="sec contactsec"><h2>Contact Information</h2><div class="body contact"><div>' + p.address.map(h).join('<br>') + '</div><div>' + right.join('<br>') + '</div></div></section>';
+    html += '<section class="sec contactsec"><h2>Contact Information</h2><div class="body contact"><div>' + lines.map(h).join('<br>') + '</div><div>' + shown.join('<br>') + '</div></div></section>';
   } else {
-    const contact = [mail, web, orcid].filter(Boolean).join(' · ');
-    const addr = p.address.map(h).join(', ');
+    const contact = shown.join(' · ');
+    const addr = lines.map(h).join(', ');
     html += '<header class="cvhead"><div class="name">' + h(p.name) + '</div>' +
       (o.header === 'center' ? '<div class="ln">' + addr + '</div><div class="ln">' + contact + '</div>'
         : '<div class="ln"><em>Curriculum Vitae</em>' + (addr ? ' · ' + addr : '') + (contact ? ' · ' + contact : '') + '</div>') + '</header>';
@@ -136,7 +141,7 @@ export function printCss(cv, date) {
   const surname = (p.citeName || p.name).split(',')[0].trim().split(' ').pop();
   const paper = o.paper === 'a4' ? 'A4' : 'letter', mg = metrics(o).margins;
   const q = (s) => '"' + String(s).replace(/["\\]/g, '\\$&') + '"';
-  const font = 'font: ' + Math.min(o.fontSize, 10) + 'pt ' + FONTS[o.font].css + ';';
+  const font = 'font: ' + metrics(o).run + 'pt ' + FONTS[o.font].css + ';';
   const foot = o.footer === 'full' ? `@bottom-right { content: ${q(surname + ' ')} ${q('CV')} ${q(' (' + date + '), ')} counter(page) " of " counter(pages); ${font} }`
     : o.footer === 'num' ? `@bottom-center { content: counter(page); ${font} }` : '';
   const run = runningOf(o);
@@ -165,7 +170,7 @@ export function slotText(t, cv, date, p, n) {
 // doesn't). The header's top is metrics().header from the paper's edge and the footer's foot is
 // metrics().footer from the bottom edge, as in Word; a rule sits just under / over the text.
 function runningBoxes(cv, o, run, date, q, font) {
-  const m = metrics(o), size = Math.min(o.fontSize, 10), lh = Math.round(size * 1.2 * 100) / 100;
+  const m = metrics(o), size = m.run, lh = Math.round(size * 1.2 * 100) / 100;
   const content = (t) => { const ps = slotParts(t); return ps.length ? ps.map((x) => typeof x === 'string' ? q(x) : x.f === 'page' || x.f === 'pages' ? 'counter(' + x.f + ')' : q(fieldText(x.f, cv, date))).join(' ') : '""'; };
   const out = [];
   for (const [where, slots, rule] of [['top', run.head, run.headRule], ['bottom', run.foot, run.footRule]]) {

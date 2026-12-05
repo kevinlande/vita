@@ -7,10 +7,10 @@
 import { OPTIONS, PRESETS, SIZES, resolveStyle, matchPreset, styleFor, styleFrom, styleUpdate, updateStyle,
   sizeNow, setSize, resetSize, resetStyle, changes, limitsOf, upgradeStyle, MM_PER, ACCENTS,
   setRunning, runningOf, slotParts, fieldText, TOKENS, SECTION_SIZES, setSectionValue, sectionSizeNow, aosSections,
-  styleFile, readStyleFile, applyStyle, sameStyle } from './cvstyle.js?v=2026-12-05.15';
-import { today, visibleSections } from './model.js?v=2026-12-05.15';
-import { renderCv } from './render.js?v=2026-12-05.15';
-import { icon } from './icons.js?v=2026-12-05.15';
+  styleFile, readStyleFile, applyStyle, sameStyle, HEAD_KEYS, CONTACT, styleValueNow, setStyleValue } from './cvstyle.js?v=2026-12-05.16';
+import { today, visibleSections } from './model.js?v=2026-12-05.16';
+import { renderCv } from './render.js?v=2026-12-05.16';
+import { icon } from './icons.js?v=2026-12-05.16';
 
 const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 const OPT = Object.fromEntries(OPTIONS.flatMap((g) => g.items).map((x) => [x.k, x]));
@@ -20,8 +20,17 @@ const GROUPS = [
   { id: 'page', name: 'Page', keys: ['paper', 'footer'], sizes: ['page.margins.top', 'page.margins.bottom', 'page.margins.left', 'page.margins.right'], sizesLabel: 'Margins' },
   { id: 'type', name: 'Type and spacing', keys: ['font', 'fontSize', 'accent', 'density'], sizes: ['text.line', 'text.sectionGap', 'text.groupGap', 'text.entryGap'] },
   { id: 'layout', name: 'Layout', keys: ['header', 'heads', 'dates', 'aos'], sizes: ['heads.width', 'heads.gap', 'dates.width'] },
+  { id: 'heads', name: 'Headings', keys: [], sizes: [] },
+  { id: 'name', name: 'Name and contact', keys: [], sizes: [] },
   { id: 'entries', name: 'Entries', keys: ['cite', 'me', 'ref'], sizes: [] },
 ];
+// Choices kept as set paths (cvstyle.js setStyleValue): label, and [value, button text, name].
+const VCH = {
+  'heads.weight': ['Weight', [['normal', 'Regular'], ['bold', 'Bold']]],
+  'heads.caps': ['Capitals', [['none', 'None'], ['small', 'Small caps'], ['all', 'All caps']]],
+  'heads.align': ['Alignment', [['left', 'Left'], ['center', 'Centred']]],
+  'entries.bullet': ['Plain lists', [['none', 'No bullets'], ['bullet', '•', 'Bullets'], ['dash', '–', 'Dashes']]],
+};
 const UNITS = { mm: 'mm', in: 'in', pt: 'pt' };
 const DIGITS = { mm: 1, in: 2, pt: 1 };
 // Your styles, kept in this browser: [{ id, name, base, set }].
@@ -42,7 +51,7 @@ function sample(cv) {
   return { ...cv, sections: secs, highlight: null };
 }
 
-export function makeStylePanel(el, { getCv, change, onClose }) {
+export function makeStylePanel(el, { getCv, change, onClose, onPeek }) {
   let thumbs = '';
   const closed = new Set(['sections']);   // groups the user folded (one section's changes start folded)
   let pick = null;                        // the section whose own changes are shown
@@ -50,9 +59,9 @@ export function makeStylePanel(el, { getCv, change, onClose }) {
   const exact = () => ls('vita.styleExact', '0') === '1';
 
   // A size in its stored unit (mm or pt, or a multiple) <-> as shown.
-  const toShown = (x, v) => x.kind === 'len' ? +(v / MM_PER[unit()]).toFixed(DIGITS[unit()]) : x.kind === 'x' ? +v.toFixed(2) : +v.toFixed(1);
+  const toShown = (x, v) => x.kind === 'len' ? +(v / MM_PER[unit()]).toFixed(DIGITS[unit()]) : x.kind === 'x' || x.kind === 'em' ? +v.toFixed(2) : +v.toFixed(1);
   const fromShown = (x, v) => x.kind === 'len' ? v * MM_PER[unit()] : v;
-  const unitOf = (x) => x.kind === 'len' ? unit() : x.kind === 'pt' ? 'pt' : '× type size';
+  const unitOf = (x) => x.kind === 'len' ? unit() : x.kind === 'pt' ? 'pt' : x.kind === 'em' ? 'em' : '× type size';
 
   function cards(cv, base) {
     if (!thumbs) {
@@ -79,6 +88,34 @@ export function makeStylePanel(el, { getCv, change, onClose }) {
       '<span class="szin"><input type="number" id="' + id + '" data-path="' + path + '" inputmode="decimal" value="' + toShown(x, sizeNow(o, path)) + '"' +
       ' min="' + toShown(x, lo) + '" max="' + toShown(x, hi) + '" step="' + step + '" aria-describedby="' + id + '-u"><span class="unit" id="' + id + '-u">' + esc(unitOf(x)) + '</span></span>' +
       (mine ? '<button type="button" class="szreset" data-reset="' + path + '" title="Back to the style’s value" aria-label="Reset ' + esc(x.l.toLowerCase()) + ' to the style’s value">' + icon('undo') + '</button>' : '') + '</div>';
+  }
+  // A choice or a switch kept as a set path; the same as the layout's own isn't kept.
+  function vchoice(o, path) {
+    const [l, v] = VCH[path], id = 'sv-' + path.replace(/\./g, '-'), now = String(styleValueNow(o, path));
+    return '<div class="srow" role="group" aria-labelledby="' + id + '"><span class="lbl" id="' + id + '">' + l + '</span><div class="sseg joined">' +
+      v.map(([val, txt, name]) => '<button type="button" data-sv="' + path + '" data-v="' + val + '" aria-pressed="' + (now === val) + '"' + (name ? ' aria-label="' + name + '"' : '') + '>' + esc(txt) + '</button>').join('') + '</div></div>';
+  }
+  const vcheck = (o, path, label) => '<label class="chk"><input type="checkbox" data-sb="' + path + '"' + (styleValueNow(o, path) ? ' checked' : '') + '> ' + label + '</label>';
+  // Headings: what this layout lets you change.
+  function headsGroup(o, set) {
+    const k = HEAD_KEYS[o.heads];
+    return '<p class="hint" style="margin:0 0 8px">For the ' + esc(OPT.heads.v.find(([v]) => v === o.heads)[1].toLowerCase()) + ' headings.</p>' +
+      vchoice(o, 'heads.weight') + vchoice(o, 'heads.caps') + (k.includes('align') ? vchoice(o, 'heads.align') : '') +
+      (k.includes('rule') ? '<div class="chks">' + vcheck(o, 'heads.rule', 'Line under it') + '</div>' : '') +
+      '<div class="szs" role="group" aria-label="Heading sizes">' + ['heads.size', 'heads.spacing', 'heads.after'].map((p) => size(o, set, p)).join('') + '</div>';
+  }
+  // Name and contact: the name's size, which details show and in what order, the address, labels.
+  function nameGroup(o, set) {
+    const on = styleValueNow(o, 'header.contact').split(',').filter(Boolean);
+    const all = [...on, ...CONTACT.map(([k]) => k).filter((k) => !on.includes(k))], label = Object.fromEntries(CONTACT);
+    return '<div class="szs" role="group" aria-label="Name size">' + size(o, set, 'header.nameSize') + '</div>' +
+      '<div class="srow"><span class="lbl" id="cdH">Contact details</span><ul class="corder" aria-labelledby="cdH">' + all.map((k) => {
+        const i = on.indexOf(k);
+        return '<li><label class="chk"><input type="checkbox" data-cshow="' + k + '"' + (i >= 0 ? ' checked' : '') + '> ' + label[k] + '</label>' +
+          (i >= 0 ? '<button type="button" class="b icon ghost cmove" data-cmove="' + k + ':-1"' + (i === 0 ? ' disabled' : '') + ' aria-label="Move ' + label[k] + ' up">↑</button>' +
+            '<button type="button" class="b icon ghost cmove" data-cmove="' + k + ':1"' + (i === on.length - 1 ? ' disabled' : '') + ' aria-label="Move ' + label[k] + ' down">↓</button>' : '') + '</li>';
+      }).join('') + '</ul></div>' +
+      '<div class="chks">' + vcheck(o, 'header.address', 'Address') + vcheck(o, 'header.labels', '“E-mail:” and “Website:” labels') + '</div>';
   }
   // Your own header and footer: three slots each, rules, the first page, and fields to insert.
   const SLOTS = [['l', 'left'], ['c', 'centre'], ['r', 'right']];
@@ -152,7 +189,9 @@ export function makeStylePanel(el, { getCv, change, onClose }) {
     return GROUPS.map((g) => {
       const sizes = exact() ? g.sizes.map((p) => size(o, set, p)).filter(Boolean) : [];
       return '<details class="sgrp" data-g="' + g.id + '"' + (closed.has(g.id) ? '' : ' open') + '><summary><h3>' + g.name + '</h3></summary>' +
-        g.keys.map((k) => choice(o, k) + (k === 'footer' ? running(o, getCv()) : '')).join('') +
+        g.keys.map((k) => choice(o, k) + (k === 'footer' ? running(o, getCv()) + (o.footer !== 'none' ? '<div class="szs" role="group" aria-label="Header and footer size">' + size(o, set, 'running.size') + '</div>' : '') : '')).join('') +
+        (g.id === 'heads' ? headsGroup(o, set) : g.id === 'name' ? nameGroup(o, set) : '') +
+        (g.id === 'entries' ? vchoice(o, 'entries.bullet') + '<div class="szs" role="group" aria-label="References and lists">' + size(o, set, 'entries.hang') + '</div>' : '') +
         (sizes.length ? '<div class="szs' + (g.id === 'page' ? ' grid2' : '') + '" role="group" aria-label="' + esc(g.sizesLabel || g.name) + ' (exact sizes)">' + (g.sizesLabel ? '<span class="lbl">' + g.sizesLabel + '</span>' : '') + sizes.join('') + '</div>' : '') +
         '</details>';
     }).join('') + sectionGroup(o, getCv());
@@ -163,7 +202,8 @@ export function makeStylePanel(el, { getCv, change, onClose }) {
     const cv = getCv(); if (!cv) return;
     const a = el.contains(document.activeElement) ? document.activeElement : null;
     if (!force && !fresh && a && a.matches('input[type=number], input[type=text]')) return;
-    const again = a && (a.dataset.preset ? '[data-preset="' + a.dataset.preset + '"]' : a.dataset.k ? '[data-k="' + a.dataset.k + '"][data-v="' + a.dataset.v + '"]'
+    const again = a && (a.dataset.sv ? '[data-sv="' + a.dataset.sv + '"][data-v="' + a.dataset.v + '"]' : a.dataset.sb ? '[data-sb="' + a.dataset.sb + '"]'
+      : a.dataset.cshow ? '[data-cshow="' + a.dataset.cshow + '"]' : a.dataset.cmove ? '[data-cmove="' + a.dataset.cmove + '"]' : a.dataset.preset ? '[data-preset="' + a.dataset.preset + '"]' : a.dataset.k ? '[data-k="' + a.dataset.k + '"][data-v="' + a.dataset.v + '"]'
       : a.dataset.path ? '[data-path="' + a.dataset.path + '"]' : a.dataset.run ? '[data-run="' + a.dataset.run + '"]' : a.dataset.spath ? '[data-spath="' + a.dataset.spath + '"]' : a.dataset.sreset ? '[data-spath="' + a.dataset.sreset + '"]' : a.matches('[data-snew]') ? '[data-snew]' : a.dataset.runb ? '[data-runb="' + a.dataset.runb + '"]' : a.dataset.tok ? '[data-tok="' + a.dataset.tok + '"]' : a.dataset.reset ? '[data-path="' + a.dataset.reset + '"]' : a.id ? '#' + a.id : null);
     const top = el.scrollTop;
     if (fresh) thumbs = '';
@@ -171,7 +211,7 @@ export function makeStylePanel(el, { getCv, change, onClose }) {
     const pre = PRESETS.find((p) => p.id === base), n = changes(st).length, upd = styleUpdate(st);
     const several = cv.versions && cv.versions.length > 1, saved = changes(st).length ? library().find((x) => sameStyle(st, x)) : null;
     el.innerHTML = '<div class="shead"><button type="button" class="b icon ghost" data-close aria-label="Close style">' + icon('x') + '</button>' +
-      '<h2 id="styleH" tabindex="-1">CV style</h2><button type="button" class="b" data-close>Done</button></div>' +
+      '<h2 id="styleH" tabindex="-1">CV style</h2><button type="button" class="b ghost speek" data-peek>Preview</button><button type="button" class="b" data-close>Done</button></div>' +
       '<p class="lead">Start from a style, then adjust it. Used for the page, the PDF, Word and the .tex.' + (several ? ' Every version uses this style.' : '') + '</p>' +
       '<p class="now">Now: <b>' + esc(pre ? pre.name : 'Margin') + '</b>' + (saved ? ' as “' + esc(saved.name) + '”' : '') + (n ? ', ' + n + (n === 1 ? ' change' : ' changes') + ' <button type="button" class="linkish" data-resetall>Reset</button>' : '') + '</p>' +
       (upd ? '<p class="supd" role="status">A style update for ' + esc(upd.name) + ' is available. <button type="button" class="linkish" data-supd>Update</button></p>' : '') +
@@ -227,6 +267,7 @@ export function makeStylePanel(el, { getCv, change, onClose }) {
     }
     if (e.target.closest('[data-mimport]')) { el.querySelector('[data-mfile]').click(); return; }
     if (e.target.closest('[data-close]')) { onClose(); return; }
+    if (e.target.closest('[data-peek]')) { onPeek(); return; }
     if (e.target.closest('[data-supd]')) { const u = styleUpdate(cv.style); cv.style = updateStyle(cv.style); thumbs = ''; change('Style updated: ' + u.name); render(false, true); return; }
     if (e.target.closest('[data-resetall]')) { cv.style = resetStyle(cv.style); change('Style reset to ' + (PRESETS.find((p) => p.id === cv.style.base.split('@')[0]) || PRESETS[0]).name); render(false, true); return; }
     const sr = e.target.closest('[data-sreset]');
@@ -243,6 +284,25 @@ export function makeStylePanel(el, { getCv, change, onClose }) {
       if (own) cv.style.sections = own;
       change('Style: ' + PRESETS.find((x) => x.id === p.dataset.preset).name);
       render(false, true); return;
+    }
+    const sv = e.target.closest('[data-sv]');
+    if (sv) {
+      cv.style = setStyleValue(cv.style, sv.dataset.sv, sv.dataset.v);
+      change((sv.dataset.sv.startsWith('heads.') ? 'Headings, ' : '') + VCH[sv.dataset.sv][0].toLowerCase() + ': ' + (sv.getAttribute('aria-label') || sv.textContent.trim()));
+      render(false, true); return;
+    }
+    const cm = e.target.closest('[data-cmove]');
+    if (cm) {
+      const [k, d] = cm.dataset.cmove.split(':'), on = styleValueNow(resolveStyle(cv.style), 'header.contact').split(',').filter(Boolean), i = on.indexOf(k), j = i + +d;
+      if (i < 0 || j < 0 || j >= on.length) return;
+      [on[i], on[j]] = [on[j], on[i]];
+      cv.style = setStyleValue(cv.style, 'header.contact', on); change(Object.fromEntries(CONTACT)[k] + ' moved ' + (+d < 0 ? 'up' : 'down'));
+      render(false, true);
+      let f = el.querySelector('[data-cmove="' + cm.dataset.cmove + '"]');
+      if (!f || f.disabled) f = el.querySelector('[data-cmove="' + k + ':' + -d + '"]');
+      if (f) f.focus();
+      say(Object.fromEntries(CONTACT)[k] + ' is now ' + (j + 1) + ' of ' + on.length);
+      return;
     }
     const tk = e.target.closest('[data-tok]');
     if (tk) {
@@ -327,6 +387,12 @@ export function makeStylePanel(el, { getCv, change, onClose }) {
       change(x.l + ' (one section): ' + shown); render(false, true);
       if (r.held) say(x.l + ' kept at ' + shown + ', the ' + (r.value === limitsOf(x.path)[1] ? 'most' : 'least') + ' allowed.');
       return;
+    }
+    if (e.target.matches('[data-sb]')) { cv.style = setStyleValue(cv.style, e.target.dataset.sb, e.target.checked); change(e.target.parentElement.textContent.trim() + (e.target.checked ? ': on' : ': off')); render(false, true); return; }
+    if (e.target.matches('[data-cshow]')) {
+      const k = e.target.dataset.cshow, on = styleValueNow(resolveStyle(cv.style), 'header.contact').split(',').filter((x) => x && x !== k);
+      if (e.target.checked) on.push(k);
+      cv.style = setStyleValue(cv.style, 'header.contact', on); change(Object.fromEntries(CONTACT)[k] + (e.target.checked ? ' shown' : ' hidden')); render(false, true); return;
     }
     if (e.target.matches('[data-runb]')) { cv.style = setRunning(cv.style, e.target.dataset.runb, e.target.checked); change(e.target.parentElement.textContent.trim() + (e.target.checked ? ': on' : ': off')); render(false, true); return; }
     if (e.target.matches('[data-run]')) { cv.style = setRunning(cv.style, e.target.dataset.run, e.target.value); change(e.target.getAttribute('aria-label') + ' changed'); return; }

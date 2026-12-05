@@ -358,6 +358,8 @@ body.moving, body.moving * { -webkit-user-select: none !important; user-select: 
 .cv.hdr-left .cvhead { display: block; border: 0; font-weight: normal; font-size: 1em; margin-bottom: 1.1em; }
 .cv.hdr-left .cvhead .name { font-size: 2.1em; font-weight: 600; line-height: 1.1; color: var(--ac); }
 .cv.hdr-left .cvhead .ln { color: #333; margin-top: 2pt; }
+.cv.nown .cvhead .name { font-size: calc(var(--nm) * 1em); }
+.cv.nown.hdr-split .cvhead .name { font-size: calc(var(--nm) / 1.2 * 1em); }
 .cv .aostop { margin: -.3em 0 .4em; }
 .cv .aosline { display: grid; grid-template-columns: 2.7em 1fr; column-gap: .4em; }
 /* sections */
@@ -378,6 +380,15 @@ body.moving, body.moving * { -webkit-user-select: none !important; user-select: 
 .cv.hd-bar .sec h2 .note { grid-column: 2; margin-left: 0; }
 .cv.hd-run .sec h2 { font-weight: bold; text-transform: uppercase; letter-spacing: .05em; font-size: .92em; margin-bottom: 2pt; }
 .cv.hd-bar .sec > .body { padding-left: calc(.95in + .14in); }
+/* Your own headings (hown, from the Style panel): size, weight, capitals, letter spacing, and above
+   the entries their alignment, a rule under them and the space after. */
+.cv.hown .sec h2 { font-size: var(--hsz); font-weight: var(--hwt); text-transform: var(--htt); font-variant: var(--hfv); letter-spacing: var(--hls); }
+.cv.hown:not(.hd-margin):not(.hd-bar) .sec h2 { text-align: var(--hal); border-bottom: 0; padding-bottom: 0; margin-bottom: var(--hmb); }
+.cv.hown.hd-bar .sec h2 { margin-bottom: var(--hmb); }
+.cv.hown.hrule:not(.hd-margin):not(.hd-bar) .sec h2 { border-bottom: 1px solid var(--ac); padding-bottom: 1px; }
+.cv.hown .sec h2 .note { text-transform: none; letter-spacing: 0; font-variant: normal; }
+.cv.f-lm.hown:not(.hc-small) .sec h2 { font-family: var(--cv-font); }
+.cv.f-lm.hown.hc-small .sec h2 .tt { font-family: "Latin Modern Roman Caps", var(--cv-font); font-variant: normal; }
 .cv .body { min-width: 0; }
 .cv .para { margin: 0; }
 .cv .contact { display: grid; grid-template-columns: 1fr 2.35in; }
@@ -404,6 +415,10 @@ body.moving, body.moving * { -webkit-user-select: none !important; user-select: 
 .cv .refs .ref { margin: 0 0 var(--rg); padding-left: 1em; text-indent: -1em; break-inside: avoid; }   /* padding, not margin: a highlight covers the first line too */
 .cv.hd-margin .k-publications .body, .cv.hd-margin .k-list .refs { padding-left: .5in; }
 .cv:not(.hd-margin) .refs .ref { padding-left: .3in; text-indent: -.3in; }
+/* Your own hanging indent, and a bullet before each entry of a plain list. */
+.cv.hang .refs .ref { padding-left: var(--hang); text-indent: calc(-1 * var(--hang)); }
+.cv.bl-bullet .k-list .refs .ref::before { content: "•\00a0\00a0"; }
+.cv.bl-dash .k-list .refs .ref::before { content: "–\00a0\00a0"; }
 /* talks by date: date, title, then the venue under it */
 .cv .talk { display: grid; grid-template-columns: auto 1fr; column-gap: 8pt; margin-bottom: calc(var(--rg) - 2pt); break-inside: avoid; }
 .cv.hd-margin.d-left .talk .tdate { font-family: var(--cv-mono); }
@@ -794,6 +809,24 @@ details.paste .acts { margin-top: 6px; }
 .stylep .supd { font-size: 12.5px; margin: -4px 0 10px; color: var(--text); }
 .stylep .preset .credit { display: block; margin-top: 3px; font-size: 10.5px; color: var(--muted); font-style: italic; }
 @media (pointer: coarse) { .stylep .sseg button { min-height: 44px; } .stylep details.sgrp > summary { min-height: 44px; padding: 4px 0; } .stylep .sexact .chk { min-height: 44px; } .stylep .sexact input { width: 20px; height: 20px; } .stylep .sunit select { height: 44px; } .stylep .szin input { height: 44px; width: 72px; } .stylep .szreset { width: 44px; height: 44px; } .stylep .szrow { grid-template-columns: 1fr auto 44px; } }
+/* Phones: Preview shows the page in place of the Style panel, with a way back. */
+.stylep .speek, .peekbar { display: none; }
+@media (max-width: 899px) {
+  .stylep .speek { display: inline-flex; }
+  .ws.styling.peek { grid-template-columns: minmax(0, 1fr); }
+  .ws.styling.peek > .stylep { display: none; }
+  .ws.styling.peek > .main { display: flex; }
+  .ws.styling.peek .peekbar { display: flex; padding: 8px 12px 0; }
+}
+/* Style panel: headings, name and contact */
+.stylep .sgrp > .chks, .stylep .sgrp > div > .chks { display: flex; flex-wrap: wrap; gap: 2px 14px; margin: 2px 0 10px; font-size: 12.5px; }
+.stylep .sgrp .chk { display: inline-flex; align-items: center; gap: 5px; }
+.stylep .corder { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.stylep .corder li { display: flex; align-items: center; gap: 2px; font-size: 12.5px; }
+.stylep .corder li .chk { flex: 1; }
+.stylep .cmove { height: 28px; width: 28px; font-size: 14px; }
+.stylep .cmove:disabled { opacity: .35; cursor: default; }
+@media (pointer: coarse) { .stylep .sgrp .chk { min-height: 44px; } .stylep .cmove { height: 44px; width: 44px; } }
 /* Style panel: your own header and footer */
 .stylep .runed { margin: -4px 0 14px; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
 .stylep .runed > .lbl { margin-top: 2px; }

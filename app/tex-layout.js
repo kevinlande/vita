@@ -4,8 +4,8 @@
 // original preamble, redefining its commands (\section, \dateitem, \job, \talk, the lists), so
 // the body is written the same way for every layout. Sizes come from metrics(), as on the page.
 
-import { toTex } from './text.js?v=2026-12-05.15';
-import { ACCENTS } from './cvstyle.js?v=2026-12-05.15';
+import { toTex } from './text.js?v=2026-12-05.16';
+import { ACCENTS, metrics } from './cvstyle.js?v=2026-12-05.16';
 
 const r2 = (x) => Math.round(x * 100) / 100;
 // Measures of the page's CSS (style.css), in inches: the colour bar's column and its gap.
@@ -13,6 +13,14 @@ const BAR = 0.95, BARGAP = 0.14;
 
 // Type at a multiple of the CV's size, with the page's line height.
 const at = (o, m, k) => '\\fontsize{' + r2(o.fontSize * k) + '}{' + r2(o.fontSize * k * m.line) + '}\\selectfont';
+
+// Your own heading's title (#1): its size, weight, capitals and letter spacing, in the accent.
+function ownHead(o, m, caps = true) {
+  const H = m.hd;
+  // \\lsstyle (its amount set where microtype is loaded), as \\textls can't take a line break.
+  return '{' + at(o, m, H.size) + (H.weight === 'bold' ? '\\bfseries' : '\\mdseries') + (H.caps === 'small' ? '\\scshape' : '') + (H.spacing ? '\\lsstyle' : '') +
+    '\\color{vitaac}' + (H.caps === 'all' && caps ? '\\MakeUppercase{#1}' : '#1') + '}';
+}
 
 // Is this the original layout (nothing to add)?
 export const original = (o) => o.heads === 'margin' && o.dates === 'left';
@@ -26,7 +34,8 @@ export function layoutTex(o, m, anyLit) {
   // \\vitaw: the width of a section's entries; past a colour bar it's narrower (barbody).
   out.push('\\newlength{\\vitaw}\\setlength{\\vitaw}{\\textwidth}');
   if (o.heads === 'bar') out.push('\\newenvironment{barbody}{\\par\\advance\\leftskip ' + (BAR + BARGAP) + 'in\\addtolength{\\vitaw}{-' + (BAR + BARGAP) + 'in}}{\\par}');
-  if (o.heads === 'caps' || o.heads === 'run') out.push('\\usepackage[protrusion=false,expansion=false,tracking=true]{microtype}');
+  const H = m.hd;
+  if (o.heads === 'caps' || o.heads === 'run' || (H.own && H.spacing)) out.push('\\usepackage[protrusion=false,expansion=false,tracking=true' + (H.own && H.spacing ? ',letterspace=' + Math.round(H.spacing * 1000) : '') + ']{microtype}');
   // Headings above: \section{title}{note}, out of the hanging indent the body uses.
   const gap = '\\par\\pagebreak[3]\\vspace{' + m.sectionGap + 'pt}';
   const note = (k) => '\\ifx\\relax#2\\relax\\else\\ {' + at(o, m, k) + '\\mdseries\\upshape #2}\\fi';
@@ -38,9 +47,20 @@ export function layoutTex(o, m, anyLit) {
         '\\ifx\\relax#2\\relax\\else\\\\\\hspace*{' + (BAR + BARGAP) + 'in}{' + at(o, m, 0.9) + '\\color{vitaac}#2}\\fi\\par\\nopagebreak\\vspace{4pt}}',
       run: '{\\setlength{\\leftskip}{0pt}\\noindent{' + at(o, m, 0.92) + '\\bfseries\\color{vitaac}\\textls[50]{\\MakeUppercase{#1}}}' + note(0.9) + '\\par\\nopagebreak\\vspace{2pt}}',
     }[o.heads];
-    out.push('\\renewcommand{\\section}[2]{' + gap + sec + '}');
+    // Your own headings: the title as you set it; above the entries, its alignment, rule and space after.
+    const mine = !H.own ? sec : o.heads === 'bar'
+      ? sec.replace('{' + at(o, m, 1.15) + '\\color{vitaac}#1}', () => ownHead(o, m)).replace(/\\vspace\{4pt\}\}$/, '\\vspace{' + H.after + 'pt}}')
+      : '{\\setlength{\\leftskip}{0pt}' + (H.align === 'center' ? '\\centering' : '\\noindent') + ownHead(o, m) + note(0.9) + '\\par\\nopagebreak' +
+        (H.rule ? '\\vspace{1pt}{\\color{vitaac}\\hrule height 0.75pt}\\nopagebreak' : '') + '\\vspace{' + H.after + 'pt}}';
+    out.push('\\renewcommand{\\section}[2]{' + gap + mine + '}');
     // Publications and plain lists: a hanging indent, the gap between references.
-    out.push('\\renewenvironment{lonelist}{\\par\\begingroup\\advance\\leftskip .3in\\setlength{\\parindent}{-.3in}\\setlength{\\parskip}{' + m.groupGap + 'pt}\\renewcommand{\\item}[1][]{\\par}}{\\par\\endgroup}');
+    const hang = m.hangSet ? m.hang + 'pt' : '.3in';
+    out.push('\\renewenvironment{lonelist}{\\par\\begingroup\\advance\\leftskip ' + hang + '\\setlength{\\parindent}{-' + hang + '}\\setlength{\\parskip}{' + m.groupGap + 'pt}\\renewcommand{\\item}[1][]{\\par}}{\\par\\endgroup}');
+  }
+  else {
+    // In the margin: your own heading, and your own hanging indent (the first line stays where it is).
+    if (H.own) out.push('\\renewcommand{\\section}[2]{\\pagebreak[3]\\vspace{1\\baselineskip}\\phantomsection\\addcontentsline{toc}{section}{#1}\\hspace{0in}\\marginpar{\\raggedright ' + ownHead(o, m, false) + '}#2}');
+    if (m.hangSet) out.push('\\renewenvironment{lonelist}[1][]{\\vspace{-\\baselineskip}\\begin{list}{}{\\setlength{\\leftmargin}{\\dimexpr\\leftmargini+' + m.hang + 'pt\\relax}\\setlength{\\itemindent}{-' + m.hang + 'pt}\\setlength{\\partopsep}{0pt}\\setlength{\\topsep}{0pt}}}{\\end{list}\\vspace{-.6\\baselineskip}}');
   }
   // A highlighted reference or line: as wide as the entries.
   if (anyLit && above) out.push('\\renewcommand{\\hlbox}[1]{\\colorbox{hl}{\\parbox[t]{\\dimexpr\\vitaw-2\\fboxsep\\relax}{\\hangindent=1em\\hangafter=1 #1}}}');
@@ -91,25 +111,30 @@ export function datedTex(o, m, anyLit, over = {}) {
 
 // A section heading: the original's margin note, or a heading above with its note beside it.
 export function sectionTex(title, note, o) {
-  if (o.heads === 'margin') return '\\section{' + title + (note ? ' \\\\ (' + note + ')' : '') + '}';
+  // Your own all-capitals heading in the margin: the title only (its note can't be, past the line break).
+  if (o.heads === 'margin') return '\\section{' + (metrics(o).hd.caps === 'all' ? '\\texorpdfstring{\\MakeUppercase{' + title + '}}{' + title + '}' : title) + (note ? ' \\\\ (' + note + ')' : '') + '}';
   return '\\section{' + title + '}{' + (note ? '(' + note + ')' : '') + '}';
 }
 
 // The name block for the centred and large-name headers ('split' is the original \makeheading).
+// The contact details the style shows, in its order, labelled or not (for every header).
+export function contactTex(p, m) {
+  const lab = (l) => m.name.labels ? '\\textit{' + l + ':} ' : '';
+  return m.name.contact.map((k) => k === 'email' ? p.email && lab('E-mail') + '\\email{' + toTex(p.email) + '}'
+    : k === 'website' ? p.website && lab('Website') + '\\href{' + p.website + '}{' + toTex(p.website) + '}'
+      : p.orcid && '\\orcidlink{' + p.orcid + '}\\,\\href{https://orcid.org/' + p.orcid + '}{' + p.orcid + '}').filter(Boolean);
+}
 export function nameBlockTex(cv, o, m) {
   const p = cv.person, sep = ' \\textperiodcentered\\ ';
-  const contact = [];
-  if (p.email) contact.push('\\email{' + toTex(p.email) + '}');
-  if (p.website) contact.push('\\href{' + p.website + '}{' + toTex(p.website) + '}');
-  if (p.orcid) contact.push('\\orcidlink{' + p.orcid + '}\\,\\href{https://orcid.org/' + p.orcid + '}{' + p.orcid + '}');
-  const addr = (p.address || []).map(toTex).join(', ');
+  const contact = contactTex(p, m);
+  const addr = (m.name.address ? p.address || [] : []).map(toTex).join(', ');
   const name = toTex(p.name);
   const size = (k, lh) => '\\fontsize{' + r2(o.fontSize * k) + '}{' + r2(o.fontSize * k * lh) + '}\\selectfont';
   if (o.header === 'center') {
-    return ['{\\setlength{\\leftskip}{0pt}\\centering\\hyphenpenalty=10000', '{' + size(1.9, 1.15) + '\\scshape\\color{vitaac}' + name + '\\par}',
+    return ['{\\setlength{\\leftskip}{0pt}\\centering\\hyphenpenalty=10000', '{' + size(m.name.size, 1.15) + '\\scshape\\color{vitaac}' + name + '\\par}',
       ...(addr ? [addr + '\\par'] : []), ...(contact.length ? [contact.join(sep) + '\\par'] : []), '}\\vspace{1.1em}', ''];
   }
-  return ['{\\raggedright\\noindent{' + size(2.1, 1.1) + '\\bfseries\\color{vitaac}' + name + '\\par}\\vspace{2pt}',
+  return ['{\\raggedright\\noindent{' + size(m.name.size, 1.1) + '\\bfseries\\color{vitaac}' + name + '\\par}\\vspace{2pt}',
     '\\noindent\\emph{Curriculum Vitae}' + (addr ? sep + addr : '') + (contact.length ? sep + contact.join(sep) : '') + '\\par}\\vspace{1.1em}', ''];
 }
 
