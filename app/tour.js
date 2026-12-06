@@ -2,7 +2,7 @@
 // spotlight on one part of Vita at a time). Both open from the foot of the sidebar.
 // Keep FEATURES and TOUR_STEPS up to date as features come and go.
 
-import { icon } from './icons.js?v=2026-12-06.05';
+import { icon } from './icons.js?v=2026-12-06.06';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -11,14 +11,14 @@ export const FEATURES = [
   { area: 'Getting started', items: [
     ['Your CV as data', 'Each entry is kept once, as data, and printed as you choose: as a PDF, a Word file or LaTeX. The CV is a file (cv.json) in your Google Drive; Vita sees only the files it made and those you pick.', 'Sign in with Google; the first run asks where to keep it', 'page', 'drive google sign in json file'],
     ['Try it first', 'A made-up CV to try everything on, without signing in. It stays in this browser, apart from your own.', 'Try a sample CV, on the sign-in page', 'person', 'sample demo try example without account'],
-    ['Start from the CV you have', 'Bring in a Word file, a Google Doc, a PDF or a LaTeX CV. A review shows how each line was read (heading, date, entry) before anything is saved: change what it got wrong.', 'The first run; New CV › Import; Export › Import a file…', 'download', 'import word docx pdf tex latex google doc review'],
+    ['Start from the CV you have', 'Bring in a Word file, a Google Doc, a PDF or a LaTeX CV. A review shows how each line was read (heading, date, entry) before anything is saved: change what it got wrong.', 'The first run; New CV › Import; the open CV’s ⋯ menu in the sidebar › Import a file… (to add to it)', 'download', 'import word docx pdf tex latex google doc review'],
     ['Several CVs', 'A CV for each purpose, or for someone else: start from a copy, from sections for a field, from nothing, or from a file.', 'CVs at the top of the sidebar; + New CV', 'list', 'new cv duplicate rename delete template'],
     ['Saved as you go', 'Each change is saved to Google Drive a moment later, with a copy each day in “Vita backups”. The word by the name says where it stands.', 'Beside Vita’s name, at the top left', 'sync', 'save autosave backup'],
   ] },
   { area: 'Editing', items: [
     ['Sections', 'Your sections in the order they print: drag one by its grip (or use the arrow keys) to move it. Add a section of dated entries, publications, talks, a list or text. Its settings: title, note, kind, two columns.', 'The sidebar; the sliders by a section’s name', 'bullets', 'reorder add section kind settings'],
     ['Entries and their details', 'Select an entry to edit its fields in the details column on the right. Drag its edge to make it wider; ⌥⌘D hides or shows it.', 'The Edit column; the details column', 'pencil', 'edit fields inspector column'],
-    ['The page', 'The CV as it will print, page by page. Click any line to edit, highlight, leave out or move it.', 'Edit | Page at the top (P switches)', 'page', 'preview print view pages'],
+    ['The page', 'The CV as it will print, page by page. Click any line to edit, highlight, leave out or move it.', 'Edit | Both | Page at the top (P switches to and from Page)', 'page', 'preview print view pages'],
     ['Both, on a wide screen', 'Your entries and the page side by side: select an entry in either and it’s marked in both, with its details rising from the bottom of the entries. Drag the page’s edge to give it more room, and the details’ grip to raise them; Vita remembers both.', 'Edit | Both | Page at the top (1400 px wide or more)', 'page', 'side by side split wide screen preview layout'],
     ['Your details', 'Name, the name to bold in author lists, address, e-mail, website and ORCID iD.', 'Your details, at the top of the sidebar', 'person', 'name address email website orcid'],
     ['Publications', 'Authors, year, title, journal, volume and pages, DOI. Paste a citation, or just its DOI, and the fields are filled in from Crossref.', 'A publications section; Paste a citation', 'book', 'references doi crossref paste journal'],
@@ -35,14 +35,15 @@ export const FEATURES = [
   { area: 'Look', items: [
     ['Style', 'Layouts (headings in the margin, ruled, and others), type and sizes, page size and margins, headings, the name block, dates, the running head and foot, and the accent colour. A section can have its own dates and headings. Save a style to a file to use it again or share it. Vita warns if a colour is too faint to read.', 'Style, at the top', 'sliders', 'layout font size margin heading colour accent header footer page'],
     ['Highlight recent work', 'Shade the entries from a period (as for a merit or tenure review): those begun, under way or added then, or ones you choose. Save periods to use again. While it’s on, the button and each highlighted entry in the lists show a dot of its colour.', 'Highlight recent, at the top', 'marker', 'merit review tenure period shade new'],
-    ['Light or dark', 'Settings sets Vita light, dark, or the same as your device; your CV’s page stays white, as it prints. Kept in this browser.', 'Settings, at the foot of the sidebar or in the menu (⌘,)', 'gear', 'settings preferences dark mode light mode theme appearance night'],
+    ['Light or dark', 'Settings sets Vita light, dark, or the same as your device; your CV’s page stays white, as it prints. Kept in this browser.', 'Settings, at the foot of the sidebar (⌘,)', 'gear', 'settings preferences dark mode light mode theme appearance night'],
+    ['Account and signing out', 'Settings › Account says where your CVs are kept (Google Drive, and this CV’s file), and signs you out.', 'Settings › Account', 'person', 'sign out log out account google drive folder where'],
   ] },
   { area: 'Export and keeping up', items: [
     ['Print or PDF', 'Print the CV, or save it as a PDF, as it shows in the page view.', 'Export › Print or save as PDF', 'page', 'pdf print'],
     ['Word', 'A Word file laid out like the page, with real heading styles, downloaded or saved in Google Drive.', 'Export › Download Word, or Save Word to Drive', 'download', 'docx word microsoft'],
     ['LaTeX', 'A .tex file in the same style, to compile or change yourself.', 'Export › Download LaTeX, or Save LaTeX to Drive', 'download', 'tex latex pdflatex'],
     ['Your data', 'The whole CV as a .json file, to keep or to open in Vita elsewhere.', 'Export › Download data', 'download', 'json backup'],
-    ['ORCID', 'With your ORCID iD, Vita checks once a day for new publications and changes to yours (a new DOI, a year, published at last). You choose what goes in.', 'Export › Update publications from ORCID…; Your details', 'sync', 'orcid publications update crossref'],
+    ['ORCID', 'With your ORCID iD, Vita checks once a day for new publications and changes to yours (a new DOI, a year, published at last). You choose what goes in.', 'The ORCID button on Publications; Your details', 'sync', 'orcid publications update crossref'],
   ] },
 ];
 
@@ -57,7 +58,7 @@ export const TOUR_STEPS = [
   { sel: '#vtabs', title: 'Versions', text: 'The same CV cut for one use, such as two pages for a grant. Each version has its own entries, order, highlighting and section titles; an edit to an entry shows in all of them.' },
   { sel: '#styleBtn', title: 'Style', text: 'The layout, type, page, headings, name block, running head and foot, and colour; a section can have its own. Save a style to a file to use again.' },
   { sel: '#hlBtn', title: 'Highlight recent work', text: 'Shade the work from a period, as for a merit or tenure review, so a reader sees what’s new.' },
-  { sel: '#moreBtn', title: 'Export', text: 'Print or save a PDF; download Word or LaTeX, or save them to Google Drive. Save a snapshot, update your publications from ORCID, or bring in a CV from a file.' },
+  { sel: '#moreBtn', title: 'Export', text: 'Print or save a PDF; download Word or LaTeX, or save them to Google Drive; download the data. Save a snapshot of this version, too.' },
   { title: 'That’s the tour', text: 'Everything Vita does is in Features, at the foot of the sidebar, with a box to find one. The tour is there too, and Settings, for light or dark.' },
 ];
 
@@ -74,7 +75,7 @@ export function makeHelp(root, { getView, setView, closePops }) {
     const n = FEATURES.reduce((k, a) => k + a.items.length, 0);
     root.innerHTML = '<div class="sheet feats" role="dialog" aria-modal="true" aria-labelledby="featH">' +
       '<div class="shd"><button type="button" class="b icon ghost" data-f="close" aria-label="Close">' + icon('x') + '</button>' +
-      '<h2 id="featH">What Vita does</h2><button type="button" class="b pri" data-f="tour">Take the tour</button></div>' +
+      '<h2 id="featH">Features</h2><button type="button" class="b pri" data-f="tour">Take the tour</button></div>' +
       '<div class="sbody"><input type="search" class="featfind" id="featFind" placeholder="Find a feature (' + n + ')" aria-label="Find a feature" autocomplete="off">' +
       FEATURES.map((a) => '<section class="featarea"><h3>' + esc(a.area) + '</h3><ul>' + a.items.map(([name, what, where, ic, words]) =>
         '<li data-words="' + esc(words || '') + '"><span class="featic">' + icon(ic) + '</span><div><b>' + esc(name) + '</b> <span class="featwhat">' + esc(what) + '</span>' +

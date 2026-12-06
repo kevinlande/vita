@@ -3,7 +3,7 @@
 // "Welcome back" with the CVs this device remembers (recent(), cleared on Sign out).
 // Only its buttons sign in: the page is [data-quiet] to google.js's tap-to-sign-in.
 
-import { store } from './google.js?v=2026-12-06.05';
+import { store } from './google.js?v=2026-12-06.06';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const svg = (d) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
@@ -16,7 +16,8 @@ export function remember(list) { store.set('recent', list && list.length ? list.
 
 const fmt = (d) => { const [y, m, dd] = String(d).split('-'); const t = new Date(+y, +m - 1, +dd); return isNaN(t) ? '' : t.toLocaleDateString(undefined, { day: 'numeric', month: 'short', ...(+y === new Date().getFullYear() ? {} : { year: 'numeric' }) }); };
 
-const SAMPLE_PAGE = '<div class="sppaper sback" aria-hidden="true"><div class="nm">Alex Person</div><div class="ct">Department of Philosophy · University of Somewhere</div><div class="ssec"><h3>Grants</h3><div><div class="row"><span>Insight Grant</span><span>2025–28</span></div></div></div></div>' +
+// The made-up page, and below it what Vita makes from it: a line from the page branching to three files.
+const SAMPLE_PAGE = '<div class="spstack"><div class="sppaper sback" aria-hidden="true"><div class="nm">Alex Person</div><div class="ct">Department of Philosophy · University of Somewhere</div><div class="ssec"><h3>Grants</h3><div><div class="row"><span>Insight Grant</span><span>2025–28</span></div></div></div></div>' +
   '<div class="sppaper" role="img" aria-label="A made-up CV page, with this year’s work shaded">' +
   '<div class="nm">Alex Person</div><div class="ct">Department of Philosophy · University of Somewhere</div>' +
   '<div class="ssec"><h3>Employment</h3><div><div class="row"><span>Associate Professor, University of Somewhere</span><span>2021–</span></div><div class="row"><span>Assistant Professor, Coastal University</span><span>2016–21</span></div></div></div>' +
@@ -25,7 +26,11 @@ const SAMPLE_PAGE = '<div class="sppaper sback" aria-hidden="true"><div class="n
   '<div class="ref"><b>Person, A.</b>, &amp; Other, B. (2023). Colour without content. <i>Noûs</i>, 57(1), 88–110.</div>' +
   '<div class="ref"><b>Person, A.</b> (2019). Old problems, new models. <i>Philosophical Studies</i>, 176, 1–22.</div></div></div>' +
   '<div class="ssec"><h3>Talks</h3><div><div class="row hl"><span>“Seeing shapes,” Pacific APA</span><span>Mar 2025</span></div><div class="row"><span>“Colour without content,” Colloquium</span><span>Oct 2024</span></div></div></div></div>' +
-  '<span class="stag" style="left: 9%; top: 16%" aria-hidden="true">PDF</span><span class="stag" style="right: 7%; top: 30%" aria-hidden="true">Word</span><span class="stag" style="left: 12%; bottom: 14%" aria-hidden="true">LaTeX</span>';
+  '</div>' +
+  '<div class="sfiles" aria-hidden="true"><p class="sfcap">One CV, three files</p><div class="sfrow">' +
+  [['pdf', 'PDF', 'to print or send'], ['docx', 'Word', 'to edit in Word'], ['tex', 'LaTeX', 'to compile']].map(([k, name, what]) =>
+    '<div class="sfile ' + k + '"><span class="sdoc"><span class="sext">.' + k + '</span></span><b>' + name + '</b><small>' + what + '</small></div>').join('') +
+  '</div></div>';
 
 // root: the #splash element; back: whether to greet someone coming back (auth.email or recent()).
 export function makeSplash(root, { returning, onSignIn, onAnother, sampleUrl = '?sample' }) {

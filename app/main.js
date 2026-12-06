@@ -1,29 +1,29 @@
 // Vita: open the CV (Drive, or ?local for a test copy in this browser), edit it,
 // preview it, save it, and export it.
-import { renderCv, printCss } from './render.js?v=2026-12-06.05';
-import { layPages, clearPages } from './pages.js?v=2026-12-06.05';
-import { toTexFile } from './tex.js?v=2026-12-06.05';
-import { importTex } from './importtex.js?v=2026-12-06.05';
-import { today, upgrade, rangePresets, isLit, HL_COLORS, hlHex } from './model.js?v=2026-12-06.05';
-import { makeAuth, makeDrive, store } from './google.js?v=2026-12-06.05';
-import { makeDriveStorage, makeLocalStorage, decode, FIRST_TITLE } from './storage.js?v=2026-12-06.05';
-import { toDocx } from './docx.js?v=2026-12-06.05';
-import { defaultStyle } from './importtex.js?v=2026-12-06.05';
-import { makeEditor } from './editor.js?v=2026-12-06.05';
-import { makeStylePanel } from './stylepanel.js?v=2026-12-06.05';
-import { resolveStyle, metrics, styleUpdate, updateStyle } from './cvstyle.js?v=2026-12-06.05';
-import { ensureVersions, syncIn, currentVersion, isFirst, addVersion, removeVersion, setMode, forSave, exportName, versionFromSnapshot, snapshotOf } from './versions.js?v=2026-12-06.05';
-import { icon } from './icons.js?v=2026-12-06.05';
-import { docxLines } from './importdocx.js?v=2026-12-06.05';
-import { pdfLines } from './importpdf.js?v=2026-12-06.05';
-import { checkOrcid, suggestOrcid, orcidOk } from './orcid.js?v=2026-12-06.05';
-import { makeOrcidSheet } from './orcidsheet.js?v=2026-12-06.05';
-import { makeHelp } from './tour.js?v=2026-12-06.05';
-import { makeSettings } from './settings.js?v=2026-12-06.05';
-import { makeSplash, remember, recent } from './splash.js?v=2026-12-06.05';
-import { texLines, isVitaTex } from './importtexlines.js?v=2026-12-06.05';
-import { makeReview } from './importreview.js?v=2026-12-06.05';
-import { mergeInto } from './importfind.js?v=2026-12-06.05';
+import { renderCv, printCss } from './render.js?v=2026-12-06.06';
+import { layPages, clearPages } from './pages.js?v=2026-12-06.06';
+import { toTexFile } from './tex.js?v=2026-12-06.06';
+import { importTex } from './importtex.js?v=2026-12-06.06';
+import { today, upgrade, rangePresets, isLit, HL_COLORS, hlHex } from './model.js?v=2026-12-06.06';
+import { makeAuth, makeDrive, store } from './google.js?v=2026-12-06.06';
+import { makeDriveStorage, makeLocalStorage, decode, FIRST_TITLE } from './storage.js?v=2026-12-06.06';
+import { toDocx } from './docx.js?v=2026-12-06.06';
+import { defaultStyle } from './importtex.js?v=2026-12-06.06';
+import { makeEditor } from './editor.js?v=2026-12-06.06';
+import { makeStylePanel } from './stylepanel.js?v=2026-12-06.06';
+import { resolveStyle, metrics, styleUpdate, updateStyle } from './cvstyle.js?v=2026-12-06.06';
+import { ensureVersions, syncIn, currentVersion, isFirst, addVersion, removeVersion, setMode, forSave, exportName, versionFromSnapshot, snapshotOf } from './versions.js?v=2026-12-06.06';
+import { icon } from './icons.js?v=2026-12-06.06';
+import { docxLines } from './importdocx.js?v=2026-12-06.06';
+import { pdfLines } from './importpdf.js?v=2026-12-06.06';
+import { checkOrcid, suggestOrcid, orcidOk } from './orcid.js?v=2026-12-06.06';
+import { makeOrcidSheet } from './orcidsheet.js?v=2026-12-06.06';
+import { makeHelp } from './tour.js?v=2026-12-06.06';
+import { makeSettings } from './settings.js?v=2026-12-06.06';
+import { makeSplash, remember, recent } from './splash.js?v=2026-12-06.06';
+import { texLines, isVitaTex } from './importtexlines.js?v=2026-12-06.06';
+import { makeReview } from './importreview.js?v=2026-12-06.06';
+import { mergeInto } from './importfind.js?v=2026-12-06.06';
 
 const $ = (id) => document.getElementById(id);
 // ?local: a test copy in this browser; ?sample: the made-up sample CV, kept in this browser apart from it.
@@ -236,7 +236,10 @@ async function orcidDaily() {
 const typedIn = new WeakSet();
 document.addEventListener('input', (e) => { if (e.target.matches('input, textarea')) typedIn.add(e.target); }, true);
 // Settings (the sidebar's foot, the menu, ⌘,): choices about Vita itself, kept in this browser.
-const settings = makeSettings($('settings'), { announce });
+let keptIn = '';
+const settings = makeSettings($('settings'), { announce,
+  account: () => (local ? { place: sample ? 'A sample CV, kept in this browser' : 'A test copy, kept in this browser' }
+    : { place: 'Google Drive', who: auth && auth.email, where: keptIn, signOut } ) });
 document.addEventListener('keydown', (e) => {
   if (e.key !== ',' || !(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey || document.querySelector('.scrim:not([hidden]), #tour')) return;
   e.preventDefault(); closePops(); settings.open(document.activeElement);
@@ -771,8 +774,6 @@ $('more').addEventListener('click', async (e) => {
     case 'json': download('cv.json', JSON.stringify(forSave(cv), null, 1), 'application/json'); break;
     case 'docx': download(shownName() + '.docx', toDocx(shownCv()), DOCX); break;
     case 'snap': snapFrom = $('moreBtn'); setTimeout(() => togglePop($('snapnew'), snapFrom), 0); break;
-    case 'orcid': orcidSheet.open({ from: $('moreBtn') }); break;
-    case 'settings': settings.open($('moreBtn')); break;
     case 'texDrive': case 'docxDrive': {
       const tex = b.dataset.do === 'texDrive';
       status('Saving to Drive…');
@@ -781,18 +782,15 @@ $('more').addEventListener('click', async (e) => {
       status(dirty ? 'Edited' : 'Saved', dirty ? '' : 'ok');
       break;
     }
-    case 'importDrive': {
-      const got = await fromDrive(); if (got) importInto(got.name, got.bytes);
-      break;
-    }
-    case 'signout':
-      if (dirty) await save();
-      if (auth) auth.signOut();
-      store.set('cvId', null); remember(null);
-      location.reload();
-      break;
   }
 });
+// Sign out (Settings › Account): save first, forget this browser's CV, back to the sign-in page.
+async function signOut() {
+  if (dirty) await save();
+  if (auth) auth.signOut();
+  store.set('cvId', null); remember(null);
+  location.reload();
+}
 const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 // A file (bytes) to import: { cv } when it's read exactly (Vita's .json and .tex), { lines }
 // when it goes through the review (Word, other LaTeX CVs), or null after saying why not.
@@ -915,7 +913,10 @@ async function switchCv(id, quiet) {
 }
 function cvMenuFill(id) {
   const x = cvList.find((c) => c.id === id) || { id, title: titleOf(), first: true };
-  $('cvmenu').innerHTML = '<button type="button" data-cvdo="rename">Rename…</button><button type="button" data-cvdo="dup">Duplicate</button>' +
+  // (The open CV's menu also brings in a file: added to it, or a new CV, as the review offers.)
+  const here = id === cvId || (!cvId && x.first);
+  $('cvmenu').innerHTML = '<button type="button" data-cvdo="rename">Rename</button><button type="button" data-cvdo="dup">Duplicate</button>' +
+    (here ? '<hr><button type="button" data-cvdo="import">Import a file (PDF, Word, .tex)…</button>' + (local ? '' : '<button type="button" data-cvdo="importDrive">Import from Google Drive…</button>') : '') +
     (!x.first && cvList.length > 1 ? '<hr><button type="button" class="danger" data-cvdo="del">Delete “' + escH(x.title) + '”</button>' : '');
 }
 function openCvMenu(btn) {
@@ -955,6 +956,8 @@ $('cvmenu').addEventListener('click', async (e) => {
   const id = cvMenuFor; closePops();
   const x = cvList.find((c) => c.id === id) || { id, title: titleOf(), first: true };
   switch (b.dataset.cvdo) {
+    case 'import': $('open').click(); break;
+    case 'importDrive': { const got = await fromDrive(); if (got) importInto(got.name, got.bytes); break; }
     case 'rename': renamingCv = id; editor.render(); { const i = $('cvrename'); if (i) { i.focus(); i.select(); } } break;
     case 'dup': {
       try {
@@ -1096,7 +1099,7 @@ function show(next, where) {
   $('ws').classList.remove('setting-up'); cvTools(true);
   if (wideMQ.matches && localStorage.getItem('vita.both') === '1' && $('ws').dataset.view === 'list') setView('both', true);
   editor.render(); preview();
-  $('status').title = 'Kept in ' + where;
+  $('status').title = 'Kept in ' + where; keptIn = where;
   loadSnaps(); loadCvs();
   setTimeout(orcidDaily, 3000);
   setTimeout(styleNews, 1500);

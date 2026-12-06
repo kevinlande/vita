@@ -16,7 +16,7 @@
 // added (YYYY-MM-DD, when entered in Vita) and statusAt (YYYY-MM, when a reference's status changed).
 // cv.highlight = { on, from: 'YYYY-MM', to: 'YYYY-MM', mode: 'started'|'active'|'added'|'picked', saved: [{name, from, to, mode}] }
 // ('picked': no date range, only entries highlighted by hand.)
-import { upgradeStyle } from './cvstyle.js?v=2026-12-06.05';
+import { upgradeStyle } from './cvstyle.js?v=2026-12-06.06';
 
 export const KINDS = {
   text: { label: 'Paragraph', fields: ['text'] },

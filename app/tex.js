@@ -2,11 +2,11 @@
 // (cvstyle.js): typeface, size, colour, spacing, references, refereed marks, header and footer,
 // and the layout (tex-layout.js redefines the commands for headings above and other dates).
 
-import { PREAMBLE } from './tex-preamble.js?v=2026-12-06.05';
-import { layoutTex, sectionTex, sectionDef, nameBlockTex, contactTex, aosTex, datedTex, original } from './tex-layout.js?v=2026-12-06.05';
-import { toTex } from './text.js?v=2026-12-06.05';
-import { grouped, visibleSections, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex, secTitle } from './model.js?v=2026-12-06.05';
-import { resolveStyle, metrics, fitHeads, formatPubStyled, refMark, aosSections, showNote, runningOf, slotParts, fieldText, sectionOf, withSection, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-06.05';
+import { PREAMBLE } from './tex-preamble.js?v=2026-12-06.06';
+import { layoutTex, sectionTex, sectionDef, nameBlockTex, contactTex, aosTex, datedTex, original } from './tex-layout.js?v=2026-12-06.06';
+import { toTex } from './text.js?v=2026-12-06.06';
+import { grouped, visibleSections, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex, secTitle } from './model.js?v=2026-12-06.06';
+import { resolveStyle, metrics, fitHeads, formatPubStyled, refMark, aosSections, showNote, runningOf, slotParts, fieldText, sectionOf, withSection, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-06.06';
 
 // Highlighting (only added when something is lit): rows get a cyan band, references a cyan box.
 const HL_MACROS = String.raw`
@@ -181,7 +181,7 @@ export function toTexFile(cv) {
   if (o.header === 'split') lines.push('\\end{tabular}', '', '{\\raggedright', '');
   const top = aosSections(cv, o);
   // AOS and AOC under the header, as on the page.
-  if (top.aos || top.aoc) lines.push(...aosTex([['AOS', top.aos], ['AOC', top.aoc]].filter((x) => x[1]).map(([l, s]) => [l, s.kind === 'list' ? inlineTex(s, cv) : s.items.map((it) => toTex(it.text)).join(' ')])));
+  if (top.aos || top.aoc) lines.push(...aosTex(top.lines.map(([l, s]) => [l, s.kind === 'list' ? inlineTex(s, cv) : s.items.map((it) => toTex(it.text)).join(' ')])));
   for (const s of visibleSections(cv)) {
     if (!s.items.length || (top.aos && s.id === top.aos.id) || (top.aoc && s.id === top.aoc.id)) continue;
     // The section's own changes: a new page, the space before it; its date column and the

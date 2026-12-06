@@ -1,4 +1,4 @@
-import { boldSelf, meFinder, pubVenue, visibleSections } from './model.js?v=2026-12-06.05';
+import { boldSelf, meFinder, pubVenue, visibleSections } from './model.js?v=2026-12-06.06';
 // CV styles: the presets, the options a style is made of, and the pieces of text that
 // change with them (references, refereed marks). Used by render.js (page and PDF),
 // docx.js (Word) and tex.js (.tex), and by the Style panel.
@@ -501,11 +501,16 @@ export function accentContrast(accent, hl = null) {
   return { ratio: Math.round(worst * 10) / 10, low: worst < 4.5 };
 }
 
-// Sections shown as AOS / AOC lines under the header (when aos is 'top').
+// Sections shown as AOS / AOC lines under the header (when aos is 'top'): their entries as shown
+// (hidden ones left out), and `lines` in the sections' own order, so moving Competence above
+// Specialization puts AOC first.
 export function aosSections(cv, o) {
-  if (o.aos !== 'top') return { aos: null, aoc: null };
-  const find = (re) => cv.sections.find((s) => !s.hidden && (s.kind === 'text' || s.kind === 'list') && s.items.length && re.test(s.title));
-  return { aos: find(/speciali[sz]|^aos\b/i), aoc: find(/competen|^aoc\b/i) };
+  if (o.aos !== 'top') return { aos: null, aoc: null, lines: [] };
+  const shown = visibleSections(cv);
+  const find = (re) => shown.find((s) => (s.kind === 'text' || s.kind === 'list') && s.items.length && re.test(s.title));
+  const aos = find(/speciali[sz]|^aos\b/i), aoc = find(/competen|^aoc\b/i);
+  const lines = [['AOS', aos], ['AOC', aoc]].filter((x) => x[1]).sort((a, b) => shown.indexOf(a[1]) - shown.indexOf(b[1]));
+  return { aos, aoc, lines };
 }
 
 // "*Title*" for a talk etc. with its refereed mark.

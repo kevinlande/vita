@@ -4,10 +4,10 @@
 // put headings above their entries. Highlighted entries are shaded cyan; the footer is
 // "Lande CV (date), page N of M", a page number, or nothing. Word, Pages and Google Docs open it.
 
-import { parseInline, fullUrl } from './text.js?v=2026-12-06.05';
-import { grouped, visibleSections, today, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex, secTitle } from './model.js?v=2026-12-06.05';
-import { resolveStyle, metrics, fitHeads, formatPubStyled, refMark, aosSections, showNote, runningOf, slotParts, fieldText, sectionOf, withSection, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-06.05';
-import { zip } from './zip.js?v=2026-12-06.05';
+import { parseInline, fullUrl } from './text.js?v=2026-12-06.06';
+import { grouped, visibleSections, today, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex, secTitle } from './model.js?v=2026-12-06.06';
+import { resolveStyle, metrics, fitHeads, formatPubStyled, refMark, aosSections, showNote, runningOf, slotParts, fieldText, sectionOf, withSection, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-06.06';
+import { zip } from './zip.js?v=2026-12-06.06';
 
 const LINK = '00004D';
 let HL = '9FF0F0';   // the highlight colour, set from the CV in toDocx
@@ -298,7 +298,7 @@ export function toDocx(cv, opts = {}) {
     parts.push(para('', { after: 4 * TW }));
   }
   const top = aosSections(cv, o);
-  for (const [l, s] of [['AOS', top.aos], ['AOC', top.aoc]]) {
+  for (const [l, s] of top.lines) {
     if (!s) continue;
     const ind = Math.round(3.1 * pt);
     parts.push(para(text(l, { b: true }) + text('\t') + (s.kind === 'list' ? inlineRuns(s) : runs(s.items.map((it) => it.text).join(' '))), { left: ind, hanging: ind, tabs: [ind] }));

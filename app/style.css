@@ -941,10 +941,13 @@ body.splashing { overflow: hidden; }
 .ssplit .spts i { width: 28px; height: 28px; border-radius: 8px; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; }
 .ssplit .spts svg { width: 16px; height: 16px; }
 .ssplit .sacts { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
-.ssplit .sr { background: linear-gradient(160deg, var(--accent-soft), var(--side)); display: grid; place-items: center; position: relative; overflow: hidden; padding: 40px 20px; }
+.ssplit .sr { background: linear-gradient(160deg, var(--accent-soft), var(--side)); display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; overflow: hidden; padding: 40px 20px; }
+.spstack { position: relative; width: min(440px, 100%); display: grid; }
+.spstack > .sppaper { grid-area: 1 / 1; }
 .sppaper { background: #fff; color: #000; width: min(440px, 100%); padding: 40px 44px 32px; font: 9pt/1.3 "Latin Modern Roman", "Iowan Old Style", Georgia, serif;
   box-shadow: 0 0 0 1px rgba(0,0,0,.05), 0 20px 50px rgba(28,20,40,.2); border-radius: 2px; transform: rotate(-2deg); position: relative; }
-.sppaper.sback { position: absolute; transform: translate(70px, -50px) rotate(5deg); opacity: .6; }
+.sppaper.sback { transform: translate(60px, -36px) rotate(5deg); opacity: .6; }
+.sppaper.sback > * { visibility: hidden; }   /* (a blank page behind: another version, without stray words at its edge) */
 @media (prefers-color-scheme: dark) { .sppaper { background: #f7f5f0; } }
 .sppaper .nm { text-align: center; font-size: 15pt; font-variant: small-caps; letter-spacing: .02em; }
 .sppaper .ct { text-align: center; font-size: 8pt; margin: 2px 0 8px; }
@@ -953,7 +956,22 @@ body.splashing { overflow: hidden; }
 .sppaper .row { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
 .sppaper .ref { padding-left: 1em; text-indent: -1em; margin-bottom: 2px; }
 .sppaper .hl { background: #d6f5f5; }
-.stag { position: absolute; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 99px; background: var(--bg); color: var(--text); box-shadow: 0 4px 14px rgba(0,0,0,.12); }
+.stag { display: none; }
+/* What the page becomes: a line down from the page, a bar across, and a short line down to each file. */
+.sfiles { width: min(400px, 100%); margin-top: 6px; display: flex; flex-direction: column; align-items: center; }
+.sfiles::before { content: ''; width: 1.5px; height: 22px; background: var(--line2); }
+.sfcap { margin: 0; padding: 2px 10px; font-size: 11.5px; font-weight: 600; color: var(--muted); letter-spacing: .02em; }
+.sfrow { display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; position: relative; padding-top: 16px; }
+.sfrow::before { content: ''; position: absolute; top: 0; left: 16.67%; right: 16.67%; height: 1.5px; background: var(--line2); }
+.sfile { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; }
+.sfile::before { content: ''; position: absolute; top: -16px; left: 50%; width: 1.5px; height: 12px; background: var(--line2); }
+.sdoc { position: relative; width: 38px; height: 48px; margin-bottom: 6px; background: var(--bg); border-radius: 3px; box-shadow: 0 0 0 1px var(--line2), 0 6px 14px rgba(28,20,40,.12);
+  clip-path: polygon(0 0, calc(100% - 11px) 0, 100% 11px, 100% 100%, 0 100%); }
+.sdoc::after { content: ''; position: absolute; top: 0; right: 0; width: 11px; height: 11px; background: var(--line2); border-bottom-left-radius: 2px; }
+.sext { position: absolute; left: -1px; right: -1px; bottom: 8px; padding: 2px 0; font: 700 9px/1.2 var(--ui); letter-spacing: .03em; color: #fff; text-align: center; }
+.sfile.pdf .sext { background: #a4462c; } .sfile.docx .sext { background: #2f5597; } .sfile.tex .sext { background: #2e7d32; }
+.sfile b { font-size: 13px; color: var(--text); }
+.sfile small { font-size: 11.5px; color: var(--muted); }
 /* someone coming back */
 .sback-page { display: grid; grid-template-rows: auto 1fr auto; min-height: 100%; }
 .sback-page .stop { display: flex; align-items: center; gap: 10px; padding: 12px 20px; border-bottom: 1px solid var(--line); background: var(--panel); }
@@ -979,7 +997,7 @@ body.splashing { overflow: hidden; }
   .ssplit .sl { padding: 36px 24px 28px; }
   .ssplit .sr { padding: 28px 16px 36px; }
   .sppaper { padding: 26px 22px 22px; font-size: 7pt; } .sppaper .nm { font-size: 12pt; } .sppaper .ssec { grid-template-columns: 62px 1fr; gap: 6px; } .sppaper h3 { font-size: 7pt; }
-  .sppaper.sback, .stag { display: none; }
+  .sppaper.sback { display: none; } .sfiles { margin-top: 2px; } .sdoc { width: 32px; height: 40px; }
   .ssplit .sacts { flex-direction: column; align-items: stretch; text-align: center; }
   .scvs .swhere { display: none; } .scvs li { grid-template-columns: 34px 1fr; }
 }

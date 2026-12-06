@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="vita-version" content="2026-12-06.05">
+<meta name="vita-version" content="2026-12-06.06">
 <title>Vita</title>
 <meta name="description" content="Your CV as data: edit it, print it, export LaTeX.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Vita">
 <link rel="icon" href="app/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="app/icon-180.png">
-<link rel="stylesheet" href="app/style.css?v=2026-12-06.05">
-<script src="app/theme.js?v=2026-12-06.05"></script>
+<link rel="stylesheet" href="app/style.css?v=2026-12-06.06">
+<script src="app/theme.js?v=2026-12-06.06"></script>
 <style id="printcss"></style>
 <script src="config.js"></script>
 <script src="https://accounts.google.com/gsi/client" async></script>
@@ -35,7 +35,7 @@
   window.vitaLoadFail = fail;
 })();
 </script>
-<script type="module" src="app/main.js?v=2026-12-06.05" onerror="vitaLoadFail()"></script>
+<script type="module" src="app/main.js?v=2026-12-06.06" onerror="vitaLoadFail()"></script>
 </head>
 <body>
 <header class="bar">
@@ -104,14 +104,6 @@
       <hr>
       <p class="mh" aria-hidden="true">Keep</p>
       <button type="button" data-do="snap"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Save a snapshot…</span></button>
-      <button type="button" data-do="orcid"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.7-4.3L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.7 4.3L20 16"/><path d="M20 20v-4h-4"/></svg><span>Update publications from ORCID…</span></button>
-      <hr>
-      <p class="mh" aria-hidden="true">Bring in</p>
-      <button type="button" data-do="importDrive" data-drive><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18a4.5 4.5 0 0 1-.6-9 6 6 0 0 1 11.6 1.5A3.8 3.8 0 0 1 17.5 18z"/><path d="M12 16v-5M9.5 13.5L12 11l2.5 2.5"/></svg><span>Import from Google Drive…</span></button>
-      <label class="btn"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v11M7 9l5 5 5-5"/><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg><span>Import a file (PDF, Word, .tex)…</span><input type="file" id="open" accept=".pdf,.docx,.tex,.json"></label>
-      <hr>
-      <button type="button" data-do="settings" title="Settings (⌘,)"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1l2.1-2.1M17 7l2.1-2.1"/></svg>Settings</button>
-      <button type="button" data-do="signout" data-drive><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg><span>Sign out</span></button>
     </div>
   </div>
   <button type="button" id="inspBtn" class="b tb icon" aria-pressed="true" aria-controls="insp" aria-label="Details column" title="Show or hide the details column (⌥⌘D)"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg></button>
@@ -143,6 +135,7 @@
   <div id="sheetGrip" class="sheetgrip" role="separator" aria-orientation="horizontal" aria-controls="insp" aria-label="Height of the details panel" aria-valuemin="120" aria-valuenow="0" tabindex="0" title="Drag to raise or lower; double-click to raise all the way or back"></div>
 </main>
 <div class="menu cvmenuwrap"><div class="pop cvmenu" id="cvmenu" hidden></div></div>
+<input type="file" id="open" accept=".pdf,.docx,.tex,.json" hidden>
 <div class="scrim" id="newcv" hidden>
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="ncH">
     <div class="shd"><button type="button" class="b icon ghost" id="ncClose" aria-label="Close"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>

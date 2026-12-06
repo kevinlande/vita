@@ -2,9 +2,9 @@
 // original CV's layout: section names in a left margin column (small caps), name and rule
 // on top, "Lande CV (date), N of M" at the foot of each printed page.
 
-import { toHtml } from './text.js?v=2026-12-06.05';
-import { grouped, visibleSections, today, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex, secTitle } from './model.js?v=2026-12-06.05';
-import { resolveStyle, metrics, fitHeads, withSection, formatPubStyled, refMark, aosSections, showNote, runningOf, slotParts, fieldText, sectionOf, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-06.05';
+import { toHtml } from './text.js?v=2026-12-06.06';
+import { grouped, visibleSections, today, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex, secTitle } from './model.js?v=2026-12-06.06';
+import { resolveStyle, metrics, fitHeads, withSection, formatPubStyled, refMark, aosSections, showNote, runningOf, slotParts, fieldText, sectionOf, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-06.06';
 
 const h = toHtml;
 
@@ -123,7 +123,7 @@ export function renderCv(cv, opts = {}) {
   }
   const top = aosSections(cv, o);
   if (top.aos || top.aoc) {
-    html += '<div class="aostop">' + [['AOS', top.aos], ['AOC', top.aoc]].filter((x) => x[1]).map(([l, s]) =>
+    html += '<div class="aostop">' + top.lines.map(([l, s]) =>
       '<div class="aosline"><b>' + l + '</b><span>' + (s.kind === 'list' ? inlineItems(s, cv) : s.items.map((it) => h(it.text)).join(' ')) + '</span></div>').join('') + '</div>';
   }
   for (const s of visibleSections(cv)) {
