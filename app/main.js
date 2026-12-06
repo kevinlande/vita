@@ -1,28 +1,29 @@
 // Vita: open the CV (Drive, or ?local for a test copy in this browser), edit it,
 // preview it, save it, and export it.
-import { renderCv, printCss } from './render.js?v=2026-12-06.03';
-import { layPages, clearPages } from './pages.js?v=2026-12-06.03';
-import { toTexFile } from './tex.js?v=2026-12-06.03';
-import { importTex } from './importtex.js?v=2026-12-06.03';
-import { today, upgrade, rangePresets, isLit, HL_COLORS } from './model.js?v=2026-12-06.03';
-import { makeAuth, makeDrive, store } from './google.js?v=2026-12-06.03';
-import { makeDriveStorage, makeLocalStorage, decode, FIRST_TITLE } from './storage.js?v=2026-12-06.03';
-import { toDocx } from './docx.js?v=2026-12-06.03';
-import { defaultStyle } from './importtex.js?v=2026-12-06.03';
-import { makeEditor } from './editor.js?v=2026-12-06.03';
-import { makeStylePanel } from './stylepanel.js?v=2026-12-06.03';
-import { resolveStyle, metrics, styleUpdate, updateStyle } from './cvstyle.js?v=2026-12-06.03';
-import { ensureVersions, syncIn, currentVersion, isFirst, addVersion, removeVersion, setMode, forSave, exportName, versionFromSnapshot, snapshotOf } from './versions.js?v=2026-12-06.03';
-import { icon } from './icons.js?v=2026-12-06.03';
-import { docxLines } from './importdocx.js?v=2026-12-06.03';
-import { pdfLines } from './importpdf.js?v=2026-12-06.03';
-import { checkOrcid, suggestOrcid, orcidOk } from './orcid.js?v=2026-12-06.03';
-import { makeOrcidSheet } from './orcidsheet.js?v=2026-12-06.03';
-import { makeHelp } from './tour.js?v=2026-12-06.03';
-import { makeSplash, remember, recent } from './splash.js?v=2026-12-06.03';
-import { texLines, isVitaTex } from './importtexlines.js?v=2026-12-06.03';
-import { makeReview } from './importreview.js?v=2026-12-06.03';
-import { mergeInto } from './importfind.js?v=2026-12-06.03';
+import { renderCv, printCss } from './render.js?v=2026-12-06.04';
+import { layPages, clearPages } from './pages.js?v=2026-12-06.04';
+import { toTexFile } from './tex.js?v=2026-12-06.04';
+import { importTex } from './importtex.js?v=2026-12-06.04';
+import { today, upgrade, rangePresets, isLit, HL_COLORS } from './model.js?v=2026-12-06.04';
+import { makeAuth, makeDrive, store } from './google.js?v=2026-12-06.04';
+import { makeDriveStorage, makeLocalStorage, decode, FIRST_TITLE } from './storage.js?v=2026-12-06.04';
+import { toDocx } from './docx.js?v=2026-12-06.04';
+import { defaultStyle } from './importtex.js?v=2026-12-06.04';
+import { makeEditor } from './editor.js?v=2026-12-06.04';
+import { makeStylePanel } from './stylepanel.js?v=2026-12-06.04';
+import { resolveStyle, metrics, styleUpdate, updateStyle } from './cvstyle.js?v=2026-12-06.04';
+import { ensureVersions, syncIn, currentVersion, isFirst, addVersion, removeVersion, setMode, forSave, exportName, versionFromSnapshot, snapshotOf } from './versions.js?v=2026-12-06.04';
+import { icon } from './icons.js?v=2026-12-06.04';
+import { docxLines } from './importdocx.js?v=2026-12-06.04';
+import { pdfLines } from './importpdf.js?v=2026-12-06.04';
+import { checkOrcid, suggestOrcid, orcidOk } from './orcid.js?v=2026-12-06.04';
+import { makeOrcidSheet } from './orcidsheet.js?v=2026-12-06.04';
+import { makeHelp } from './tour.js?v=2026-12-06.04';
+import { makeSettings } from './settings.js?v=2026-12-06.04';
+import { makeSplash, remember, recent } from './splash.js?v=2026-12-06.04';
+import { texLines, isVitaTex } from './importtexlines.js?v=2026-12-06.04';
+import { makeReview } from './importreview.js?v=2026-12-06.04';
+import { mergeInto } from './importfind.js?v=2026-12-06.04';
 
 const $ = (id) => document.getElementById(id);
 // ?local: a test copy in this browser; ?sample: the made-up sample CV, kept in this browser apart from it.
@@ -222,6 +223,12 @@ async function orcidDaily() {
 // undoes the last change to the CV.
 const typedIn = new WeakSet();
 document.addEventListener('input', (e) => { if (e.target.matches('input, textarea')) typedIn.add(e.target); }, true);
+// Settings (the sidebar's foot, the menu, ⌘,): choices about Vita itself, kept in this browser.
+const settings = makeSettings($('settings'), { announce });
+document.addEventListener('keydown', (e) => {
+  if (e.key !== ',' || !(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey || document.querySelector('.scrim:not([hidden]), #tour')) return;
+  e.preventDefault(); closePops(); settings.open(document.activeElement);
+});
 // A sheet (New CV, the import review) is open: the workspace's keys wait.
 const sheetOpen = () => !!document.querySelector('.scrim:not([hidden]), #tour');
 document.addEventListener('keydown', (e) => {
@@ -343,6 +350,23 @@ wideMQ.addEventListener('change', () => {
 
 /* ---------------------------------------------------------------- view */
 // List: the chosen section's entries. Page: the CV itself, click any line to edit it. Both: side by side.
+// The view switch's thumb sliding from one view to the next, as Linden's Reader | Library: drawn inside
+// the switch, over its track and under its words (not with less motion asked for).
+const LESS_MOTION = matchMedia('(prefers-reduced-motion: reduce)');
+function slideView(from, to) {
+  const sw = $('view');
+  if (!from || !to || from === to || LESS_MOTION.matches || !sw.animate || !from.offsetParent || !to.offsetParent) return;
+  sw.querySelector('.sw-slide')?.remove();
+  const box = sw.getBoundingClientRect(), at = (el) => { const r = el.getBoundingClientRect(); return { left: r.left - box.left, top: r.top - box.top, width: r.width, height: r.height }; };
+  const a = at(from), b = at(to), hl = document.createElement('span');
+  hl.className = 'sw-slide';
+  Object.assign(hl.style, { top: a.top + 'px', height: a.height + 'px', left: a.left + 'px', width: a.width + 'px' });
+  sw.classList.add('sliding'); sw.prepend(hl);
+  // (Eased in and out, so it's seen to travel, not jump.)
+  const an = hl.animate({ left: [a.left + 'px', b.left + 'px'], width: [a.width + 'px', b.width + 'px'] }, { duration: 240, easing: 'cubic-bezier(.45, 0, .25, 1)', fill: 'forwards' });
+  const end = () => { if (!hl.isConnected) return; hl.remove(); if (!sw.querySelector('.sw-slide')) sw.classList.remove('sliding'); };
+  an.finished.then(end, end); setTimeout(end, 600);
+}
 function setView(v, quiet) {
   const ws = $('ws');
   if (v === 'both' && !wideMQ.matches) v = 'list';
@@ -350,7 +374,9 @@ function setView(v, quiet) {
   ws.dataset.view = v;
   if ((was === 'both') !== (v === 'both') && cv) editor.render();
   if (ws.dataset.pane === 'side') ws.dataset.pane = 'main';
+  const prev = document.querySelector('#view [aria-pressed="true"]');
   for (const b of document.querySelectorAll('#view button')) b.setAttribute('aria-pressed', String(b.dataset.view === v));
+  if (!quiet && was !== v) slideView(prev, document.querySelector('#view [data-view="' + v + '"]'));
   $('inspGrip').setAttribute('aria-label', v === 'both' ? 'Width of the page' : 'Width of the details column');
   { const g = $('inspGrip'), w = v === 'both' ? parseFloat(getComputedStyle(ws).getPropertyValue('--pagew')) : parseFloat(getComputedStyle(ws).getPropertyValue('--inspw'));
     if (w) g.setAttribute('aria-valuenow', String(Math.round(w))); }
@@ -736,6 +762,7 @@ $('more').addEventListener('click', async (e) => {
     case 'docx': download(shownName() + '.docx', toDocx(shownCv()), DOCX); break;
     case 'snap': snapFrom = $('moreBtn'); setTimeout(() => togglePop($('snapnew'), snapFrom), 0); break;
     case 'orcid': orcidSheet.open({ from: $('moreBtn') }); break;
+    case 'settings': settings.open($('moreBtn')); break;
     case 'texDrive': case 'docxDrive': {
       const tex = b.dataset.do === 'texDrive';
       status('Saving to Drive…');
@@ -891,7 +918,7 @@ function openCvMenu(btn) {
   pop.style.left = Math.min(r.left, innerWidth - pop.offsetWidth - 8) + 'px'; pop.style.top = (r.bottom + 4) + 'px';
 }
 $('side').addEventListener('click', (e) => {
-  const hb = e.target.closest('[data-help]'); if (hb) { if (hb.dataset.help === 'tour') help.startTour(hb); else help.openFeatures(hb); return; }
+  const hb = e.target.closest('[data-help]'); if (hb) { if (hb.dataset.help === 'tour') help.startTour(hb); else if (hb.dataset.help === 'settings') settings.open(hb); else help.openFeatures(hb); return; }
   const go = e.target.closest('[data-cv]'); if (go) { switchCv(go.dataset.cv); return; }
   const m = e.target.closest('[data-cvmore]'); if (m) { openCvMenu(m); return; }
   if (e.target.closest('#newCvBtn')) openNewCv();

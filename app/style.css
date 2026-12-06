@@ -993,7 +993,7 @@ body.splashing { overflow: hidden; }
     z-index: 6; border: 0; border-top: 1px solid var(--line2); border-radius: 14px 14px 0 0; box-shadow: 0 -10px 30px rgba(28, 20, 40, .12); transition: height .18s ease; }
   .ws[data-view="both"]:not(.has-sel) > .insp { overflow: hidden; }
   .ws[data-view="both"] > .inspgrip, .ws[data-view="both"].insp-closed > .inspgrip { display: block; right: calc(var(--pagew, 700px) - 4px); }
-  body:has(.ws[data-view="both"]) #inspBtn { display: none; }
+  body:has(.ws[data-view="both"]) #inspBtn { visibility: hidden; }   /* (keeps its place, so nothing in the bar moves) */
   body.resizing .insp { transition: none; }
   /* nothing selected: one line, peeking */
   .ws[data-view="both"] .insp > .inone { min-height: 0; height: 100%; flex-direction: row; justify-content: flex-start; align-items: center; gap: 10px; padding: 0 20px; text-align: left; }
@@ -1012,3 +1012,36 @@ body.splashing { overflow: hidden; }
   .ws[data-view="both"] .insp .iform > .fld:has(.mvrow) { grid-column: 1 / -1; }
 }
 @media (min-width: 1400px) and (prefers-reduced-motion: reduce) { .ws[data-view="both"] > .insp, .ws[data-view="both"].has-sel > .sheetgrip { transition: none; } }
+
+/* ------------------------------------------------------------------ Settings (app/settings.js) */
+.sheet.setsheet { width: min(560px, 100%); }
+.setgroup h3 { margin: 0 0 4px; font: 600 12px/1.4 var(--ui); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.setrow { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 0; border-top: 1px solid var(--line); }
+.setl { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.setname { font-weight: 600; }
+.sethint { font-size: 12.5px; color: var(--muted); }
+.setseg { flex: none; }
+.setseg button { height: 32px; padding: 0 14px; }
+.setfoot { margin: 0; }
+@media (pointer: coarse) { .setseg button { height: 44px; } }
+@media (max-width: 600px) { .setrow { flex-direction: column; align-items: stretch; } .setseg { display: flex; } .setseg button { flex: 1; } }
+
+/* ------------------------------------------------- the view switch (Edit | Both | Page)
+   As Linden's Reader | Library: a grey track, the view you're on its raised thumb (never the accent),
+   which slides to the one you choose (main.js slideView); the words take the thumb's colour as it
+   arrives. 30px tall on touch too, each half's hit area 44px. Icons alone on a phone. */
+.seg.vsw { position: relative; height: 30px; box-sizing: border-box; padding: 2px; gap: 2px; align-items: stretch; flex: none; }
+.vsw button { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 5px; height: 26px; min-width: 0; padding: 0 12px 0 10px;
+  border: 1px solid transparent; border-radius: 7px; font: 600 13.5px var(--ui); color: var(--muted); transition: color .24s; }
+.vsw button .ic { flex: none; }
+.vsw button[aria-pressed="true"] { background: var(--bg); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,.16), 0 0 0 .5px var(--line); }
+.vsw .sw-slide { position: absolute; z-index: 0; background: var(--bg); border-radius: 7px; pointer-events: none; box-shadow: 0 1px 2px rgba(0,0,0,.16), 0 0 0 .5px var(--line); }
+.vsw.sliding button[aria-pressed="true"] { background: none; box-shadow: none; }
+@media (hover: hover) { .vsw button[aria-pressed="false"]:hover { color: var(--text); } }
+@media (pointer: coarse) { .vsw button { height: 26px; } .vsw button::after { content: ''; position: absolute; inset: -9px -1px; } }
+@media (max-width: 599px) {
+  .vsw .vl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .vsw button { padding: 0 10px; justify-content: center; }
+}
+@media (max-width: 599px) and (pointer: coarse) { .vsw button { min-width: 44px; } }
+@media (prefers-reduced-motion: reduce) { .vsw button { transition: none; } }
