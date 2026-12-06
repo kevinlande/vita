@@ -2,18 +2,20 @@
 // (cv.style: one look for every version, set in Full); each has its own selection (what's left
 // out), section order and highlighting.
 //
-// In the file:  cv.versions = [{ id, name, mode, hide | show, order, highlight }],
+// In the file:  cv.versions = [{ id, name, mode, hide | show, order, highlight, titles }],
 //               cv.current = the open version's id.
+//   titles: { sectionId: 'Selected publications' }, a section's own title in this version
+//   (never in the first, whose titles are the sections' own). While open: s.vtitle.
 //   mode 'all':    everything is in it except the ids in hide (new entries come in);
 //   mode 'picked': only the ids in show are in it (new entries stay out until ticked).
 //
 // While a version is open its selection, order and highlighting live where they always
-// have (the hidden flags, the order of cv.sections, cv.highlight), so the editor and
+// have (the hidden flags, the order of cv.sections, cv.highlight; s.vtitle), so the editor and
 // the renderers need not know about versions. syncOut() writes them back into the version;
 // syncIn() brings another version's in. The open version's own record may lag behind until
 // then: always read it through these functions.
 
-import { newId } from './model.js?v=2026-12-05.19';
+import { newId } from './model.js?v=2026-12-06.01';
 
 const clone = (x) => (x == null ? x : JSON.parse(JSON.stringify(x)));
 
@@ -55,6 +57,8 @@ export function syncOut(cv) {
   if (v.mode === 'picked') { v.show = [...things(cv)].filter((x) => !x.hidden && x.id).map((x) => x.id); delete v.hide; }
   else { v.hide = [...things(cv)].filter((x) => x.hidden && x.id).map((x) => x.id); delete v.show; }
   v.order = cv.sections.map((s) => s.id);
+  const titles = Object.fromEntries(cv.sections.filter((s) => s.vtitle).map((s) => [s.id, s.vtitle]));
+  if (Object.keys(titles).length) v.titles = titles; else delete v.titles;
   const { saved, ...hl } = cv.highlight || {};
   v.highlight = cv.highlight ? hl : null;
   return cv;
@@ -72,6 +76,7 @@ export function syncIn(cv, id, keepCurrent) {
     const out = v.mode === 'picked' ? !set.has(x.id) : set.has(x.id);
     if (out) x.hidden = true; else delete x.hidden;
   }
+  for (const s of cv.sections) { const t = (v.titles || {})[s.id]; if (t) s.vtitle = t; else delete s.vtitle; }
   if (v.order && v.order.length) {
     const pos = new Map(v.order.map((sid, i) => [sid, i]));
     // Sections the version hasn't seen stay after the one they followed.

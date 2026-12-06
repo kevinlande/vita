@@ -1,26 +1,27 @@
 // Vita: open the CV (Drive, or ?local for a test copy in this browser), edit it,
 // preview it, save it, and export it.
-import { renderCv, printCss } from './render.js?v=2026-12-05.19';
-import { layPages, clearPages } from './pages.js?v=2026-12-05.19';
-import { toTexFile } from './tex.js?v=2026-12-05.19';
-import { importTex } from './importtex.js?v=2026-12-05.19';
-import { today, upgrade, rangePresets, isLit, HL_COLORS } from './model.js?v=2026-12-05.19';
-import { makeAuth, makeDrive, store } from './google.js?v=2026-12-05.19';
-import { makeDriveStorage, makeLocalStorage, decode, FIRST_TITLE } from './storage.js?v=2026-12-05.19';
-import { toDocx } from './docx.js?v=2026-12-05.19';
-import { defaultStyle } from './importtex.js?v=2026-12-05.19';
-import { makeEditor } from './editor.js?v=2026-12-05.19';
-import { makeStylePanel } from './stylepanel.js?v=2026-12-05.19';
-import { resolveStyle, metrics, styleUpdate, updateStyle } from './cvstyle.js?v=2026-12-05.19';
-import { ensureVersions, syncIn, currentVersion, isFirst, addVersion, removeVersion, setMode, forSave, exportName, versionFromSnapshot, snapshotOf } from './versions.js?v=2026-12-05.19';
-import { icon } from './icons.js?v=2026-12-05.19';
-import { docxLines } from './importdocx.js?v=2026-12-05.19';
-import { pdfLines } from './importpdf.js?v=2026-12-05.19';
-import { checkOrcid, suggestOrcid, orcidOk } from './orcid.js?v=2026-12-05.19';
-import { makeOrcidSheet } from './orcidsheet.js?v=2026-12-05.19';
-import { texLines, isVitaTex } from './importtexlines.js?v=2026-12-05.19';
-import { makeReview } from './importreview.js?v=2026-12-05.19';
-import { mergeInto } from './importfind.js?v=2026-12-05.19';
+import { renderCv, printCss } from './render.js?v=2026-12-06.01';
+import { layPages, clearPages } from './pages.js?v=2026-12-06.01';
+import { toTexFile } from './tex.js?v=2026-12-06.01';
+import { importTex } from './importtex.js?v=2026-12-06.01';
+import { today, upgrade, rangePresets, isLit, HL_COLORS } from './model.js?v=2026-12-06.01';
+import { makeAuth, makeDrive, store } from './google.js?v=2026-12-06.01';
+import { makeDriveStorage, makeLocalStorage, decode, FIRST_TITLE } from './storage.js?v=2026-12-06.01';
+import { toDocx } from './docx.js?v=2026-12-06.01';
+import { defaultStyle } from './importtex.js?v=2026-12-06.01';
+import { makeEditor } from './editor.js?v=2026-12-06.01';
+import { makeStylePanel } from './stylepanel.js?v=2026-12-06.01';
+import { resolveStyle, metrics, styleUpdate, updateStyle } from './cvstyle.js?v=2026-12-06.01';
+import { ensureVersions, syncIn, currentVersion, isFirst, addVersion, removeVersion, setMode, forSave, exportName, versionFromSnapshot, snapshotOf } from './versions.js?v=2026-12-06.01';
+import { icon } from './icons.js?v=2026-12-06.01';
+import { docxLines } from './importdocx.js?v=2026-12-06.01';
+import { pdfLines } from './importpdf.js?v=2026-12-06.01';
+import { checkOrcid, suggestOrcid, orcidOk } from './orcid.js?v=2026-12-06.01';
+import { makeOrcidSheet } from './orcidsheet.js?v=2026-12-06.01';
+import { makeHelp } from './tour.js?v=2026-12-06.01';
+import { texLines, isVitaTex } from './importtexlines.js?v=2026-12-06.01';
+import { makeReview } from './importreview.js?v=2026-12-06.01';
+import { mergeInto } from './importfind.js?v=2026-12-06.01';
 
 const $ = (id) => document.getElementById(id);
 const local = new URLSearchParams(location.search).has('local');
@@ -179,9 +180,11 @@ function change(kind) {
   if (!$('hlpop').hidden) hlFill();
 }
 function announce(t) { $('sr').textContent = ''; setTimeout(() => { $('sr').textContent = t; }, 30); }
-const editor = makeEditor($('ws'), { getCv: () => cv, change, announce, onSelect: (id, next) => { if (next && !inspOpen) setInsp(true); requestAnimationFrame(markSel); }, sideExtra: () => snapsHtml(), sideTop: () => cvsHtml(),
+const editor = makeEditor($('ws'), { getCv: () => cv, change, announce, onSelect: (id, next) => { if (next && !inspOpen) setInsp(true); requestAnimationFrame(markSel); }, sideExtra: () => snapsHtml() + help.footHtml(), sideTop: () => cvsHtml(),
   hlStart: () => { const h = hlState(); h.on = true; h.mode = 'picked'; },
   orcid: { check: (from) => orcidSheet.open({ from }), find: () => suggestOrcid(cv) } });
+// Features and the tour (app/tour.js), from the foot of the sidebar.
+const help = makeHelp($('feats'), { getView: () => $('ws').dataset.view, setView, closePops: () => { closePops(); if (styling()) closeStyle(); } });
 const orcidSheet = makeOrcidSheet($('orcid'), { getCv: () => cv, change, announce, render: () => editor.render(), toDetails: () => { setView('list'); editor.details('#pOrcid'); } });
 // Once a day per CV (on this device), quietly: if ORCID has something new, say so.
 async function orcidDaily() {
@@ -202,7 +205,7 @@ async function orcidDaily() {
 const typedIn = new WeakSet();
 document.addEventListener('input', (e) => { if (e.target.matches('input, textarea')) typedIn.add(e.target); }, true);
 // A sheet (New CV, the import review) is open: the workspace's keys wait.
-const sheetOpen = () => !!document.querySelector('.scrim:not([hidden])');
+const sheetOpen = () => !!document.querySelector('.scrim:not([hidden]), #tour');
 document.addEventListener('keydown', (e) => {
   if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 'z' || sheetOpen()) return;
   const t = e.target;
@@ -789,6 +792,7 @@ function openCvMenu(btn) {
   pop.style.left = Math.min(r.left, innerWidth - pop.offsetWidth - 8) + 'px'; pop.style.top = (r.bottom + 4) + 'px';
 }
 $('side').addEventListener('click', (e) => {
+  const hb = e.target.closest('[data-help]'); if (hb) { if (hb.dataset.help === 'tour') help.startTour(hb); else help.openFeatures(hb); return; }
   const go = e.target.closest('[data-cv]'); if (go) { switchCv(go.dataset.cv); return; }
   const m = e.target.closest('[data-cvmore]'); if (m) { openCvMenu(m); return; }
   if (e.target.closest('#newCvBtn')) openNewCv();

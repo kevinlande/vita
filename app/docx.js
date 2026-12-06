@@ -4,10 +4,10 @@
 // put headings above their entries. Highlighted entries are shaded cyan; the footer is
 // "Lande CV (date), page N of M", a page number, or nothing. Word, Pages and Google Docs open it.
 
-import { parseInline, fullUrl } from './text.js?v=2026-12-05.19';
-import { grouped, visibleSections, today, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex } from './model.js?v=2026-12-05.19';
-import { resolveStyle, metrics, fitHeads, formatPubStyled, refMark, aosSections, showNote, runningOf, slotParts, fieldText, sectionOf, withSection, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-05.19';
-import { zip } from './zip.js?v=2026-12-05.19';
+import { parseInline, fullUrl } from './text.js?v=2026-12-06.01';
+import { grouped, visibleSections, today, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex, secTitle } from './model.js?v=2026-12-06.01';
+import { resolveStyle, metrics, fitHeads, formatPubStyled, refMark, aosSections, showNote, runningOf, slotParts, fieldText, sectionOf, withSection, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-06.01';
+import { zip } from './zip.js?v=2026-12-06.01';
 
 const LINK = '00004D';
 let HL = '9FF0F0';   // the highlight colour, set from the CV in toDocx
@@ -311,7 +311,7 @@ export function toDocx(cv, opts = {}) {
     cur = { date: sx.dateW != null ? tw(sx.dateW + m.date.gap) : DATE, eg: tw(sx.entryGap ?? m.entryGap) };
     const b = body(s) || para('');
     base = 0;
-    section(s.title, showNote(s, o), b, sx);
+    section(secTitle(s), showNote(s, o), b, sx);
     forSection(o);
   }
 

@@ -16,7 +16,7 @@
 // added (YYYY-MM-DD, when entered in Vita) and statusAt (YYYY-MM, when a reference's status changed).
 // cv.highlight = { on, from: 'YYYY-MM', to: 'YYYY-MM', mode: 'started'|'active'|'added'|'picked', saved: [{name, from, to, mode}] }
 // ('picked': no date range, only entries highlighted by hand.)
-import { upgradeStyle } from './cvstyle.js?v=2026-12-05.19';
+import { upgradeStyle } from './cvstyle.js?v=2026-12-06.01';
 
 export const KINDS = {
   text: { label: 'Paragraph', fields: ['text'] },
@@ -121,6 +121,9 @@ export function grouped(items) {
   }
   return out;
 }
+
+// A section's title as printed: the open version's own, if it has one (see versions.js).
+export const secTitle = (s) => s.vtitle || s.title;
 
 export function visibleSections(cv) {
   return cv.sections.filter((s) => !s.hidden).map((s) => {

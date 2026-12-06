@@ -1,0 +1,220 @@
+// Features (everything Vita does, in one list, with a box to find one) and the tour (a
+// spotlight on one part of Vita at a time). Both open from the foot of the sidebar.
+// Keep FEATURES and TOUR_STEPS up to date as features come and go.
+
+import { icon } from './icons.js?v=2026-12-06.01';
+
+const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+// [name, what it does, where to find it, icon (icons.js), other words it's found by]
+export const FEATURES = [
+  { area: 'Getting started', items: [
+    ['Your CV as data', 'Each entry is kept once, as data, and printed as you choose: as a PDF, a Word file or LaTeX. The CV is a file (cv.json) in your Google Drive; Vita sees only the files it made and those you pick.', 'Sign in with Google; the first run asks where to keep it', 'page', 'drive google sign in json file'],
+    ['Start from the CV you have', 'Bring in a Word file, a Google Doc, a PDF or a LaTeX CV. A review shows how each line was read (heading, date, entry) before anything is saved: change what it got wrong.', 'The first run; New CV › Import; Export › Import a file…', 'download', 'import word docx pdf tex latex google doc review'],
+    ['Several CVs', 'A CV for each purpose, or for someone else: start from a copy, from sections for a field, from nothing, or from a file.', 'CVs at the top of the sidebar; + New CV', 'list', 'new cv duplicate rename delete template'],
+    ['Saved as you go', 'Each change is saved to Google Drive a moment later, with a copy each day in “Vita backups”. The word by the name says where it stands.', 'Beside Vita’s name, at the top left', 'sync', 'save autosave backup'],
+  ] },
+  { area: 'Editing', items: [
+    ['Sections', 'Your sections in the order they print: drag one by its grip (or use the arrow keys) to move it. Add a section of dated entries, publications, talks, a list or text. Its settings: title, note, kind, two columns.', 'The sidebar; the sliders by a section’s name', 'bullets', 'reorder add section kind settings'],
+    ['Entries and their details', 'Select an entry to edit its fields in the details column on the right. Drag its edge to make it wider; ⌥⌘D hides or shows it.', 'The Edit column; the details column', 'pencil', 'edit fields inspector column'],
+    ['The page', 'The CV as it will print, page by page. Click any line to edit, highlight, leave out or move it.', 'Edit | Page at the top (P switches)', 'page', 'preview print view pages'],
+    ['Your details', 'Name, the name to bold in author lists, address, e-mail, website and ORCID iD.', 'Your details, at the top of the sidebar', 'person', 'name address email website orcid'],
+    ['Publications', 'Authors, year, title, journal, volume and pages, DOI. Paste a citation, or just its DOI, and the fields are filled in from Crossref.', 'A publications section; Paste a citation', 'book', 'references doi crossref paste journal'],
+    ['Talks', 'Each talk with its presentations: date, event, format, co-presenters, peer reviewed. Typing suggests talks and venues you’ve given before. Join two talks, or move a presentation to another. Print by date or by talk.', 'A talks section', 'mic', 'presentations conferences colloquium invited refereed'],
+    ['Show and hide', 'The eye on a section or entry takes it out of the printed CV without deleting it; in the Edit column it fades.', 'The eye beside each row', 'eye', 'hide hidden leave out'],
+    ['Find', 'Find a section or entry by any words in it.', 'Find, at the top of the sidebar', 'search', 'search filter'],
+    ['Undo and redo', 'Step back and forward through your changes.', '⌘Z and ⇧⌘Z; the arrows at the top', 'undo', 'redo'],
+  ] },
+  { area: 'Versions and snapshots', items: [
+    ['Versions', 'The same CV cut for one use, such as a two-page CV for a grant. Each version chooses its entries, their order and its highlighting; the entries are shared, so an edit shows in every version.', '+ Version at the top; the version’s tab and its menu', 'copy', 'tailored short cv grant job market'],
+    ['A section’s title in a version', 'A version can call a section something else: “Selected publications” in a short CV, “Publications” in Full.', 'A section’s settings › Title in the version', 'text', 'rename section heading selected'],
+    ['Snapshots', 'A copy of a version as it was on a day (as sent to a committee, say), to look back at or send again. It can’t be edited; a version can be made from it.', 'Export › Save a snapshot…; listed in the sidebar', 'camera', 'archive copy frozen sent'],
+  ] },
+  { area: 'Look', items: [
+    ['Style', 'Layouts (headings in the margin, ruled, and others), type and sizes, page size and margins, headings, the name block, dates, the running head and foot, and the accent colour. A section can have its own dates and headings. Save a style to a file to use it again or share it. Vita warns if a colour is too faint to read.', 'Style, at the top', 'sliders', 'layout font size margin heading colour accent header footer page'],
+    ['Highlight recent work', 'Shade the entries from a period (as for a merit or tenure review): those begun, under way or added then, or ones you choose. Save periods to use again.', 'Highlight recent, at the top', 'marker', 'merit review tenure period shade new'],
+  ] },
+  { area: 'Export and keeping up', items: [
+    ['Print or PDF', 'Print the CV, or save it as a PDF, as it shows in the page view.', 'Export › Print or save as PDF', 'page', 'pdf print'],
+    ['Word', 'A Word file laid out like the page, with real heading styles, downloaded or saved in Google Drive.', 'Export › Download Word, or Save Word to Drive', 'download', 'docx word microsoft'],
+    ['LaTeX', 'A .tex file in the same style, to compile or change yourself.', 'Export › Download LaTeX, or Save LaTeX to Drive', 'download', 'tex latex pdflatex'],
+    ['Your data', 'The whole CV as a .json file, to keep or to open in Vita elsewhere.', 'Export › Download data', 'download', 'json backup'],
+    ['ORCID', 'With your ORCID iD, Vita checks once a day for new publications and changes to yours (a new DOI, a year, published at last). You choose what goes in.', 'Export › Update publications from ORCID…; Your details', 'sync', 'orcid publications update crossref'],
+  ] },
+];
+
+// Each step: a part of Vita (sel) and what it's for; view: the view it needs; pane: the
+// pane it's in on a phone. A step whose part isn't on the screen is passed over.
+export const TOUR_STEPS = [
+  { title: 'Welcome to Vita', text: 'A quick look round. Next and Back (or the arrow keys) go through it; Esc ends it. Nothing is changed.' },
+  { sel: '#side', pane: 'side', title: 'Your CVs and sections', text: 'Your CVs at the top, then Your details and the sections in the order they print. Drag a section by its grip to move it; the eye leaves it out. Snapshots are listed below them.' },
+  { sel: '#list', view: 'list', pane: 'main', title: 'Your entries', text: 'Every section and its entries. Select one to edit it; drag to reorder, or Sort newest first. The sliders by a section’s name open its settings.' },
+  { sel: '#insp', view: 'list', pane: 'insp', title: 'The details', text: 'The selected entry’s fields. Publications fill in from a pasted citation or DOI. Drag the column’s edge to widen it; ⌥⌘D hides it.' },
+  { sel: '#view', title: 'Edit and Page', text: 'Page shows the CV as it will print, page by page. Click any line on it to edit, highlight, leave out or move it. P switches.' },
+  { sel: '#vtabs', title: 'Versions', text: 'The same CV cut for one use, such as two pages for a grant. Each version has its own entries, order, highlighting and section titles; an edit to an entry shows in all of them.' },
+  { sel: '#styleBtn', title: 'Style', text: 'The layout, type, page, headings, name block, running head and foot, and colour; a section can have its own. Save a style to a file to use again.' },
+  { sel: '#hlBtn', title: 'Highlight recent work', text: 'Shade the work from a period, as for a merit or tenure review, so a reader sees what’s new.' },
+  { sel: '#moreBtn', title: 'Export', text: 'Print or save a PDF; download Word or LaTeX, or save them to Google Drive. Save a snapshot, update your publications from ORCID, or bring in a CV from a file.' },
+  { title: 'That’s the tour', text: 'Everything Vita does is in Features, at the foot of the sidebar, with a box to find one. The tour is there too.' },
+];
+
+// The Features sheet and the tour. root: the sheet's .scrim; hooks: getView/setView, the
+// phone's pane, and closePops.
+export function makeHelp(root, { getView, setView, closePops }) {
+  let back = null;
+  const phone = () => matchMedia('(max-width: 899px)').matches;
+  const ws = () => document.getElementById('ws');
+
+  /* ---------------------------------------------------------- features */
+  function openFeatures(from) {
+    back = from || document.activeElement;
+    const n = FEATURES.reduce((k, a) => k + a.items.length, 0);
+    root.innerHTML = '<div class="sheet feats" role="dialog" aria-modal="true" aria-labelledby="featH">' +
+      '<div class="shd"><button type="button" class="b icon ghost" data-f="close" aria-label="Close">' + icon('x') + '</button>' +
+      '<h2 id="featH">What Vita does</h2><button type="button" class="b pri" data-f="tour">Take the tour</button></div>' +
+      '<div class="sbody"><input type="search" class="featfind" id="featFind" placeholder="Find a feature (' + n + ')" aria-label="Find a feature" autocomplete="off">' +
+      FEATURES.map((a) => '<section class="featarea"><h3>' + esc(a.area) + '</h3><ul>' + a.items.map(([name, what, where, ic, words]) =>
+        '<li data-words="' + esc(words || '') + '"><span class="featic">' + icon(ic) + '</span><div><b>' + esc(name) + '</b> <span class="featwhat">' + esc(what) + '</span>' +
+        (where ? '<span class="featwhere">' + esc(where) + '</span>' : '') + '</div></li>').join('') + '</ul></section>').join('') +
+      '<p class="featnone" hidden>No feature matches.</p><p class="sr-only" id="featCount" role="status"></p></div></div>';
+    root.hidden = false;
+    root.querySelector('#featFind').focus();
+  }
+  function closeFeatures(focusBack = true) {
+    root.hidden = true; root.innerHTML = '';
+    if (focusBack && back && back.isConnected) back.focus();
+  }
+  root.addEventListener('input', (e) => {
+    if (e.target.id !== 'featFind') return;
+    const words = e.target.value.toLowerCase().split(/\s+/).filter(Boolean);
+    let shown = 0;
+    root.querySelectorAll('.featarea').forEach((sec) => {
+      let k = 0;
+      sec.querySelectorAll('li').forEach((li) => { const hay = (li.textContent + ' ' + li.dataset.words).toLowerCase(), ok = words.every((w) => hay.includes(w)); li.hidden = !ok; if (ok) k++; });
+      sec.hidden = !k; shown += k;
+    });
+    root.querySelector('.featnone').hidden = shown > 0;
+    root.querySelector('#featCount').textContent = words.length ? (shown ? shown + ' feature' + (shown === 1 ? '' : 's') : 'No feature matches.') : '';
+  });
+  root.addEventListener('click', (e) => {
+    if (e.target === root) { closeFeatures(); return; }
+    const b = e.target.closest('[data-f]'); if (!b) return;
+    if (b.dataset.f === 'close') closeFeatures();
+    else { const from = back; closeFeatures(false); startTour(from); }
+  });
+  root.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeFeatures(); return; }
+    if (e.key !== 'Tab') return;
+    const f = [...root.querySelectorAll('button, input')].filter((x) => x.offsetParent);
+    const i = f.indexOf(document.activeElement);
+    if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); }
+  });
+
+  /* -------------------------------------------------------------- tour */
+  const T = { on: false, i: 0, el: null, target: null, passed: new Set(), was: null, follow: 0, from: null };
+  function startTour(from) {
+    if (T.on) return;
+    closePops();
+    Object.assign(T, { on: true, i: 0, passed: new Set(), was: { view: getView(), pane: ws().dataset.pane }, from: from || document.activeElement });
+    const el = document.createElement('div');
+    el.className = 'tour'; el.id = 'tour';
+    el.innerHTML = '<div class="tourdim"></div><div class="tourspot"></div>' +
+      '<div class="tourcard" role="dialog" aria-modal="true" aria-labelledby="tourT" aria-describedby="tourX">' +
+      '<p class="tourcount" aria-hidden="true"></p><h2 class="tourtitle" id="tourT"></h2><p class="tourtext" id="tourX"></p>' +
+      '<div class="touracts"><button type="button" class="b ghost" data-t="back">Back</button><span class="sp"></span><button type="button" class="b pri" data-t="next">Next</button></div>' +
+      '<button type="button" class="b icon ghost tourx" data-t="end" aria-label="End the tour" title="End the tour (Esc)">' + icon('x') + '</button></div>';
+    document.body.appendChild(el);
+    T.el = el;
+    el.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-t]'); if (!b) return;
+      const a = b.dataset.t;
+      if (a === 'next') go(T.i + 1, 1); else if (a === 'back') go(T.i - 1, -1); else endTour();
+    });
+    el.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); endTour(); return; }
+      if (e.key === 'ArrowRight' && !e.target.matches('input')) { e.preventDefault(); go(T.i + 1, 1); return; }
+      if (e.key === 'ArrowLeft' && !e.target.matches('input')) { e.preventDefault(); go(T.i - 1, -1); return; }
+      if (e.key !== 'Tab') return;
+      const f = [...el.querySelectorAll('button')].filter((x) => !x.disabled);
+      const i = f.indexOf(document.activeElement);
+      if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); }
+    });
+    // (Steps for parts not on this screen at all, as Style on a phone, are left out of the count from the start.)
+    TOUR_STEPS.forEach((s, i) => { if (s.sel && !s.view && !s.pane) { const x = document.querySelector(s.sel); if (!x || !x.getClientRects().length) T.passed.add(i); } });
+    T.follow = setInterval(place, 250);
+    addEventListener('resize', place);
+    go(0, 1);
+  }
+  function endTour() {
+    if (!T.on) return;
+    T.on = false;
+    clearInterval(T.follow); removeEventListener('resize', place);
+    T.el.remove(); T.el = null; T.target = null;
+    if (getView() !== T.was.view) setView(T.was.view);
+    ws().dataset.pane = T.was.pane;
+    const f = T.from && T.from.isConnected && T.from.offsetParent ? T.from : document.querySelector('[data-help="tour"]');
+    if (f) f.focus();
+  }
+  // On the screen, and not covered by something else.
+  function shown(el) {
+    if (!el || el.closest('[hidden]')) return false;
+    const b = el.getBoundingClientRect();
+    if (!(b.width > 4 && b.height > 4 && b.bottom > 0 && b.right > 0 && b.top < innerHeight && b.left < innerWidth)) return false;
+    const x = Math.min(innerWidth - 2, Math.max(1, b.left + Math.min(b.width / 2, 40))), y = Math.min(innerHeight - 2, Math.max(1, b.top + Math.min(b.height / 2, 30)));
+    T.el.style.visibility = 'hidden';
+    const hit = document.elementFromPoint(x, y);
+    T.el.style.visibility = '';
+    return !!hit && (el.contains(hit) || hit.contains(el));
+  }
+  function go(i, dir) {
+    if (!T.on) return;
+    if (i < 0) i = 0;
+    if (i >= TOUR_STEPS.length) { endTour(); return; }
+    T.i = i;
+    const s = TOUR_STEPS[i];
+    if (s.view && getView() !== s.view) setView(s.view);
+    if (phone()) ws().dataset.pane = s.pane || 'main';
+    const target = s.sel ? document.querySelector(s.sel) : null;
+    if (s.sel && !shown(target)) { T.passed.add(i); go(i + dir, dir); return; }
+    T.passed.delete(i);
+    T.target = target;
+    const card = T.el.querySelector('.tourcard');
+    const before = [...T.passed].filter((x) => x < i).length;
+    card.querySelector('.tourcount').textContent = (i + 1 - before) + ' of ' + (TOUR_STEPS.length - T.passed.size);
+    card.querySelector('.tourtitle').textContent = s.title;
+    card.querySelector('.tourtext').textContent = s.text;
+    card.querySelector('[data-t="back"]').disabled = i === 0;
+    const next = card.querySelector('[data-t="next"]');
+    next.textContent = i === TOUR_STEPS.length - 1 ? 'Done' : 'Next';
+    place();
+    next.focus();
+  }
+  function place() {
+    if (!T.on) return;
+    const spot = T.el.querySelector('.tourspot'), card = T.el.querySelector('.tourcard');
+    if (T.target && !T.target.isConnected) { const s = TOUR_STEPS[T.i]; T.target = (s.sel && document.querySelector(s.sel)) || null; }
+    const t = T.target;
+    const W = innerWidth, H = innerHeight, cw = card.offsetWidth, ch = card.offsetHeight, gap = 12;
+    spot.hidden = !t; T.el.classList.toggle('centred', !t);
+    if (!t) {
+      Object.assign(card.style, { left: Math.max(8, (W - cw) / 2) + 'px', top: Math.max(8, (H - ch) / 2) + 'px' });
+      return;
+    }
+    const b = t.getBoundingClientRect(), pad = 4;
+    const r = { left: Math.max(2, b.left - pad), top: Math.max(2, b.top - pad), right: Math.min(W - 2, b.right + pad), bottom: Math.min(H - 2, b.bottom + pad) };
+    Object.assign(spot.style, { left: r.left + 'px', top: r.top + 'px', width: (r.right - r.left) + 'px', height: (r.bottom - r.top) + 'px' });
+    // The card below the spotlight, or above, beside, or else over its lower part; never off the screen.
+    let x, y;
+    if (H - r.bottom >= ch + gap * 2) { y = r.bottom + gap; x = b.left + b.width / 2 - cw / 2; }
+    else if (r.top >= ch + gap * 2) { y = r.top - ch - gap; x = b.left + b.width / 2 - cw / 2; }
+    else if (W - r.right >= cw + gap * 2) { x = r.right + gap; y = b.top + b.height / 2 - ch / 2; }
+    else if (r.left >= cw + gap * 2) { x = r.left - cw - gap; y = b.top + b.height / 2 - ch / 2; }
+    else { x = (W - cw) / 2; y = H - ch - 24; }
+    Object.assign(card.style, { left: Math.max(8, Math.min(W - cw - 8, x)) + 'px', top: Math.max(8, Math.min(H - ch - 8, y)) + 'px' });
+  }
+
+  // The sidebar's foot: Features and the tour.
+  const footHtml = () => '<div class="helpfoot"><button type="button" class="nv" data-help="features">' + icon('list') + '<span class="t">Features</span></button>' +
+    '<button type="button" class="nv" data-help="tour">' + icon('chevR') + '<span class="t">Take the tour</span></button></div>';
+  return { openFeatures, startTour, endTour, footHtml, touring: () => T.on };
+}

@@ -876,3 +876,32 @@ details.paste .acts { margin-top: 6px; }
 @media (pointer: coarse) { .stylep .mapply { min-height: 44px; } .stylep .mdel { width: 44px; height: 44px; } .stylep .msave input, .stylep .msave .b { height: 44px; font-size: 16px; } .stylep .mio .linkish { min-height: 44px; } }
 @media (pointer: coarse) { .stylep .now .linkish, .stylep .supd .linkish { padding: 13px 6px; margin: -13px -6px; } }
 .stylep .hint.warn { color: var(--warn); }
+
+/* ---- features and the tour (app/tour.js) ---- */
+.helpfoot { margin-top: 18px; padding-top: 8px; border-top: 1px solid var(--line); }
+.helpfoot .nv { width: 100%; color: var(--muted); }
+.sheet.feats { width: min(720px, 100%); height: min(780px, 100%); }
+.featfind { width: 100%; font-size: 14px; padding: 7px 10px; border: 1px solid var(--line2); border-radius: 8px; background: var(--bg); color: var(--text); }
+.featfind:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+.featarea h3 { margin: 4px 0 6px; font: 600 12px/1.3 var(--ui); letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.featarea ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.featarea li { display: flex; gap: 10px; align-items: flex-start; line-height: 1.45; }
+.featic { flex: none; width: 28px; height: 28px; border-radius: 7px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); }
+.featwhat { color: var(--text); }
+.featwhere { display: block; margin-top: 2px; font-size: 12.5px; color: var(--muted); }
+.featnone { color: var(--muted); }
+.tour { position: fixed; inset: 0; z-index: 60; }
+.tourdim { position: absolute; inset: 0; }
+.tour.centred .tourdim { background: rgba(20, 16, 28, .45); }
+/* (The page dimmed all round the spotlight by its shadow.) */
+.tourspot { position: absolute; border-radius: 8px; box-shadow: 0 0 0 2px var(--accent), 0 0 0 300vmax rgba(20, 16, 28, .45); pointer-events: none; transition: all .2s ease; }
+.tourcard { position: absolute; width: min(340px, calc(100vw - 16px)); background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 12px;
+  box-shadow: var(--shadow); padding: 14px 16px 12px; transition: left .2s ease, top .2s ease; }
+.tourcount { margin: 0 0 2px; font-size: 12px; color: var(--muted); }
+.tourtitle { margin: 0 36px 6px 0; font: 600 17px/1.3 var(--serif); }
+.tourtext { margin: 0 0 12px; line-height: 1.5; }
+.touracts { display: flex; align-items: center; gap: 8px; }
+.touracts .sp { flex: 1; }
+.tourx { position: absolute; top: 8px; right: 8px; }
+@media (prefers-reduced-motion: reduce) { .tourspot, .tourcard { transition: none; } }
+@media (pointer: coarse) { .helpfoot .nv { height: 44px; } }

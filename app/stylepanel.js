@@ -7,10 +7,11 @@
 import { OPTIONS, PRESETS, SIZES, resolveStyle, matchPreset, styleFor, styleFrom, styleUpdate, updateStyle,
   sizeNow, setSize, resetSize, resetStyle, changes, limitsOf, upgradeStyle, MM_PER, ACCENTS,
   setRunning, runningOf, slotParts, fieldText, TOKENS, SECTION_SIZES, SECTION_PLACES, withSection, setSectionValue, sectionSizeNow, aosSections,
-  styleFile, readStyleFile, applyStyle, sameStyle, HEAD_KEYS, CONTACT, styleValueNow, setStyleValue, fitHeads, metrics, accentContrast } from './cvstyle.js?v=2026-12-05.19';
-import { today, visibleSections, hlHex } from './model.js?v=2026-12-05.19';
-import { renderCv } from './render.js?v=2026-12-05.19';
-import { icon } from './icons.js?v=2026-12-05.19';
+  styleFile, readStyleFile, applyStyle, sameStyle, HEAD_KEYS, CONTACT, styleValueNow, setStyleValue, fitHeads, metrics, accentContrast } from './cvstyle.js?v=2026-12-06.01';
+import { today, visibleSections, hlHex, secTitle } from './model.js?v=2026-12-06.01';
+import { toPlain } from './text.js?v=2026-12-06.01';
+import { renderCv } from './render.js?v=2026-12-06.01';
+import { icon } from './icons.js?v=2026-12-06.01';
 
 const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 const OPT = Object.fromEntries(OPTIONS.flatMap((g) => g.items).map((x) => [x.k, x]));
@@ -180,11 +181,11 @@ export function makeStylePanel(el, { getCv, change, onClose, onPeek }) {
     return '<details class="sgrp" data-g="sections"' + (closed.has('sections') ? '' : ' open') + '><summary><h3>One section</h3></summary>' +
       '<p class="hint" style="margin:0 0 8px">Change one section only; the rest keep the CV’s style.</p>' +
       '<div class="srow"><label class="lbl" for="secPick">Section</label><select id="secPick" class="secpick" data-secpick>' +
-      list.map((x) => '<option value="' + esc(x.id) + '"' + (x.id === pick ? ' selected' : '') + '>' + esc(x.title) + ((o.sections || {})[x.id] ? ' •' : '') + '</option>').join('') + '</select></div>' +
+      list.map((x) => '<option value="' + esc(x.id) + '"' + (x.id === pick ? ' selected' : '') + '>' + esc(toPlain(secTitle(x))) + ((o.sections || {})[x.id] ? ' •' : '') + '</option>').join('') + '</select></div>' +
       place('dates', 'dates.place') + (o.heads !== 'margin' ? place('heads', 'heads.place') : '') +
       '<div class="szs" role="group" aria-label="This section’s sizes">' + SECTION_SIZES.map(field).join('') + '</div>' +
       '<label class="chk snew"><input type="checkbox" data-snew' + (own['section.newPage'] ? ' checked' : '') + '> Start it on a new page</label>' +
-      (changed.length ? '<p class="hint">Changed: ' + changed.map((x) => esc(x.title)).join(', ') + '</p>' : '') +
+      (changed.length ? '<p class="hint">Changed: ' + changed.map((x) => esc(toPlain(secTitle(x)))).join(', ') + '</p>' : '') +
       '</details>';
   }
   // Your styles: apply, delete; save this one; export it; import one.
@@ -297,7 +298,7 @@ export function makeStylePanel(el, { getCv, change, onClose, onPeek }) {
       cv.style = setSectionValue(cv.style, pick, path, v).style;
       // Said by the change's notice (the panel is redrawn under any message of its own).
       const sec = visibleSections(cv).find((y) => y.id === pick), name = x.v.find(([y]) => y === v)[1];
-      change((sec ? sec.title : 'This section') + ': ' + (k === 'heads' ? 'heading ' : 'dates ') + name.toLowerCase() + (v === resolveStyle(cv.style)[k] ? ', as the rest of the CV' : '')); render(false, true);
+      change((sec ? toPlain(secTitle(sec)) : 'This section') + ': ' + (k === 'heads' ? 'heading ' : 'dates ') + name.toLowerCase() + (v === resolveStyle(cv.style)[k] ? ', as the rest of the CV' : '')); render(false, true);
       return;
     }
     const sr = e.target.closest('[data-sreset]');
