@@ -5,13 +5,14 @@
 //   inspector - the fields of whatever is selected, or a form (add a presentation, settings)
 // The same selection drives click-to-edit on the page view (main.js).
 
-import { dashDate, KINDS, formatPub, blankItem, newId, slug, sortNewestFirst, isLit, lastKey, today, inlineSep, splitInlineSection, secTitle } from './model.js?v=2026-12-06.07';
-import { toPlain, toHtml } from './text.js?v=2026-12-06.07';
-import { parsePub } from './importtex.js?v=2026-12-06.07';
-import { cleanOrcid, crossrefWork, toRef, normDoi } from './orcid.js?v=2026-12-06.07';
-import { knownKind } from './importfind.js?v=2026-12-06.07';
-import { icon, KIND_ICON } from './icons.js?v=2026-12-06.07';
-import { currentVersion, inVersion, setIn, talkIn, counts, isFirst } from './versions.js?v=2026-12-06.07';
+import { dashDate, KINDS, formatPub, blankItem, newId, slug, sortNewestFirst, isLit, lastKey, today, inlineSep, splitInlineSection, secTitle } from './model.js?v=2026-12-06.08';
+import { toPlain, toHtml } from './text.js?v=2026-12-06.08';
+import { parsePub } from './importtex.js?v=2026-12-06.08';
+import { cleanOrcid, crossrefWork, toRef, normDoi } from './orcid.js?v=2026-12-06.08';
+import { knownKind } from './importfind.js?v=2026-12-06.08';
+import { icon, KIND_ICON } from './icons.js?v=2026-12-06.08';
+import { currentVersion, inVersion, setIn, talkIn, counts, isFirst } from './versions.js?v=2026-12-06.08';
+import { runAt, places, moveTo, stepItem, stepRun, drop } from './groups.js?v=2026-12-06.08';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const LABELS = {
@@ -95,6 +96,9 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
   let cur = null;   // the section picked in the sidebar (the list shows them all)
   let sel = null;   // { t: 'person' | 'item' | 'talk' | 'event' | 'add' | 'settings', sec, id, title }
   let filter = '', newSec = false, refocus = null, listTimer = null, findTimer = null;
+  // The Add menu that's open ({ sec, from: 'sec' | 'g', first }), a group or subgroup being named
+  // ({ sec, lvl, group, before | after | retag }), and a heading being renamed ({ sec, lvl, first }).
+  let addMenu = null, naming = null, renaming = null;
 
   const S = () => getCv().sections;
   const secById = (id) => S().find((s) => s.id === id);
@@ -219,23 +223,131 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
     // (Sorting is in the section's settings; ORCID shows here once there's an iD, else Your details is the way in.)
     if (s.kind === 'publications' && cv.person && cv.person.orcid) h += btn('orcid-check', '', 'sync', 'icon ghost', ' aria-label="Update publications from ORCID" title="Update publications from ORCID"');
     h += btn('settings', '', 'sliders', 'icon ghost', ' aria-label="Section settings" title="Section settings" aria-pressed="' + !!(sel && sel.t === 'settings' && sel.sec === s.id) + '"');
-    h += talks ? btn('add-open', 'Presentation', 'plus', 'add') : btn('add', 'Entry', 'plus', 'add');
+    if (talks) h += btn('add-open', 'Presentation', 'plus', 'add');
+    // (A paragraph, or a list printed on one line or in columns, has no headings: just Entry.)
+    else if (!groupable(s)) h += btn('add', 'Entry', 'plus', 'add');
+    else h += '<button type="button" class="b add" data-act="add-menu" aria-haspopup="menu" aria-expanded="' + !!(addMenu && addMenu.sec === s.id && addMenu.from === 'sec') + '">' + icon('plus') + '<span>Add</span>' + icon('chevD') + '</button>';
     h += '</div>';
+    if (addMenu && addMenu.sec === s.id && addMenu.from === 'sec') h += '<div class="amwrap">' + addMenuHtml(s) + '</div>';
     if (s.note) h += '<p class="lnote">' + esc(toPlain(s.note)) + '</p>';
     const items = f && !secHit(s, f) ? s.items.filter((it) => matchText(it, s.kind).includes(f)) : s.items;
     h += '<ul class="items" data-list="' + (talks ? 'talks' : 'items') + ':' + esc(s.id) + '" data-sec="' + esc(s.id) + '">';
-    let g = null;
-    for (const it of items) {
-      if (talks) { h += talkRow(it, s, cv, !f, f); continue; }
-      const head = [it.group, it.subgroup].filter(Boolean).map(toPlain).join(' › ');
-      if (head && head !== g) h += '<li class="ghead">' + esc(head) + '</li>';
-      g = head || g;
+    const nm = naming && naming.sec === s.id ? naming : null;
+    let pg = null, ps = null;
+    items.forEach((it, k) => {
+      if (talks) { h += talkRow(it, s, cv, !f, f); return; }
+      const G = it.group || '', SG = it.subgroup || '';
+      const newG = k === 0 || G !== pg, newS = newG || SG !== ps;
+      if (nm && nm.before === it.id && nm.lvl === 'g') h += namingRow();
+      if (newG && G) {
+        h += headRow(s, it, 'g', G, !f);
+        if (addMenu && addMenu.sec === s.id && addMenu.first === it.id) h += '<li class="amwrap" role="none">' + addMenuHtml(s) + '</li>';
+      }
+      if (nm && nm.before === it.id && nm.lvl === 's') h += namingRow();
+      if (newS && SG) h += headRow(s, it, 's', SG, !f);
+      pg = G; ps = SG;
       h += itemRow(it, s, cv, !f);
-    }
+      if (nm && nm.after === it.id) h += namingRow();
+    });
+    if (nm && !nm.before && !nm.after) h += namingRow();
     h += '</ul>';
     if (!items.length) h += '<div class="iempty"><p>' + (talks ? 'No talks yet. Add a presentation to start.' : 'No entries yet.') + '</p></div>';
     return h + '</section>';
   }
+  // Group and subgroup headings (see groups.js): a row each in the list, renamed by clicking the
+  // name, with its own Add (a group: Entry or Subgroup; a subgroup: an entry), moved by its grip.
+  function headRow(s, it, lvl, name, canDrag) {
+    const key = (lvl === 'g' ? 'gh:' : 'sh:') + it.id, what = (lvl === 'g' ? 'group ' : 'subgroup ') + '“' + short(toPlain(name), 40) + '”';
+    const head = '<li class="gh' + (lvl === 's' ? ' sub' : '') + '" data-key="' + key + '" data-head="' + lvl + '" data-first="' + it.id + '">';
+    if (renaming && renaming.sec === s.id && renaming.first === it.id && renaming.lvl === lvl) {
+      return head + '<span class="grip-sp"></span><input type="text" data-rename value="' + esc(name) + '" aria-label="Rename the ' + esc(what) + '" aria-describedby="rnHint"><span class="sr-only" id="rnHint">Enter to keep, Escape to cancel. Empty removes the heading, not its entries.</span></li>';
+    }
+    return head + grip(what, canDrag) +
+      '<button type="button" class="ght" data-act="head-rename" aria-label="' + esc(toPlain(name)) + ', rename the ' + (lvl === 'g' ? 'group' : 'subgroup') + '" title="Rename">' + esc(toPlain(name)) + '</button>' +
+      '<button type="button" class="b icon ghost hadd" data-act="head-add" aria-label="Add to the ' + esc(what) + '"' +
+      (lvl === 'g' ? ' aria-haspopup="menu" aria-expanded="' + !!(addMenu && addMenu.first === it.id) + '"' : '') + ' title="' + (lvl === 'g' ? 'Add to this group' : 'Add an entry to this subgroup') + '">' + icon('plus') + '</button></li>';
+  }
+  const groupable = (s) => s.kind !== 'text' && s.kind !== 'talks' && !s.inline && !s.columns;
+  const selIndex = (s) => (sel && sel.t === 'item' && sel.sec === s.id ? s.items.findIndex((x) => x.id === sel.id) : -1);
+  const idxOf = (s, id) => s.items.findIndex((x) => x.id === id);
+  const mi = (act, ic, name, sub) => '<button type="button" role="menuitem" class="mi" data-act="' + act + '"><span class="sw">' + icon(ic) + '</span><span><b>' + name + '</b><small>' + esc(sub) + '</small></span></button>';
+  function addMenuHtml(s) {
+    const items = s.items, title = toPlain(secTitle(s));
+    if (addMenu.from === 'g') {
+      const it = items[idxOf(s, addMenu.first)], g = toPlain((it && it.group) || '');
+      return '<div class="addmenu" role="menu" aria-label="Add to ' + esc(g) + '">' + mi('am-entry', 'entry', 'Entry', 'At the end of ' + g) + mi('am-sub', 'subgroup', 'Subgroup', 'An italic heading inside ' + g) + '</div>';
+    }
+    const si = selIndex(s), it = si >= 0 ? items[si] : null;
+    const grp = toPlain((it ? it.group : items.length ? items[items.length - 1].group : '') || '');
+    return '<div class="addmenu" role="menu" aria-label="Add to ' + esc(title) + '">' +
+      mi('am-entry', 'entry', 'Entry', it ? 'After the selected entry' : 'At the top of ' + title) + '<div class="amsep" role="separator"></div>' +
+      mi('am-group', 'group', 'Group', 'A bold heading with entries under it, e.g. Degrees') +
+      mi('am-sub', 'subgroup', 'Subgroup', it ? 'An italic heading over the selected entry' + (grp ? ' in ' + grp : '') : grp ? 'An italic heading at the end of ' + grp : 'An italic heading over entries') + '</div>';
+  }
+  function namingRow() {
+    const g = naming.lvl === 'g', label = g ? 'New group' : 'New subgroup' + (naming.group ? ' in ' + toPlain(naming.group) : '');
+    const hint = naming.retag ? 'The selected entry and the ones after it' + (naming.group ? ' in ' + toPlain(naming.group) : '') + ' go under it.' : 'An empty entry is added under it to fill in.';
+    return '<li class="newh' + (g ? '' : ' sub') + '" data-naming><label><span>' + esc(label) + '</span><input type="text" data-name-new placeholder="' + (g ? 'e.g. Degrees' : 'e.g. Summer schools') + '" aria-describedby="nmHint"></label>' +
+      '<p class="hint" id="nmHint">' + esc(hint) + '</p><div class="acts end">' + btn('nm-cancel', 'Cancel', '', 'ghost') + btn('nm-save', g ? 'Add group' : 'Add subgroup', '', 'pri') + '</div></li>';
+  }
+  function addEntryAt(s, at, like) {
+    const n = blankItem(s.kind, like);
+    s.items.splice(at, 0, n); change(); setSel({ t: 'item', sec: s.id, id: n.id }); cur = s.id;
+    spyOff = true; render();
+    if (at === 0) { const el = list.querySelector('#ls-' + CSS.escape(s.id)); if (el && el.getBoundingClientRect().top < list.getBoundingClientRect().top) scrollToSec(s.id); }
+    else showRow(n.id);
+    requestAnimationFrame(() => { spyOff = false; });
+    focusInsp();
+  }
+  function saveNaming(s) {
+    const input = list.querySelector('[data-name-new]'), name = input ? input.value.trim() : '';
+    if (!name) { if (input) input.focus(); announce('Type a name first.'); return; }
+    const nm = naming; naming = null;
+    if (nm.retag) {
+      for (const it of s.items) if (nm.retag.includes(it.id)) it.subgroup = name;
+      change('Added the subgroup ' + name); refocus = '#list [data-key="sh:' + nm.retag[0] + '"] .ght'; render(); return;
+    }
+    let at = s.items.length;
+    if (nm.before && idxOf(s, nm.before) >= 0) at = idxOf(s, nm.before); else if (nm.after && idxOf(s, nm.after) >= 0) at = idxOf(s, nm.after) + 1;
+    const n = blankItem(s.kind);
+    if (nm.lvl === 'g') n.group = name; else { if (nm.group) n.group = nm.group; n.subgroup = name; }
+    s.items.splice(at, 0, n); change((nm.lvl === 'g' ? 'Added the group ' : 'Added the subgroup ') + name);
+    setSel({ t: 'item', sec: s.id, id: n.id }); cur = s.id; render(); showRow(n.id); focusInsp();
+  }
+  // quiet: left by clicking elsewhere, so focus goes where that click put it.
+  function saveRename(s, input, quiet) {
+    const r = renaming; renaming = null; if (!r || !s) return;
+    const name = input.value.trim(), i = idxOf(s, r.first), k = r.lvl === 'g' ? 'group' : 'subgroup';
+    if (i >= 0 && name !== (s.items[i][k] || '')) {
+      const [a, b] = runAt(s.items, i, r.lvl);
+      for (let j = a; j < b; j++) { if (name) s.items[j][k] = name; else delete s.items[j][k]; }
+      change(name ? 'Renamed to ' + name : 'Removed the heading');
+    }
+    if (!quiet) refocus = '#list [data-key="' + (r.lvl === 'g' ? 'gh:' : 'sh:') + r.first + '"] .ght';
+    render();
+  }
+  ws.addEventListener('focusout', (e) => {
+    const t = e.target; if (!renaming || !t.matches('[data-rename]')) return;
+    setTimeout(() => { if (renaming && t.isConnected) saveRename(secOf(t), t, true); }, 0);
+  });
+  // The Add menu closes on a press anywhere else (without redrawing, so that press still lands).
+  document.addEventListener('pointerdown', (e) => {
+    if (!addMenu || e.target.closest('.addmenu, [data-act="add-menu"], [data-act="head-add"]')) return;
+    addMenu = null; ws.querySelectorAll('.amwrap').forEach((x) => x.remove());
+    ws.querySelectorAll('[data-act="add-menu"], .gh [data-act="head-add"]').forEach((x) => x.setAttribute('aria-expanded', 'false'));
+  }, true);
+  function menuKey(e) {
+    const opts = [...e.target.closest('.addmenu').querySelectorAll('[role="menuitem"]')], i = opts.indexOf(document.activeElement);
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); opts[(i + (e.key === 'ArrowDown' ? 1 : -1) + opts.length) % opts.length].focus(); }
+    else if (e.key === 'Home' || e.key === 'End') { e.preventDefault(); opts[e.key === 'Home' ? 0 : opts.length - 1].focus(); }
+    else if (e.key === 'Escape' || e.key === 'Tab') {
+      e.preventDefault(); e.stopPropagation();
+      const m = addMenu; addMenu = null;
+      refocus = m && m.from === 'g' ? '#list [data-key="gh:' + m.first + '"] [data-act="head-add"]' : m ? '[data-key="lh-' + CSS.escape(m.sec) + '"] [data-act="add-menu"]' : null;
+      render();
+    }
+  }
+
   // Scroll the list to a section's heading.
   function scrollToSec(id) {
     const el = list.querySelector('#ls-' + CSS.escape(id)); if (!el) return;
@@ -335,7 +447,13 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
     if (sel && s && sel.t === 'settings') return ihead('Section settings', toPlain(secTitle(s))) + settingsForm(s);
     if (r.item) {
       const it = r.item;
-      const groupFields = s.kind === 'text' ? '' : '<div class="two">' + field('group', it.group || '') + field('subgroup', it.subgroup || '') + '</div>';
+      // In: the group (and subgroup) it's under; choosing another moves it there.
+      const pl = places(s.items), here = (it.group || '') + '\u0001' + (it.subgroup || '');
+      const plName = (p) => (p.group ? toPlain(p.group) : 'No group') + (p.subgroup ? ' › ' + toPlain(p.subgroup) : '');
+      const groupFields = !groupable(s) ? '' : '<label class="fld"><span>In</span><select data-f="in" aria-describedby="h-in">' +
+        '<option value="\u0001"' + (here === '\u0001' ? ' selected' : '') + '>' + (pl.length ? 'No group' : 'No group yet') + '</option>' +
+        pl.map((p) => { const v = p.group + '\u0001' + p.subgroup; return '<option value="' + esc(v) + '"' + (v === here ? ' selected' : '') + '>' + esc(plName(p)) + '</option>'; }).join('') +
+        '</select><span class="hint" id="h-in">' + (pl.length ? 'Choose another to move the entry there. Add, rename or move groups in the list.' : 'Groups are headings over entries, such as Degrees: Add above the list makes one.') + '</span></label>';
       return ihead(toPlain(s.title), summary(it, s.kind, cv).main) +
         '<div class="iform" data-key="insp-' + it.id + '" data-sec="' + esc(s.id) + '" data-item="' + it.id + '">' +
         (s.kind === 'publications' ? pasteBox() : '') + KINDS[s.kind].fields.map((f) => field(f, it[f], null, s.kind)).join('') + groupFields + hlSelect(it) + vchips(cv, it) +
@@ -536,6 +654,11 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
       e.target.value = dashDate(e.target.value); e.target.dispatchEvent(new Event('input', { bubbles: true }));
     }
     const t = e.target; const s = secOf(t); if (!s) return;
+    if (t.dataset.f === 'in') {
+      const it = itemOf(t, s); if (!it) return;
+      const [g, sg] = t.value.split('\u0001'); moveTo(s.items, it.id, g, sg);
+      change('Moved to ' + ([g, sg].filter(Boolean).map(toPlain).join(' › ') || 'no group')); refocus = '#insp [data-f="in"]'; render(); showRow(it.id); return;
+    }
     if (t.dataset.s === 'kind') { convertKind(s, t.value); change(); render(); return; }
     if (t.dataset.s === 'dateWidth') { if (t.value) s.dateWidth = 60; else delete s.dateWidth; change(); return; }
     if (t.dataset.s === 'columns') { if (t.checked) s.columns = 2; else delete s.columns; change(); return; }
@@ -673,13 +796,46 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
       case 'select': { setSel(selFromRow(b, s)); render(); focusInsp(); return; }   // (Enter too: straight to the fields; Esc goes back)
       case 'expand': { const id = b.closest('[data-talk]').dataset.talk; if (expanded.has(id)) expanded.delete(id); else expanded.add(id); render(); return; }
       case 'settings': setSel(sel && sel.t === 'settings' && sel.sec === s.id ? null : { t: 'settings', sec: s.id }); render(); return;
-      case 'add': {
-        const n = blankItem(s.kind, s.items[0]);
-        s.items.unshift(n); change(); setSel({ t: 'item', sec: s.id, id: n.id }); cur = s.id;
-        spyOff = true; render();
-        { const el = list.querySelector('#ls-' + CSS.escape(s.id)); if (el && el.getBoundingClientRect().top < list.getBoundingClientRect().top) scrollToSec(s.id); }
-        requestAnimationFrame(() => { spyOff = false; });
-        focusInsp(); return;
+      case 'add': addEntryAt(s, 0, s.items[0]); return;
+      // The Add menu, and what it adds: an entry, or a group or subgroup named in place.
+      case 'add-menu':
+        addMenu = addMenu && addMenu.sec === s.id && addMenu.from === 'sec' ? null : { sec: s.id, from: 'sec' }; naming = null;
+        refocus = addMenu ? '.addmenu [role="menuitem"]' : '[data-key="lh-' + CSS.escape(s.id) + '"] [data-act="add-menu"]'; render(); return;
+      case 'head-add': {
+        const li = b.closest('[data-head]'), first = li.dataset.first, i = idxOf(s, first);
+        if (li.dataset.head === 's') { const [, e2] = runAt(s.items, i, 's'); addEntryAt(s, e2, s.items[e2 - 1]); return; }
+        addMenu = addMenu && addMenu.first === first ? null : { sec: s.id, from: 'g', first }; naming = null;
+        refocus = addMenu ? '.addmenu [role="menuitem"]' : '#list [data-key="gh:' + first + '"] [data-act="head-add"]'; render(); return;
+      }
+      case 'am-entry': {
+        const m = addMenu; addMenu = null;
+        if (m && m.from === 'g') { const [, e2] = runAt(s.items, idxOf(s, m.first), 'g'); addEntryAt(s, e2, s.items[e2 - 1]); return; }
+        const si = selIndex(s);
+        if (si >= 0) addEntryAt(s, si + 1, s.items[si]); else addEntryAt(s, 0, s.items[0]);
+        return;
+      }
+      case 'am-group': {
+        addMenu = null; const si = selIndex(s); let before = null;
+        if (si >= 0) { const [, e2] = runAt(s.items, si, 'g'); before = s.items[e2] ? s.items[e2].id : null; }
+        naming = { sec: s.id, lvl: 'g', before }; refocus = '[data-name-new]'; render(); return;
+      }
+      case 'am-sub': {
+        const m = addMenu; addMenu = null;
+        if (m && m.from === 'g') {
+          const i = idxOf(s, m.first), [, e2] = runAt(s.items, i, 'g');
+          naming = { sec: s.id, lvl: 's', group: s.items[i].group || '', after: s.items[e2 - 1].id };
+        } else {
+          const si = selIndex(s);
+          if (si >= 0) { const [, e2] = runAt(s.items, si, 's'); naming = { sec: s.id, lvl: 's', group: s.items[si].group || '', before: s.items[si].id, retag: s.items.slice(si, e2).map((x) => x.id) }; }
+          else { const last = s.items[s.items.length - 1]; naming = { sec: s.id, lvl: 's', group: last ? last.group || '' : '' }; }
+        }
+        refocus = '[data-name-new]'; render(); return;
+      }
+      case 'nm-cancel': naming = null; refocus = '[data-key="lh-' + CSS.escape(s.id) + '"] [data-act="add-menu"]'; render(); return;
+      case 'nm-save': saveNaming(s); return;
+      case 'head-rename': {
+        const li = b.closest('[data-head]'); renaming = { sec: s.id, lvl: li.dataset.head, first: li.dataset.first };
+        refocus = '[data-rename]'; render(); { const el = list.querySelector('[data-rename]'); if (el) el.select(); } return;
       }
       case 'add-open': setSel({ t: 'add', sec: s.id }); render(); { const el = insp.querySelector('[data-a="title"]'); if (el) el.focus(); } return;
       case 'add-ev': {
@@ -721,7 +877,7 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
       }
       case 'del': {
         const it = itemOf(b, s); const i = s.items.indexOf(it); s.items.splice(i, 1); sel = null; setSel(null); change('Deleted an entry');
-        const next = s.items[Math.min(i, s.items.length - 1)]; refocus = next ? '#list [data-id="' + next.id + '"] [data-act="select"]' : '[data-key="lh-' + CSS.escape(s.id) + '"] [data-act="add"]';
+        const next = s.items[Math.min(i, s.items.length - 1)]; refocus = next ? '#list [data-id="' + next.id + '"] [data-act="select"]' : '[data-key="lh-' + CSS.escape(s.id) + '"] [data-act^="add"]';
         render(); return;
       }
       case 'sort':
@@ -772,6 +928,17 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
 
   ws.addEventListener('keydown', (e) => {
     const t = e.target;
+    if (t.closest('.addmenu')) { menuKey(e); return; }
+    if (t.matches('[data-rename]')) {
+      if (e.key === 'Enter') { e.preventDefault(); saveRename(secOf(t), t); }
+      else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); const r = renaming; renaming = null; refocus = r ? '#list [data-key="' + (r.lvl === 'g' ? 'gh:' : 'sh:') + r.first + '"] .ght' : null; render(); }
+      return;
+    }
+    if (t.matches('[data-name-new]')) {
+      if (e.key === 'Enter') { e.preventDefault(); saveNaming(secOf(t)); }
+      else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); const s = secOf(t); naming = null; refocus = s ? '[data-key="lh-' + CSS.escape(s.id) + '"] [data-act="add-menu"]' : null; render(); }
+      return;
+    }
     if (e.key === 'Escape') {
       if (t.matches('[data-newsec-name]')) { newSec = false; refocus = '[data-act="sec-add"]'; render(); e.stopPropagation(); return; }
       if (insp.contains(t) && sel) { e.stopPropagation(); insp.querySelector('[data-act="deselect"]')?.click(); }
@@ -804,14 +971,70 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
     if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
     e.preventDefault();
     const li = h.closest('[data-key]'), ul = li.parentElement;
+    if (ul.dataset.list.startsWith('items:')) { stepInList(ul, li, e.key === 'ArrowUp' ? -1 : 1); return; }
     const sibs = rowsOf(ul), i = sibs.indexOf(li);
     moveIn(ul.dataset.list, i, i + (e.key === 'ArrowUp' ? -1 : 1), li);
   });
+  // Entries and headings move within their section's groups (see groups.js).
+  function stepInList(ul, li, dir) {
+    const s = secById(ul.dataset.sec); if (!s) return;
+    if (li.dataset.head) {
+      if (!stepRun(s.items, li.dataset.first, li.dataset.head, dir)) { announce(dir < 0 ? 'Already first' : 'Already last'); return; }
+      announce('Moved the ' + (li.dataset.head === 'g' ? 'group ' : 'subgroup ') + li.querySelector('.ght').textContent + (dir < 0 ? ' up' : ' down'));
+    } else {
+      const r = stepItem(s.items, idxOf(s, li.dataset.item), dir); if (!r) return;
+      if (r.into) announce('Moved into ' + ([r.into.group, r.into.subgroup].filter(Boolean).map(toPlain).join(' › ') || 'no group'));
+      else { const m = li.querySelector('.m'); announce('Moved ' + (m ? m.textContent : 'it') + ' to position ' + (r.to + 1) + ' of ' + s.items.length); }
+    }
+    change(); refocus = '#list [data-key="' + CSS.escape(li.dataset.key) + '"] .grip'; render();
+  }
+  function dropInList(ul, li, sibs, to) {
+    const s = secById(ul.dataset.sec); if (!s) return;
+    // The rows that move: an entry's own, or a heading's and everything under it.
+    const i0 = sibs.indexOf(li); let i1 = i0 + 1;
+    if (li.dataset.head) while (i1 < sibs.length && !(sibs[i1].dataset.head && (sibs[i1].dataset.head === 'g' || li.dataset.head === 's'))) i1++;
+    if (to >= i0 && to <= i1) return;   // (dropped where it was)
+    const desc = (r) => (!r ? null : r.dataset.head ? { head: r.dataset.head, first: r.dataset.first } : { item: r.dataset.item });
+    const ids = sibs.slice(i0, i1).filter((r) => r.dataset.item).map((r) => r.dataset.item);
+    if (!drop(s.items, ids, li.dataset.head || 'item', to > 0 ? desc(sibs[to - 1]) : null, to < sibs.length ? desc(sibs[to]) : null)) return;
+    const it = s.items.find((x) => x.id === ids[0]), where = it ? [it.group, it.subgroup].filter(Boolean).map(toPlain).join(' › ') : '';
+    announce('Moved' + (where ? ', in ' + where : ''));
+    change(); refocus = '#list [data-key="' + CSS.escape(li.dataset.key) + '"] .grip'; render();
+  }
 
   ws.addEventListener('pointerdown', (e) => {
     const h = e.target.closest('[data-drag]'); if (!h || e.button > 0) return;
     e.preventDefault();
-    const li = h.closest('[data-key]'), ul = li.parentElement, scroller = side.contains(h) ? side : list;
+    drag(h, h.closest('[data-key]'), e);
+  });
+
+  // A section in the sidebar, or an entry or talk in the list, can be grabbed by holding it as well
+  // as by its handle: after a moment's press without moving, the row lifts and follows the pointer.
+  // A press that moves first is a scroll (or a click, if let go quickly).
+  let held = false;
+  const HOLDABLE = '[data-list="sections"] > .nvrow > .nv, .items > li[data-key] > .line > .sum, .items > li[data-head] > .ght';
+  ws.addEventListener('pointerdown', (e) => {
+    const b = e.target.closest(HOLDABLE); if (!b || e.button > 0) return;
+    const li = b.closest('li[data-key]');
+    if (!li.querySelector(':scope > [data-drag], :scope > .line > [data-drag]')) return;   // (not while finding)
+    const x0 = e.clientX, y0 = e.clientY;
+    const quit = () => { clearTimeout(t); b.removeEventListener('pointermove', far); b.removeEventListener('pointerup', quit); b.removeEventListener('pointercancel', quit); };
+    const far = (ev) => { if (Math.hypot(ev.clientX - x0, ev.clientY - y0) > 8) quit(); };
+    const t = setTimeout(() => {
+      quit(); held = true;
+      if (navigator.vibrate) try { navigator.vibrate(10); } catch (err) { /* not allowed */ }
+      drag(b, li, e, () => { setTimeout(() => { held = false; }, 0); });
+    }, 450);
+    b.addEventListener('pointermove', far); b.addEventListener('pointerup', quit); b.addEventListener('pointercancel', quit);
+  });
+  // Once held, the press is the drag's: no scrolling, no menu, and letting go isn't a click.
+  ws.addEventListener('touchmove', (e) => { if (held) e.preventDefault(); }, { passive: false });
+  ws.addEventListener('contextmenu', (e) => { if (held) e.preventDefault(); });
+  ws.addEventListener('click', (e) => { if (held) { e.preventDefault(); e.stopPropagation(); held = false; } }, true);
+
+  // h: what has the pointer (the handle, or a held row); li: the row that moves.
+  function drag(h, li, e, done) {
+    const ul = li.parentElement, scroller = side.contains(h) ? side : list;
     const sibs = rowsOf(ul), from = sibs.indexOf(li);
     let to = from, timer = null, lastY = e.clientY;
     const line = document.createElement('li'); line.className = 'dropline'; line.setAttribute('aria-hidden', 'true');
@@ -836,12 +1059,15 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
       cancelAnimationFrame(timer);
       h.removeEventListener('pointermove', move); h.removeEventListener('pointerup', end); h.removeEventListener('pointercancel', end);
       line.remove(); li.classList.remove('dragging'); document.body.classList.remove('moving');
+      if (done) done();
       if (ev.type === 'pointercancel') return;
+      if (ul.dataset.list.startsWith('items:')) { dropInList(ul, li, sibs, to); return; }
       const dest = to > from ? to - 1 : to;
       if (dest !== from) moveIn(ul.dataset.list, from, dest, li);
     };
     h.addEventListener('pointermove', move); h.addEventListener('pointerup', end); h.addEventListener('pointercancel', end);
-  });
+    place(e.clientY);
+  }
 
   /* ------------------------------------------------------------ the page view */
   // Select an entry, talk or presentation by id (from a click on the page).

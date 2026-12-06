@@ -226,6 +226,43 @@ body.resizing .paper, body.resizing .list { pointer-events: none; }
 .tag { font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 999px; background: var(--cyan-bg); color: var(--cyan); white-space: nowrap; flex: none; }
 .dropline { height: 2px; background: var(--accent); margin: 0 12px; border-radius: 2px; list-style: none; }
 .dragging { opacity: .45; }
+/* Group and subgroup headings in the list: rows of their own (renamed by clicking, with their own +). */
+.items .gh { display: flex; align-items: center; gap: 2px; min-height: 34px; margin-top: 10px; padding: 0 6px 0 0; border-radius: 8px; }
+.items .gh:first-child { margin-top: 2px; }
+.items .gh.sub { margin-top: 2px; padding-left: 16px; }
+.items .gh .ght { flex: 1; min-width: 0; text-align: left; border: 0; background: none; font: inherit; font-size: 13.5px; font-weight: 700; color: var(--ink);
+  padding: 6px 6px; border-radius: 6px; cursor: text; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.items .gh.sub .ght { font-weight: 500; font-style: italic; }
+.items .gh .hadd, .items .gh .grip { opacity: 0; }
+.items .gh .hadd[aria-expanded="true"], .items .gh .hadd:focus-visible, .items .gh .grip:focus-visible { opacity: 1; }
+@media (hover: hover) { .items .gh:hover { background: var(--hover); } .items .gh:hover .hadd, .items .gh:hover .grip { opacity: 1; } }
+@media (hover: none) { .items .gh .hadd, .items .gh .grip { opacity: 1; } }
+.items .gh input[data-rename] { flex: 1; min-width: 0; font: inherit; font-size: 13.5px; font-weight: 700; padding: 5px 8px; border: 1px solid var(--accent); border-radius: 7px; background: var(--bg); color: var(--ink); }
+.items .gh.sub input[data-rename] { font-weight: 500; font-style: italic; }
+/* The Add menu: Entry, Group, Subgroup. */
+.lhead .add .ic:last-child { color: var(--muted); margin: 0 -2px 0 1px; }
+.lhead .add[aria-expanded="true"] { background: var(--accent-soft); }
+.amwrap { position: relative; height: 0; z-index: 6; list-style: none; }
+.addmenu { position: absolute; right: 12px; top: 2px; width: 310px; max-width: calc(100vw - 24px); background: var(--bg); border: 1px solid var(--line2); border-radius: 12px;
+  box-shadow: 0 14px 40px rgba(0,0,0,.18); padding: 6px; }
+.addmenu .mi { display: grid; grid-template-columns: 32px 1fr; gap: 10px; align-items: center; width: 100%; padding: 8px 10px; border: 0; background: none; border-radius: 8px;
+  text-align: left; font: inherit; color: var(--ink); cursor: pointer; }
+.addmenu .mi:hover { background: var(--accent-soft); }
+.addmenu .mi:focus-visible { background: var(--accent-soft); outline: 2px solid var(--accent); outline-offset: -2px; }
+.addmenu .sw { width: 32px; height: 32px; border-radius: 8px; background: var(--side); display: flex; align-items: center; justify-content: center; color: var(--accent); }
+.addmenu b { display: block; font-size: 14px; }
+.addmenu small { display: block; color: var(--muted); font-size: 12.5px; }
+.amsep { height: 1px; background: var(--line); margin: 4px 8px; }
+/* A new group or subgroup, named where it will sit. */
+.items .newh { margin: 8px 4px 4px; padding: 8px 10px 10px; border-radius: 10px; background: var(--accent-soft); list-style: none; }
+.newh label > span { display: block; font-size: 12px; font-weight: 600; color: var(--accent); margin-bottom: 4px; }
+.newh input { width: 100%; font: inherit; font-size: 14px; font-weight: 700; padding: 7px 10px; border: 1px solid var(--accent); border-radius: 8px; background: var(--bg); color: var(--ink); }
+.newh.sub input { font-weight: 500; font-style: italic; }
+.newh .hint { margin: 6px 0 0; }
+.newh .acts { margin-top: 8px; }
+@media (pointer: coarse) { .items .gh .hadd { min-width: 44px; min-height: 44px; } .items .gh .ght, .addmenu .mi { min-height: 44px; } }
+/* (A held row: no text-selection callout while the press waits to lift it.) */
+[data-list="sections"] .nv, .list .sum { -webkit-touch-callout: none; }
 .grip, .eye, .chev, .nv, .sum { -webkit-user-select: none; user-select: none; }
 body.moving, body.moving * { -webkit-user-select: none !important; user-select: none !important; cursor: grabbing !important; }
 

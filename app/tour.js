@@ -2,7 +2,7 @@
 // spotlight on one part of Vita at a time). Both open from the foot of the sidebar.
 // Keep FEATURES and TOUR_STEPS up to date as features come and go.
 
-import { icon } from './icons.js?v=2026-12-06.07';
+import { icon } from './icons.js?v=2026-12-06.08';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -16,7 +16,8 @@ export const FEATURES = [
     ['Saved as you go', 'Each change is saved to Google Drive a moment later, with a copy each day in “Vita backups”. The word by the name says where it stands.', 'Beside Vita’s name, at the top left', 'sync', 'save autosave backup'],
   ] },
   { area: 'Editing', items: [
-    ['Sections', 'Your sections in the order they print: drag one by its grip (or use the arrow keys) to move it. Add a section of dated entries, publications, talks, a list or text. Its settings: title, note, kind, two columns.', 'The sidebar; the sliders by a section’s name', 'bullets', 'reorder add section kind settings'],
+    ['Sections', 'Your sections in the order they print: drag one by its grip, or press and hold it until it lifts, to move it (or use the arrow keys on the grip). Add a section of dated entries, publications, talks, a list or text. Its settings: title, note, kind, two columns.', 'The sidebar; the sliders by a section’s name', 'bullets', 'reorder add section kind settings'],
+    ['Groups and subgroups', 'Headings over a section’s entries, such as Degrees and Other training under Education, with italic subgroups inside them. Add, by the section’s name, makes one, named where it will sit. Click a heading to rename it; drag or hold it to move it with its entries; its + adds to it. An entry’s In menu moves it to another group.', 'Add, by each section’s name; the headings in the list', 'group', 'group subgroup heading degrees category'],
     ['Entries and their details', 'Select an entry to edit its fields in the details column on the right. Drag its edge to make it wider; ⌥⌘D hides or shows it.', 'The Edit column; the details column', 'pencil', 'edit fields inspector column'],
     ['The page', 'The CV as it will print, page by page. Click any line to edit, highlight, leave out or move it.', 'Edit | Both | Page at the top (P switches to and from Page)', 'page', 'preview print view pages'],
     ['Both, on a wide screen', 'Your entries and the page side by side: select an entry in either and it’s marked in both, with its details rising from the bottom of the entries. Drag the page’s edge to give it more room, and the details’ grip to raise them; Vita remembers both.', 'Edit | Both | Page at the top (1400 px wide or more)', 'page', 'side by side split wide screen preview layout'],
@@ -51,8 +52,8 @@ export const FEATURES = [
 // pane it's in on a phone. A step whose part isn't on the screen is passed over.
 export const TOUR_STEPS = [
   { title: 'Welcome to Vita', text: 'A quick look round. Next and Back (or the arrow keys) go through it; Esc ends it. Nothing is changed.' },
-  { sel: '#side', pane: 'side', title: 'Your CVs and sections', text: 'Your CVs at the top, then Your details and the sections in the order they print. Drag a section by its grip to move it; the eye leaves it out. Snapshots are listed below them.' },
-  { sel: '#list', view: 'list', pane: 'main', title: 'Your entries', text: 'Every section and its entries. Select one to edit it; drag to reorder. The sliders by a section’s name open its settings, where Sort newest first is.' },
+  { sel: '#side', pane: 'side', title: 'Your CVs and sections', text: 'Your CVs at the top, then Your details and the sections in the order they print. Drag a section by its grip, or press and hold it until it lifts, to move it; the eye leaves it out. Snapshots are listed below them.' },
+  { sel: '#list', view: 'list', pane: 'main', title: 'Your entries', text: 'Every section and its entries. Select one to edit it; drag it by its grip, or hold it until it lifts, to reorder. Add, by a section’s name, adds an entry, a group or a subgroup; the sliders open its settings, where Sort newest first is.' },
   { sel: '#insp', view: 'list', pane: 'insp', title: 'The details', text: 'The selected entry’s fields. Publications fill in from a pasted citation or DOI. Drag the column’s edge to widen it; ⌥⌘D hides it.' },
   { sel: '#view', title: 'Edit and Page', text: 'Page shows the CV as it will print, page by page. Click any line on it to edit, highlight, leave out or move it. P switches. On a wide screen, Both puts your entries and the page side by side, with the details rising from the bottom.' },
   { sel: '#vtabs', title: 'Versions', text: 'The same CV cut for one use, such as two pages for a grant. Each version has its own entries, order, highlighting and section titles; an edit to an entry shows in all of them.' },
