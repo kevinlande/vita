@@ -1,6 +1,6 @@
 // Settings: choices about Vita itself (not about a CV), kept in this browser. For now, Appearance.
 // root: the sheet's .scrim. Each group is a section; a new setting is a new row in SETTINGS.
-import { icon } from './icons.js?v=2026-12-06.04';
+import { icon } from './icons.js?v=2026-12-06.05';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 

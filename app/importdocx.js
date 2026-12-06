@@ -5,7 +5,7 @@
 //           when tabs or a table row split it), para (lines broken by ⇧↵ share it), bullet }
 // Footnotes, headers, footers and pictures are left out.
 
-import { unzip } from './unzip.js?v=2026-12-06.04';
+import { unzip } from './unzip.js?v=2026-12-06.05';
 
 // ---- a small XML reader: enough for Word's own files ----------------------------------
 // -> { name, attrs, kids: [node | string] }

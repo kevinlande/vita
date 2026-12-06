@@ -1,29 +1,29 @@
 // Vita: open the CV (Drive, or ?local for a test copy in this browser), edit it,
 // preview it, save it, and export it.
-import { renderCv, printCss } from './render.js?v=2026-12-06.04';
-import { layPages, clearPages } from './pages.js?v=2026-12-06.04';
-import { toTexFile } from './tex.js?v=2026-12-06.04';
-import { importTex } from './importtex.js?v=2026-12-06.04';
-import { today, upgrade, rangePresets, isLit, HL_COLORS } from './model.js?v=2026-12-06.04';
-import { makeAuth, makeDrive, store } from './google.js?v=2026-12-06.04';
-import { makeDriveStorage, makeLocalStorage, decode, FIRST_TITLE } from './storage.js?v=2026-12-06.04';
-import { toDocx } from './docx.js?v=2026-12-06.04';
-import { defaultStyle } from './importtex.js?v=2026-12-06.04';
-import { makeEditor } from './editor.js?v=2026-12-06.04';
-import { makeStylePanel } from './stylepanel.js?v=2026-12-06.04';
-import { resolveStyle, metrics, styleUpdate, updateStyle } from './cvstyle.js?v=2026-12-06.04';
-import { ensureVersions, syncIn, currentVersion, isFirst, addVersion, removeVersion, setMode, forSave, exportName, versionFromSnapshot, snapshotOf } from './versions.js?v=2026-12-06.04';
-import { icon } from './icons.js?v=2026-12-06.04';
-import { docxLines } from './importdocx.js?v=2026-12-06.04';
-import { pdfLines } from './importpdf.js?v=2026-12-06.04';
-import { checkOrcid, suggestOrcid, orcidOk } from './orcid.js?v=2026-12-06.04';
-import { makeOrcidSheet } from './orcidsheet.js?v=2026-12-06.04';
-import { makeHelp } from './tour.js?v=2026-12-06.04';
-import { makeSettings } from './settings.js?v=2026-12-06.04';
-import { makeSplash, remember, recent } from './splash.js?v=2026-12-06.04';
-import { texLines, isVitaTex } from './importtexlines.js?v=2026-12-06.04';
-import { makeReview } from './importreview.js?v=2026-12-06.04';
-import { mergeInto } from './importfind.js?v=2026-12-06.04';
+import { renderCv, printCss } from './render.js?v=2026-12-06.05';
+import { layPages, clearPages } from './pages.js?v=2026-12-06.05';
+import { toTexFile } from './tex.js?v=2026-12-06.05';
+import { importTex } from './importtex.js?v=2026-12-06.05';
+import { today, upgrade, rangePresets, isLit, HL_COLORS, hlHex } from './model.js?v=2026-12-06.05';
+import { makeAuth, makeDrive, store } from './google.js?v=2026-12-06.05';
+import { makeDriveStorage, makeLocalStorage, decode, FIRST_TITLE } from './storage.js?v=2026-12-06.05';
+import { toDocx } from './docx.js?v=2026-12-06.05';
+import { defaultStyle } from './importtex.js?v=2026-12-06.05';
+import { makeEditor } from './editor.js?v=2026-12-06.05';
+import { makeStylePanel } from './stylepanel.js?v=2026-12-06.05';
+import { resolveStyle, metrics, styleUpdate, updateStyle } from './cvstyle.js?v=2026-12-06.05';
+import { ensureVersions, syncIn, currentVersion, isFirst, addVersion, removeVersion, setMode, forSave, exportName, versionFromSnapshot, snapshotOf } from './versions.js?v=2026-12-06.05';
+import { icon } from './icons.js?v=2026-12-06.05';
+import { docxLines } from './importdocx.js?v=2026-12-06.05';
+import { pdfLines } from './importpdf.js?v=2026-12-06.05';
+import { checkOrcid, suggestOrcid, orcidOk } from './orcid.js?v=2026-12-06.05';
+import { makeOrcidSheet } from './orcidsheet.js?v=2026-12-06.05';
+import { makeHelp } from './tour.js?v=2026-12-06.05';
+import { makeSettings } from './settings.js?v=2026-12-06.05';
+import { makeSplash, remember, recent } from './splash.js?v=2026-12-06.05';
+import { texLines, isVitaTex } from './importtexlines.js?v=2026-12-06.05';
+import { makeReview } from './importreview.js?v=2026-12-06.05';
+import { mergeInto } from './importfind.js?v=2026-12-06.05';
 
 const $ = (id) => document.getElementById(id);
 // ?local: a test copy in this browser; ?sample: the made-up sample CV, kept in this browser apart from it.
@@ -46,7 +46,7 @@ $('toastUndo').onclick = () => {
   step(undo, redo); ($('undo').disabled ? $('redo') : $('undo')).focus();
 };
 // The status line isn't read aloud on every save; only failures are announced.
-function status(t, cls = '') { const el = $('status'); el.textContent = t; el.className = 'status ' + cls; if (cls === 'bad') announce(t); }
+function status(t, cls = '') { const el = $('status'); el.textContent = t; el.title = t; el.className = 'status ' + cls; if (cls === 'bad') announce(t); }
 
 /* ---------------------------------------------------------------- undo */
 const undo = [], redo = [];
@@ -56,7 +56,16 @@ function pushUndo() {
   if (lastSnap && lastSnap !== JSON.stringify(cv)) { undo.push(lastSnap); if (undo.length > 100) undo.shift(); redo.length = 0; }
   snapshot(); buttons();
 }
-function buttons() { $('undo').disabled = !undo.length; $('redo').disabled = !redo.length; document.querySelector('#more [data-do="redo"]').disabled = !redo.length; }
+function buttons() { hlMark(); $('undo').disabled = !undo.length; $('redo').disabled = !redo.length; document.querySelector('#more [data-do="redo"]').disabled = !redo.length; }
+// Highlight recent shows when it's on: a dot of its colour on the button (and "on" for screen readers);
+// the same colour marks highlighted entries in the lists (--hlc).
+function hlMark() {
+  const h = cv && cv.highlight, on = !!(h && h.on);
+  $('hlBtn').classList.toggle('hl-on', on);
+  $('hlOnSr').textContent = on ? ' (on)' : '';
+  $('hlBtn').title = on ? 'Highlighting is on: entries from a period are shaded on the CV' : 'Shade work from a period, e.g. since your last review';
+  document.documentElement.style.setProperty('--hlc', '#' + hlHex(h));
+}
 function step(from, to) {
   if (!from.length) return;
   if (!toastUndoFn && !$('toastUndo').hidden) $('toast').hidden = true;   // its Undo is spent
@@ -126,6 +135,9 @@ function markSel() {
   const q = (k) => tools.querySelector('[data-pt="' + k + '"]');
   q('hl').hidden = !info.hasHl; q('hl').setAttribute('aria-pressed', String(info.lit));
   { const t = info.lit ? 'Remove this entry’s highlight' : 'Highlight this entry'; q('hl').title = t; q('hl').querySelector('.sr-only').textContent = t; }
+  // (The eye says what it does in this version, as the list's eyes do.)
+  { const t = info.where ? (info.hidden ? 'Put it back in ' : 'Leave out of ') + info.where : info.hidden ? 'Show in print' : 'Hide from print';
+    q('hide').title = t; q('hide').querySelector('.sr-only').textContent = t; q('hide').setAttribute('aria-pressed', String(info.hidden)); }
   q('up').hidden = q('down').hidden = !info.canMove;
   // With the details column open beside the page, Edit would only move focus there; hide it.
   q('edit').hidden = (innerWidth > 1180 && inspOpen) || $('ws').dataset.view === 'both';
@@ -435,6 +447,8 @@ function renderTabs() {
   const el = $('vtablist');
   if (!cv) { el.innerHTML = ''; $('vtabs').hidden = true; return; }
   $('vtabs').hidden = false;
+  // (One version: no tab on a wide screen, only "+ Version"; a phone keeps it, for its menu.)
+  $('vtabs').classList.toggle('single', cv.versions.length < 2);
   el.innerHTML = cv.versions.map((v) => {
     const on = v.id === cv.current;
     if (on && renaming) return '<span class="vt on edit"><input type="text" id="vrename" value="' + escH(v.name) + '" aria-label="Name of this version"></span>';
@@ -453,10 +467,8 @@ function vmenuFill() {
   const v = currentVersion(cv), more = cv.versions.length > 1;
   $('vmenu').innerHTML =
     '<div class="vgo-list">' + cv.versions.map((x) => '<button type="button" class="vgo" data-vgo="' + escH(x.id) + '"' + (x.id === v.id ? ' aria-current="true"' : '') + '>' + escH(x.name) + '</button>').join('') + '<hr></div>' +
-    '<button type="button" data-vdo="rename">Rename…</button>' +
-    '<button type="button" data-vdo="dup">Duplicate</button>' +
-    '<button type="button" data-vdo="new">New version…</button>' +
-    '<button type="button" data-vdo="snap">Save a snapshot…</button><hr>' +
+    '<button type="button" data-vdo="rename">Rename</button>' +
+    '<button type="button" class="phonly" data-vdo="new">New version…</button><hr>' +
     '<div class="mh" id="vmodeH">Entries you add later</div><div role="group" aria-labelledby="vmodeH">' +
     '<button type="button" class="vmode" data-vmode="all" aria-pressed="' + (v.mode !== 'picked') + '">Include</button>' +
     '<button type="button" class="vmode" data-vmode="picked" aria-pressed="' + (v.mode === 'picked') + '">Don’t include</button></div>' +
@@ -492,9 +504,7 @@ $('vtabs').addEventListener('click', (e) => {
   const v = currentVersion(cv);
   switch (d.dataset.vdo) {
     case 'rename': renaming = true; renderTabs(); { const i = $('vrename'); i.focus(); i.select(); } break;
-    case 'dup': addVersion(cv, uniqueName(v.name + ' copy'), 'this'); change('Duplicated “' + v.name + '”'); editor.render(); renderTabs(); break;
     case 'new': togglePop($('vnew'), $('vaddBtn')); break;
-    case 'snap': snapFrom = $('vmoreBtn'); togglePop($('snapnew'), snapFrom); break;
     case 'del': removeVersion(cv, v.id); change('Deleted the version “' + v.name + '”'); editor.render(); renderTabs(); if (styling()) stylePanel.render(true);
       $('vtablist').querySelector('[aria-pressed="true"]').focus(); break;
   }
@@ -844,8 +854,7 @@ async function importInto(name, bytes) {
     return;
   }
   if (got.cv) {
-    if (!confirm('Replace the CV with ' + name + '? (Undo brings the current one back.)')) return;
-    pushUndo(); cv = ensureVersions(upgrade(got.cv)); change('Imported ' + name); editor.render(); renderTabs();
+    pushUndo(); cv = ensureVersions(upgrade(got.cv)); change('Replaced the CV with ' + name); editor.render(); renderTabs();
     return;
   }
   review.open({ name, lines: got.lines, canAdd: true, into: 'new', onDone: async (next, into) => {

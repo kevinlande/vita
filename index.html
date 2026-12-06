@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="vita-version" content="2026-12-06.04">
+<meta name="vita-version" content="2026-12-06.05">
 <title>Vita</title>
 <meta name="description" content="Your CV as data: edit it, print it, export LaTeX.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Vita">
 <link rel="icon" href="app/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="app/icon-180.png">
-<link rel="stylesheet" href="app/style.css?v=2026-12-06.04">
-<script src="app/theme.js?v=2026-12-06.04"></script>
+<link rel="stylesheet" href="app/style.css?v=2026-12-06.05">
+<script src="app/theme.js?v=2026-12-06.05"></script>
 <style id="printcss"></style>
 <script src="config.js"></script>
 <script src="https://accounts.google.com/gsi/client" async></script>
@@ -35,7 +35,7 @@
   window.vitaLoadFail = fail;
 })();
 </script>
-<script type="module" src="app/main.js?v=2026-12-06.04" onerror="vitaLoadFail()"></script>
+<script type="module" src="app/main.js?v=2026-12-06.05" onerror="vitaLoadFail()"></script>
 </head>
 <body>
 <header class="bar">
@@ -67,7 +67,7 @@
   </div>
   <button type="button" class="b tb" id="styleBtn" aria-pressed="false" aria-controls="stylep"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg><span>Style</span></button>
   <div class="menu">
-    <button type="button" class="b tb" id="hlBtn" aria-expanded="false" aria-controls="hlpop" title="Shade work from a period, e.g. since your last review"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4l5 5-9 9H6v-5l9-9z"/><path d="M4 21h8"/></svg><span>Highlight recent</span></button>
+    <button type="button" class="b tb" id="hlBtn" aria-expanded="false" aria-controls="hlpop" title="Shade work from a period, e.g. since your last review"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4l5 5-9 9H6v-5l9-9z"/><path d="M4 21h8"/></svg><span>Highlight recent</span><span class="hldot" aria-hidden="true"></span><span class="sr-only" id="hlOnSr"></span></button>
     <div class="pop hlpop" id="hlpop" hidden>
       <p class="hlwhat">Shade the entries from a period on the CV, so a reader sees what is new, as for a merit or tenure review.</p>
       <label class="chk"><input type="checkbox" id="hlOn"> Highlight entries from this period</label>

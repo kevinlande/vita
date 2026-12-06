@@ -91,6 +91,8 @@ body:has(.ws.setting-up) .brand { width: auto; background: none; border-right: 0
 @media (hover: hover) { .pop > button:hover, .pop label.btn:hover { background: var(--hover); } }
 .mmenu { min-width: 260px; } .mmenu [hidden] { display: none !important; }
 .mmenu > button, .mmenu label.btn { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+/* (Style, Highlight recent and Redo are in the bar; the menu has them only on a phone, below.) */
+.mmenu > button.ph, .mmenu > hr.ph { display: none; }
 .mmenu > button .ic, .mmenu label.btn .ic { flex: none; color: var(--muted); }
 .mmenu .mh { margin: 6px 10px 2px; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .mmenu hr { margin: 4px 6px; }
@@ -107,7 +109,7 @@ body:has(.ws.setting-up) .brand { width: auto; background: none; border-right: 0
 .hlsw .sw { width: 26px; height: 26px; border-radius: 50%; border: 1px solid rgba(0,0,0,.18); background: var(--c); cursor: pointer; padding: 0; position: relative; }
 .hlsw .sw[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent); }
 .hlsw .sw[aria-pressed="true"]::after { content: "✓"; position: absolute; inset: 0; display: grid; place-items: center; font-size: 13px; font-weight: 700; color: #222; }
-@media (pointer: coarse) { .hlsw .sw { width: 36px; height: 36px; } }
+@media (pointer: coarse) { .hlsw { gap: 2px; } .hlsw .sw { width: 30px; height: 30px; margin: 7px; } .hlsw .sw::before { content: ''; position: absolute; inset: -8px; } }
 .hlpresets, .hlsaved { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .hlpop .hlpresets button, .hlpop .hlsaved button, .hlsave button { font-size: 12.5px; height: 28px; padding: 0 10px; border: 1px solid var(--line2); border-radius: 999px; background: var(--bg); cursor: pointer; }
 @media (hover: hover) { .hlpop .hlpresets button:hover, .hlpop .hlsaved button:hover { background: var(--hover); } }
@@ -172,7 +174,7 @@ body.resizing .paper, body.resizing .list { pointer-events: none; }
 .nvrow .grip { position: absolute; left: -6px; width: 16px; height: 28px; opacity: 0; }
 .nvrow .eye { width: 28px; height: 28px; opacity: 0; }
 @media (hover: hover) { .nvrow:hover .grip, .nvrow:hover .eye, .nvrow .grip:focus-visible, .nvrow .eye:focus-visible, .nvrow.hid .eye { opacity: 1; } }
-.nvrow.hid .nv .t { color: var(--faint); text-decoration: line-through; }
+.nvrow.hid .nv .t { color: var(--muted); text-decoration: line-through; }
 .nvrow .grip-sp { display: none; }
 .nv.addsec { width: 100%; margin-top: 6px; color: var(--muted); }
 .nv.addsec .t { color: var(--muted); }
@@ -206,7 +208,7 @@ body.resizing .paper, body.resizing .list { pointer-events: none; }
 .evs .line { padding-left: 52px; min-height: 36px; }
 .evs .sum { font-size: 13px; }
 .items .ghead { padding: 16px 20px 6px 44px; font-size: 11.5px; font-weight: 600; color: var(--muted); letter-spacing: .02em; border-bottom: 1px solid var(--line); }
-.list .item.hid .sum .m, .list .item.hid .sum .d { color: var(--faint); text-decoration: line-through; }
+.list .item.hid .sum .m, .list .item.hid .sum .d { color: var(--muted); text-decoration: line-through; }
 .grip, .eye, .chev { flex: none; width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; border: 0; background: none;
   color: var(--faint); border-radius: 6px; cursor: pointer; padding: 0; }
 .grip { cursor: grab; touch-action: none; }
@@ -316,7 +318,10 @@ body.moving, body.moving * { -webkit-user-select: none !important; user-select: 
   .brand, body:has(.ws.styling) .brand { width: auto; background: none; border-right: 0; padding-left: 12px; margin-right: 2px; }
   #moreBtn span { display: none; } #moreBtn { width: 32px; padding: 0; justify-content: center; }
   #hlBtn { width: 32px; padding: 0; justify-content: center; }
-  .brand .status { display: none; }
+  /* (Saved or not, as a dot: filled when saved, a ring while edited or saving; "Not saved" in words.) */
+  .brand .status { flex: none; width: 10px; height: 10px; margin-left: 6px; padding: 0; font-size: 0; border-radius: 50%; border: 1.5px solid var(--muted); }
+  .brand .status.ok { background: var(--ok); border-color: var(--ok); }
+  .brand .status.bad { width: auto; height: auto; max-width: 110px; border: 0; border-radius: 0; font-size: 12px; font-weight: 600; }
   #hlBtn span { display: none; }
   .lhead { padding-left: 8px; }
 }
@@ -555,16 +560,20 @@ body.moving, body.moving * { -webkit-user-select: none !important; user-select: 
 @media (hover: hover) { .vchip:hover { border-color: var(--line2); } }
 .vchips + .hint { margin-top: 2px; }
 .vcount { text-transform: none; letter-spacing: 0; font-weight: 500; color: var(--muted); margin-left: 4px; }
-@media (pointer: coarse) { .vt, .vtb { height: 44px; } .vmore { width: 36px; height: 36px; } .vchip { height: 40px; } .vmenu button { min-height: 44px; } }
+@media (pointer: coarse) { .vt, .vtb { height: 44px; } .vmore { width: 44px; height: 44px; } .vchip { height: 44px; } .vmenu button { min-height: 44px; } }
+/* One version: "+ Version" alone on a wide screen; New version… is in the tab's menu only on a phone. */
+.vtabs.single .vt { display: none; }
+.vmenu .phonly { display: none; }
 /* phones: only the open version's tab; its menu lists the others */
 @media (max-width: 899px) {
   .vt:not(.on), #vaddBtn { display: none; }
+  .vtabs.single .vt.on { display: inline-flex; } .vmenu .phonly { display: flex; }
   .vtabs, .vtablist { flex: 0 1 auto; min-width: 0; }
   .vt.on { flex: 0 1 auto; min-width: 0; max-width: 150px; }
   .vt.on .vtb { min-width: 0; flex: 0 1 auto; }
   .vmore { flex: none; }
 }
-@media (max-width: 599px) { .brand { display: none; } .bar { padding-left: 8px; } .seg button { padding: 0 9px; } }
+@media (max-width: 599px) { .brand .logo, .brand h1 { display: none; } .brand, body:has(.ws.styling) .brand { padding: 0 2px 0 0; margin: 0; } .brand .status { margin-left: 0; } .bar { padding-left: 8px; } .seg button { padding: 0 9px; } }
 
 /* ---- snapshots: in the sidebar, and open read-only beside it ---- */
 .secs.snaps .nv .ic { color: var(--faint); }
@@ -630,7 +639,7 @@ body.moving, body.moving * { -webkit-user-select: none !important; user-select: 
 .ncfile { font-size: 12.5px; color: var(--text); font-weight: 600; }
 .ncother input { accent-color: var(--accent); }
 #ncOtherHint { margin: -8px 0 0 24px; }
-@media (pointer: coarse) { .cvmore { width: 40px; height: 40px; } .tmpl span { height: 40px; } }
+@media (pointer: coarse) { .cvmore { width: 44px; height: 44px; } .tmpl span { height: 44px; } }
 @media (max-width: 600px) { .scrim { padding: 0; place-items: end stretch; } .sheet { border-radius: 14px 14px 0 0; width: 100%; max-height: 92%; } }
 /* import review: the file as read | the sections found */
 :root { --tint-d: #dcefe3; --tint-u: #f8e4dc; --tint-n: #eef0f8; }
@@ -685,7 +694,7 @@ body.moving, body.moving * { -webkit-user-select: none !important; user-select: 
 .ln.h .as { color: var(--accent); font-weight: 600; }
 .ln.n button { background: var(--tint-n); font-weight: 700; }
 .ln .dt { background: var(--tint-d); border-radius: 3px; padding: 0 2px; }
-.ln.x .tx { color: var(--faint); text-decoration: line-through; }
+.ln.x .tx { color: var(--muted); text-decoration: line-through; }
 .ln.u button { background: var(--tint-u); }
 .ln.u .as { color: var(--warn); font-weight: 600; }
 .ln.sel button { outline: 2px solid var(--accent); outline-offset: -2px; }
@@ -712,7 +721,7 @@ body.moving, body.moving * { -webkit-user-select: none !important; user-select: 
 .unpl { display: flex; gap: 8px; align-items: center; padding: 4px 12px 6px; font: 12.5px var(--cv-font); border-top: 1px solid var(--line); }
 .unpl span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .unpl .b { height: 30px; }
-@media (pointer: coarse) { .ln button { padding: 8px 14px; } .rvtools .b, .fs .fh .b, .unpl .b, .rv select, .sheet select { height: 40px; } }
+@media (pointer: coarse) { .ln button { padding: 8px 14px; } .rvtools .b, .fs .fh .b, .unpl .b, .rv select, .sheet select { height: 44px; } }
 @media (max-width: 899px) {
   .rvtabs { display: inline-flex; }
   .rv { grid-template-columns: minmax(0, 1fr); }
@@ -1045,3 +1054,13 @@ body.splashing { overflow: hidden; }
 }
 @media (max-width: 599px) and (pointer: coarse) { .vsw button { min-width: 44px; } }
 @media (prefers-reduced-motion: reduce) { .vsw button { transition: none; } }
+/* (The sample bar's link: a 44px target on touch.) */
+@media (pointer: coarse) { .need a { display: inline-block; padding: 13px 4px; margin: -13px 0; } }
+
+/* Highlighting: a dot in the highlight's colour, on Highlight recent while it's on, and beside highlighted entries. */
+.hld, .hldot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--hlc, #9FF0F0); box-shadow: 0 0 0 1px rgba(0,0,0,.28); flex: none; vertical-align: middle; position: relative; }
+#hlBtn { position: relative; }
+#hlBtn .hldot { display: none; }
+#hlBtn.hl-on .hldot { display: inline-block; margin-left: 2px; }
+@media (max-width: 899px) { #hlBtn.hl-on .hldot { position: absolute; top: 5px; right: 5px; margin: 0; } }
+@media (prefers-color-scheme: dark) { .hld, .hldot { box-shadow: 0 0 0 1px rgba(255,255,255,.35); } }

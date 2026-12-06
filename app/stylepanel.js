@@ -7,11 +7,11 @@
 import { OPTIONS, PRESETS, SIZES, resolveStyle, matchPreset, styleFor, styleFrom, styleUpdate, updateStyle,
   sizeNow, setSize, resetSize, resetStyle, changes, limitsOf, upgradeStyle, MM_PER, ACCENTS,
   setRunning, runningOf, slotParts, fieldText, TOKENS, SECTION_SIZES, SECTION_PLACES, withSection, setSectionValue, sectionSizeNow, aosSections,
-  styleFile, readStyleFile, applyStyle, sameStyle, HEAD_KEYS, CONTACT, styleValueNow, setStyleValue, fitHeads, metrics, accentContrast } from './cvstyle.js?v=2026-12-06.04';
-import { today, visibleSections, hlHex, secTitle } from './model.js?v=2026-12-06.04';
-import { toPlain } from './text.js?v=2026-12-06.04';
-import { renderCv } from './render.js?v=2026-12-06.04';
-import { icon } from './icons.js?v=2026-12-06.04';
+  styleFile, readStyleFile, applyStyle, sameStyle, HEAD_KEYS, CONTACT, styleValueNow, setStyleValue, fitHeads, metrics, accentContrast } from './cvstyle.js?v=2026-12-06.05';
+import { today, visibleSections, hlHex, secTitle } from './model.js?v=2026-12-06.05';
+import { toPlain } from './text.js?v=2026-12-06.05';
+import { renderCv } from './render.js?v=2026-12-06.05';
+import { icon } from './icons.js?v=2026-12-06.05';
 
 const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 const OPT = Object.fromEntries(OPTIONS.flatMap((g) => g.items).map((x) => [x.k, x]));
@@ -232,8 +232,8 @@ export function makeStylePanel(el, { getCv, change, onClose, onPeek }) {
     const st = upgradeStyle(cv.style), o = resolveStyle(st), base = st.base.split('@')[0];
     const pre = PRESETS.find((p) => p.id === base), n = changes(st).length, upd = styleUpdate(st);
     const several = cv.versions && cv.versions.length > 1, saved = changes(st).length ? library().find((x) => sameStyle(st, x)) : null;
-    el.innerHTML = '<div class="shead"><button type="button" class="b icon ghost" data-close aria-label="Close style">' + icon('x') + '</button>' +
-      '<h2 id="styleH" tabindex="-1">CV style</h2><button type="button" class="b ghost speek" data-peek>Preview</button><button type="button" class="b" data-close>Done</button></div>' +
+    el.innerHTML = '<div class="shead">' +
+      '<h2 id="styleH" tabindex="-1">Style</h2><button type="button" class="b ghost speek" data-peek>Preview</button><button type="button" class="b" data-close>Done</button></div>' +
       '<p class="lead">Start from a style, then adjust it. Used for the page, the PDF, Word and the .tex.' + (several ? ' Every version uses this style.' : '') + '</p>' +
       '<p class="now">Now: <b>' + esc(pre ? pre.name : 'Margin') + '</b>' + (saved ? ' as “' + esc(saved.name) + '”' : '') + (n ? ', ' + n + (n === 1 ? ' change' : ' changes') + ' <button type="button" class="linkish" data-resetall>Reset</button>' : '') + '</p>' +
       (upd ? '<p class="supd" role="status">A style update for ' + esc(upd.name) + ' is available. <button type="button" class="linkish" data-supd>Update</button></p>' : '') +

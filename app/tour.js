@@ -2,7 +2,7 @@
 // spotlight on one part of Vita at a time). Both open from the foot of the sidebar.
 // Keep FEATURES and TOUR_STEPS up to date as features come and go.
 
-import { icon } from './icons.js?v=2026-12-06.04';
+import { icon } from './icons.js?v=2026-12-06.05';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -34,7 +34,7 @@ export const FEATURES = [
   ] },
   { area: 'Look', items: [
     ['Style', 'Layouts (headings in the margin, ruled, and others), type and sizes, page size and margins, headings, the name block, dates, the running head and foot, and the accent colour. A section can have its own dates and headings. Save a style to a file to use it again or share it. Vita warns if a colour is too faint to read.', 'Style, at the top', 'sliders', 'layout font size margin heading colour accent header footer page'],
-    ['Highlight recent work', 'Shade the entries from a period (as for a merit or tenure review): those begun, under way or added then, or ones you choose. Save periods to use again.', 'Highlight recent, at the top', 'marker', 'merit review tenure period shade new'],
+    ['Highlight recent work', 'Shade the entries from a period (as for a merit or tenure review): those begun, under way or added then, or ones you choose. Save periods to use again. While it’s on, the button and each highlighted entry in the lists show a dot of its colour.', 'Highlight recent, at the top', 'marker', 'merit review tenure period shade new'],
     ['Light or dark', 'Settings sets Vita light, dark, or the same as your device; your CV’s page stays white, as it prints. Kept in this browser.', 'Settings, at the foot of the sidebar or in the menu (⌘,)', 'gear', 'settings preferences dark mode light mode theme appearance night'],
   ] },
   { area: 'Export and keeping up', items: [

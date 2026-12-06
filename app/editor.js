@@ -5,13 +5,13 @@
 //   inspector - the fields of whatever is selected, or a form (add a presentation, settings)
 // The same selection drives click-to-edit on the page view (main.js).
 
-import { dashDate, KINDS, formatPub, blankItem, newId, slug, sortNewestFirst, isLit, lastKey, today, inlineSep, splitInlineSection, secTitle } from './model.js?v=2026-12-06.04';
-import { toPlain, toHtml } from './text.js?v=2026-12-06.04';
-import { parsePub } from './importtex.js?v=2026-12-06.04';
-import { cleanOrcid, crossrefWork, toRef, normDoi } from './orcid.js?v=2026-12-06.04';
-import { knownKind } from './importfind.js?v=2026-12-06.04';
-import { icon, KIND_ICON } from './icons.js?v=2026-12-06.04';
-import { currentVersion, inVersion, setIn, talkIn, counts, isFirst } from './versions.js?v=2026-12-06.04';
+import { dashDate, KINDS, formatPub, blankItem, newId, slug, sortNewestFirst, isLit, lastKey, today, inlineSep, splitInlineSection, secTitle } from './model.js?v=2026-12-06.05';
+import { toPlain, toHtml } from './text.js?v=2026-12-06.05';
+import { parsePub } from './importtex.js?v=2026-12-06.05';
+import { cleanOrcid, crossrefWork, toRef, normDoi } from './orcid.js?v=2026-12-06.05';
+import { knownKind } from './importfind.js?v=2026-12-06.05';
+import { icon, KIND_ICON } from './icons.js?v=2026-12-06.05';
+import { currentVersion, inVersion, setIn, talkIn, counts, isFirst } from './versions.js?v=2026-12-06.05';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const LABELS = {
@@ -83,6 +83,8 @@ function eyeBtn(hidden, what) {
 function grip(what, can) {
   return can ? '<button type="button" class="grip" data-drag aria-label="Move ' + esc(what) + ' (arrow keys)" title="Drag to move, or use the arrow keys">' + icon('grip') + '</button>' : '<span class="grip-sp"></span>';
 }
+// Highlighted entries: a dot in the highlight's colour (main.js sets --hlc), said in words to screen readers.
+const hlDot = (n) => '<span class="hld" title="' + (n > 1 ? n + ' highlighted' : 'Highlighted') + '"><span class="sr-only">' + (n > 1 ? n + ' highlighted' : 'highlighted') + '</span></span>';
 const btn = (act, label, ic, cls = '', extra = '') => '<button type="button" class="b' + (cls ? ' ' + cls : '') + '" data-act="' + act + '"' + extra + '>' + (ic ? icon(ic) : '') + (label ? '<span>' + label + '</span>' : '') + '</button>';
 
 export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, sideTop, hlStart, orcid }) {
@@ -143,7 +145,7 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
       const on = s.id === cur && !(sel && sel.t === 'person'), lit = litCount(s, cv), t = toPlain(secTitle(s));
       h += '<li class="nvrow' + (on ? ' on' : '') + (s.hidden ? ' hid' : '') + '" data-key="' + esc(s.id) + '" data-sec="' + esc(s.id) + '">' + grip(t, !f) +
         '<button type="button" class="nv" data-act="pick"' + (on ? ' aria-current="true"' : '') + '>' + icon(KIND_ICON[s.kind] || 'text') +
-        '<span class="t">' + esc(t) + '</span><span class="cnt">' + (lit ? '<b class="newc">' + lit + ' new</b> ' : '') + countOf(s) + '</span></button>' +
+        '<span class="t">' + esc(t) + '</span><span class="cnt">' + (lit ? hlDot(lit) + ' ' : '') + countOf(s) + '</span></button>' +
         eyeBtn(s.hidden, t) + '</li>';
     }
     h += '</ul>';
@@ -167,7 +169,7 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
     return '<li class="item' + (on ? ' sel' : '') + (it.hidden ? ' hid' : '') + '" data-key="' + it.id + '" data-item="' + it.id + '" data-id="' + it.id + '"><div class="line">' +
       grip(short(sm.main, 40), canDrag) + '<button type="button" class="sum" data-act="select"' + (on ? ' aria-current="true"' : '') + '>' +
       (undated(s) ? '' : '<span class="d">' + esc(sm.date) + '</span>') + '<span class="m' + (s.kind === 'publications' ? ' serif' : '') + '">' + esc(sm.main) + '</span>' +
-      (lit ? '<span class="tag">new</span>' : '') + hidTag(it.hidden) + '</button>' + eyeBtn(it.hidden, short(sm.main)) + '</div></li>';
+      (lit ? hlDot(1) : '') + hidTag(it.hidden) + '</button>' + eyeBtn(it.hidden, short(sm.main)) + '</div></li>';
   }
   function eventRow(ev, talk, cv) {
     const on = sel && sel.t === 'event' && sel.id === ev.id;
@@ -176,7 +178,7 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
       (ev.title && ev.title !== talk.title ? '<span class="bd" title="' + esc(ev.title) + '">Other title</span>' : '');
     return '<li class="item ev' + (on ? ' sel' : '') + (ev.hidden ? ' hid' : '') + '" data-ev="' + ev.id + '" data-id="' + ev.id + '"><div class="line"><span class="grip-sp"></span>' +
       '<button type="button" class="sum" data-act="select"' + (on ? ' aria-current="true"' : '') + '><span class="d">' + esc(ev.date) + '</span><span class="m">' +
-      esc(toPlain(ev.venue) || '(no venue)') + '</span>' + badges + (lit ? '<span class="tag">new</span>' : '') + hidTag(ev.hidden) + '</button>' +
+      esc(toPlain(ev.venue) || '(no venue)') + '</span>' + badges + (lit ? hlDot(1) : '') + hidTag(ev.hidden) + '</button>' +
       eyeBtn(ev.hidden, 'the presentation at ' + short(toPlain(ev.venue) || ev.date || 'this event')) + '</div></li>';
   }
   function talkRow(t, s, cv, canDrag, f) {
@@ -189,7 +191,7 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
     return '<li class="item talkrow' + (on ? ' sel' : '') + (allHidden ? ' hid' : '') + '" data-key="' + t.id + '" data-talk="' + t.id + '" data-id="' + t.id + '"><div class="line">' +
       grip(title, canDrag) + '<button type="button" class="chev" data-act="expand" aria-expanded="' + open + '" aria-label="Presentations of ' + esc(short(title)) + '">' + icon(open ? 'chevD' : 'chevR') + '</button>' +
       '<button type="button" class="sum" data-act="select"' + (on ? ' aria-current="true"' : '') + '><span class="m tt serif">' + esc(title) + '</span>' +
-      (lit ? '<span class="tag">' + lit + ' new</span>' : '') + hidTag(allHidden) + '<span class="cnt">' + evs.length + '</span></button>' +
+      (lit ? hlDot(lit) : '') + hidTag(allHidden) + '<span class="cnt">' + evs.length + '</span></button>' +
       eyeBtn(allHidden, 'the talk “' + short(title) + '”') + '</div>' +
       (open ? '<ul class="evs">' + sortNewestFirst(evs).map((e) => eventRow(e, t, cv)).join('') + '</ul>' : '') + '</li>';
   }
@@ -206,7 +208,7 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
     const lit = litCount(s, cv), talks = s.kind === 'talks', hid = 'lt-' + esc(s.id);
     let h = '<section class="lsec' + (s.hidden ? ' hid' : '') + '" id="ls-' + esc(s.id) + '" data-sec="' + esc(s.id) + '" aria-labelledby="' + hid + '"><div class="lhead" data-sec="' + esc(s.id) + '" data-key="lh-' + esc(s.id) + '">' +
       '<h2 class="ltitle" id="' + hid + '">' + esc(toPlain(secTitle(s))) + '</h2>' + hidTag(s.hidden) +
-      '<span class="cnt">' + countOf(s) + (lit ? ' · <b class="newc">' + lit + ' new</b>' : '') + '</span><span class="sp"></span>';
+      '<span class="cnt">' + countOf(s) + (lit ? ' · ' + hlDot(lit) + ' ' + lit + ' highlighted' : '') + '</span><span class="sp"></span>';
     if (talks) {
       h += '<span class="seg" role="group" aria-label="Print talks">' +
         '<button type="button" data-act="order" data-order="date" aria-pressed="' + (s.order !== 'talk') + '">By date</button>' +
@@ -286,7 +288,9 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
       (s.kind === 'list' ? '<div class="two"><label class="chk"><input type="checkbox" data-s="inline"' + (s.inline ? ' checked' : '') + '> On one line in the CV</label>' +
         '<label class="fld"><span>Between entries</span><select data-s="sep"' + (s.inline ? '' : ' disabled') + '><option value="; "' + (inlineSep(s) === '; ' ? ' selected' : '') + '>Semicolon (A; B)</option>' +
         '<option value=", "' + (inlineSep(s) === ', ' ? ' selected' : '') + '>Comma (A, B)</option></select></label></div>' : '') +
-      '<div class="acts sep">' + btn('sec-del', 'Delete section', 'trash', 'danger ghost') + '</div></div>';
+      // (In a version other than the first, leaving the section out is the usual wish, as for entries.)
+      '<div class="acts sep">' + (own ? btn('sec-leave', s.hidden ? 'Put it back in ' + esc(where) : 'Leave out of ' + esc(where), s.hidden ? 'eye' : 'eyeOff') +
+        btn('sec-del', 'Delete from all versions', 'trash', 'danger ghost') : btn('sec-del', 'Delete section', 'trash', 'danger ghost')) + '</div></div>';
   }
   // Which versions an entry is in, each a toggle; shared text, so said once.
   function vchips(cv, x, isTalk) {
@@ -647,7 +651,7 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
       change((on ? 'Put in ' : 'Left out of ') + v.name); render(); return;
     }
     switch (act) {
-      case 'select': { setSel(selFromRow(b, s)); render(); if (e.detail > 0) focusInsp(); return; }
+      case 'select': { setSel(selFromRow(b, s)); render(); focusInsp(); return; }   // (Enter too: straight to the fields; Esc goes back)
       case 'expand': { const id = b.closest('[data-talk]').dataset.talk; if (expanded.has(id)) expanded.delete(id); else expanded.add(id); render(); return; }
       case 'settings': setSel(sel && sel.t === 'settings' && sel.sec === s.id ? null : { t: 'settings', sec: s.id }); render(); return;
       case 'add': {
@@ -680,6 +684,11 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
         change('Added to “' + toPlain(t.title) + '”');
         setSel({ t: 'event', sec: s.id, id: ev.id }); render(); showRow(ev.id); focusInsp(); return;
       }
+      case 'sec-leave': {
+        if (s.hidden) delete s.hidden; else s.hidden = true;
+        refocus = '#insp [data-act="sec-leave"]';
+        change((s.hidden ? 'Left “' + toPlain(s.title) + '” out of ' : 'Put “' + toPlain(s.title) + '” back in ') + where); render(); return;
+      }
       case 'leave-out': {
         const r = resolve(); if (!r) return;
         const out = toggleHidden(r);
@@ -704,10 +713,10 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
         const sel2 = b.closest('.mvrow').querySelector('[data-merge]');
         const from = talkOf(b, s), into = s.items.find((x) => x.id === sel2.value);
         if (!into) { sel2.focus(); announce('Choose the talk to merge into first.'); return; }
-        if (!confirm('Move all ' + from.events.length + ' presentations of “' + toPlain(from.title) + '” into “' + toPlain(into.title) + '”?')) return;
+        const n = from.events.length;   // (no "Are you sure?": the toast's Undo puts it back)
         for (const ev of from.events) { if (!ev.title && from.title !== into.title) ev.title = from.title; into.events.push(ev); }
         s.items.splice(s.items.indexOf(from), 1); expanded.add(into.id);
-        change('Merged'); setSel({ t: 'talk', sec: s.id, id: into.id }); render(); showRow(into.id); return;
+        change('Merged ' + n + ' presentation' + (n === 1 ? '' : 's') + ' into “' + toPlain(into.title) + '”'); setSel({ t: 'talk', sec: s.id, id: into.id }); render(); showRow(into.id); return;
       }
       case 'ev-move': {
         const input = b.closest('.mvrow').querySelector('[data-ev-move]');
@@ -715,7 +724,6 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
         const name = input.value.trim(); if (!name || name === from.title) { input.focus(); announce('Type or pick another talk first.'); return; }
         let into = findTalk(s, name);
         if (!into) {
-          if (!confirm('Make “' + name + '” a new talk and move this presentation to it?')) return;
           into = { id: newId('t'), title: name, events: [] };
           s.items.splice(s.items.indexOf(from), 0, into);
         }
@@ -733,12 +741,12 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
       }
       case 'talk-del': {
         const t = talkOf(b, s);
-        if (t.events.length && !confirm('Delete “' + toPlain(t.title) + '” and its ' + t.events.length + ' presentations? (Undo brings them back.)')) return;
-        s.items.splice(s.items.indexOf(t), 1); sel = null; setSel(null); change('Deleted a talk'); render(); return;
+        const n = t.events.length;
+        s.items.splice(s.items.indexOf(t), 1); sel = null; setSel(null); change('Deleted “' + toPlain(t.title) + '”' + (n ? ' (' + n + ' presentation' + (n === 1 ? '' : 's') + ')' : '')); render(); return;
       }
       case 'sec-del': {
-        if (!confirm('Delete the section “' + toPlain(s.title) + '” and its ' + countOf(s) + ' entries? (Undo brings it back.)')) return;
-        cv.sections.splice(cv.sections.indexOf(s), 1); sel = null; setSel(null); cur = null; change('Deleted a section'); render(); return;
+        const n = countOf(s);
+        cv.sections.splice(cv.sections.indexOf(s), 1); sel = null; setSel(null); cur = null; change('Deleted the section “' + toPlain(s.title) + '” (' + n + ' entr' + (n === 1 ? 'y' : 'ies') + ')'); render(); return;
       }
     }
   });
@@ -838,12 +846,12 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
     const hidden = r.talk && !r.ev ? r.talk.events.every((e) => e.hidden) : !!x.hidden;
     const arr = r.s.items, i = arr.indexOf(r.item || r.talk);
     const kind = r.ev ? 'talks' : r.s.kind;
-    return { id: sel.id, hidden, lit: isLit(x, kind, getCv().highlight), canMove: !r.ev, canUp: !r.ev && i > 0, canDown: !r.ev && i < arr.length - 1, hasHl: !r.talk || !!r.ev };
+    return { id: sel.id, hidden, where, lit: isLit(x, kind, getCv().highlight), canMove: !r.ev, canUp: !r.ev && i > 0, canDown: !r.ev && i < arr.length - 1, hasHl: !r.talk || !!r.ev };
   }
   function act(what) {
     const r = resolve(); const x = r.ev || r.item || r.talk; if (!x) return;
     if (what === 'edit') { ws.dataset.pane = 'insp'; render(); focusInsp(); return; }
-    if (what === 'hide') { const h = toggleHidden(r); change(h ? 'Hidden from print' : 'Shown in print'); render(); return; }
+    if (what === 'hide') { const h = toggleHidden(r); change(where ? (h ? 'Left out of ' : 'Put back in ') + where : h ? 'Hidden from print' : 'Shown in print'); render(); return; }
     if (what === 'hl') {
       // Turn this entry's highlight the other way. Back to "by date" when that already gives it.
       const kind = r.ev ? 'talks' : r.s.kind, cv = getCv();
