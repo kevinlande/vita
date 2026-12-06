@@ -18,7 +18,7 @@
 // beside it (last 30 kept).
 // Local (?local): this browser only, seeded from data/cv.json, for trying things out.
 
-import { today } from './model.js?v=2026-12-06.01';
+import { today } from './model.js?v=2026-12-06.02';
 
 export const FILE = 'cv.json';
 export const APP_FOLDER = 'Vita';
@@ -211,11 +211,11 @@ export function makeDriveStorage(drive, memo) {
     cvs, openCv, readCv, createCv, renameCv, trashCv, untrashCv, currentId: () => fileId, pick: (what) => drive.pick(what), kind: 'drive' };
 }
 
-export function makeLocalStorage(seedUrl = 'data/cv.json') {
+export function makeLocalStorage(seedUrl = 'data/cv.json', { prefix = 'vita.local', where = 'this browser (local test copy)' } = {}) {
   // The first CV under vita.local.cv, others under vita.local.cv:<id> with an index;
   // snapshots in one list, each with the id of its CV.
-  const KEY = 'vita.local.cv', SKEY = 'vita.local.snaps', IKEY = 'vita.local.cvs', OKEY = 'vita.local.open';
-  const WHERE = 'this browser (local test copy)';
+  const KEY = prefix + '.cv', SKEY = prefix + '.snaps', IKEY = prefix + '.cvs', OKEY = prefix + '.open', TKEY = prefix + '.trash:';
+  const WHERE = where;
   const get = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
   const put = (k, v) => localStorage.setItem(k, JSON.stringify(v));
   const keyOf = (id) => (id === 'first' ? KEY : KEY + ':' + id);
@@ -257,12 +257,12 @@ export function makeLocalStorage(seedUrl = 'data/cv.json') {
     async trashCv(id) {
       if (id === 'first') throw new Error('The first CV stays.');
       const x = get(IKEY, []).find((c) => c.id === id);
-      put('vita.local.trash:' + id, { ...x, cv: get(keyOf(id), null) });
+      put(TKEY + id, { ...x, cv: get(keyOf(id), null) });
       localStorage.removeItem(keyOf(id)); put(IKEY, get(IKEY, []).filter((c) => c.id !== id));
     },
     async untrashCv(id) {
-      const t = get('vita.local.trash:' + id, null); if (!t) throw new Error('It can’t be brought back.');
-      put(keyOf(id), t.cv); put(IKEY, [...get(IKEY, []), { id, title: t.title }]); localStorage.removeItem('vita.local.trash:' + id);
+      const t = get(TKEY + id, null); if (!t) throw new Error('It can’t be brought back.');
+      put(keyOf(id), t.cv); put(IKEY, [...get(IKEY, []), { id, title: t.title }]); localStorage.removeItem(TKEY + id);
     },
     async snapshots() { return snaps().filter((s) => (s.cvId || 'first') === cur).map(({ id, name, date }) => ({ id, name, date })).sort(newestFirst); },
     async saveSnapshot(name, date, body) {

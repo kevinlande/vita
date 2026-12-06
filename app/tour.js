@@ -2,7 +2,7 @@
 // spotlight on one part of Vita at a time). Both open from the foot of the sidebar.
 // Keep FEATURES and TOUR_STEPS up to date as features come and go.
 
-import { icon } from './icons.js?v=2026-12-06.01';
+import { icon } from './icons.js?v=2026-12-06.02';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -10,6 +10,7 @@ const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').
 export const FEATURES = [
   { area: 'Getting started', items: [
     ['Your CV as data', 'Each entry is kept once, as data, and printed as you choose: as a PDF, a Word file or LaTeX. The CV is a file (cv.json) in your Google Drive; Vita sees only the files it made and those you pick.', 'Sign in with Google; the first run asks where to keep it', 'page', 'drive google sign in json file'],
+    ['Try it first', 'A made-up CV to try everything on, without signing in. It stays in this browser, apart from your own.', 'Try a sample CV, on the sign-in page', 'person', 'sample demo try example without account'],
     ['Start from the CV you have', 'Bring in a Word file, a Google Doc, a PDF or a LaTeX CV. A review shows how each line was read (heading, date, entry) before anything is saved: change what it got wrong.', 'The first run; New CV › Import; Export › Import a file…', 'download', 'import word docx pdf tex latex google doc review'],
     ['Several CVs', 'A CV for each purpose, or for someone else: start from a copy, from sections for a field, from nothing, or from a file.', 'CVs at the top of the sidebar; + New CV', 'list', 'new cv duplicate rename delete template'],
     ['Saved as you go', 'Each change is saved to Google Drive a moment later, with a copy each day in “Vita backups”. The word by the name says where it stands.', 'Beside Vita’s name, at the top left', 'sync', 'save autosave backup'],

@@ -905,3 +905,72 @@ details.paste .acts { margin-top: 6px; }
 .tourx { position: absolute; top: 8px; right: 8px; }
 @media (prefers-reduced-motion: reduce) { .tourspot, .tourcard { transition: none; } }
 @media (pointer: coarse) { .helpfoot .nv { height: 44px; } }
+
+/* ---- the sign-in page (app/splash.js) ---- */
+.splash { position: fixed; inset: 0; z-index: 50; overflow: auto; background: var(--bg); color: var(--text); }
+body.splashing { overflow: hidden; }
+.splash h1 { margin: 0; }
+.splash .sword { font: 600 28px/1 var(--serif); letter-spacing: .01em; }
+.splash .gbtn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; height: 44px; padding: 0 18px; border-radius: 22px;
+  border: 1px solid #747775; background: #fff; color: #1f1f1f; font: 500 14.5px/1 "Roboto", var(--ui); cursor: pointer; white-space: nowrap; }
+.splash .gbtn .g { width: 18px; height: 18px; }
+@media (prefers-color-scheme: dark) { .splash .gbtn { background: #131314; color: #e3e3e3; border-color: #8e918f; } }
+.splash .slnk { background: none; border: 0; padding: 0; color: var(--accent); font: inherit; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.splash .spriv { font-size: 12.5px; color: var(--muted); margin: 0; }
+.splash .spriv svg, .splash .sfoot svg { width: 14px; height: 14px; vertical-align: -2px; margin-right: 4px; }
+.splash .sstatus { margin: 0; color: var(--warn); font-weight: 500; min-height: 0; }
+.splash .sstatus:empty { display: none; }
+.splash :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* someone new: what Vita does beside a page */
+.ssplit { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: 100%; }
+.ssplit .sl { padding: 56px clamp(28px, 6vw, 80px); display: flex; flex-direction: column; justify-content: center; gap: 18px; }
+.ssplit .sbrand { display: flex; align-items: center; gap: 12px; }
+.ssplit h1 { font: 600 clamp(28px, 3.2vw, 38px)/1.15 var(--serif); max-width: 500px; }
+.ssplit .ssub { font-size: 16px; color: var(--muted); max-width: 460px; margin: 0; }
+.ssplit .spts { list-style: none; margin: 2px 0 6px; padding: 0; display: grid; gap: 10px; max-width: 480px; }
+.ssplit .spts li { display: grid; grid-template-columns: 28px 1fr; gap: 10px; align-items: start; }
+.ssplit .spts i { width: 28px; height: 28px; border-radius: 8px; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; }
+.ssplit .spts svg { width: 16px; height: 16px; }
+.ssplit .sacts { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.ssplit .sr { background: linear-gradient(160deg, var(--accent-soft), var(--side)); display: grid; place-items: center; position: relative; overflow: hidden; padding: 40px 20px; }
+.sppaper { background: #fff; color: #000; width: min(440px, 100%); padding: 40px 44px 32px; font: 9pt/1.3 "Latin Modern Roman", "Iowan Old Style", Georgia, serif;
+  box-shadow: 0 0 0 1px rgba(0,0,0,.05), 0 20px 50px rgba(28,20,40,.2); border-radius: 2px; transform: rotate(-2deg); position: relative; }
+.sppaper.sback { position: absolute; transform: translate(70px, -50px) rotate(5deg); opacity: .6; }
+@media (prefers-color-scheme: dark) { .sppaper { background: #f7f5f0; } }
+.sppaper .nm { text-align: center; font-size: 15pt; font-variant: small-caps; letter-spacing: .02em; }
+.sppaper .ct { text-align: center; font-size: 8pt; margin: 2px 0 8px; }
+.sppaper .ssec { display: grid; grid-template-columns: 76px 1fr; gap: 10px; margin-top: 8px; }
+.sppaper h3 { margin: 0; font-size: 9pt; font-weight: bold; color: #4b3e60; }
+.sppaper .row { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.sppaper .ref { padding-left: 1em; text-indent: -1em; margin-bottom: 2px; }
+.sppaper .hl { background: #d6f5f5; }
+.stag { position: absolute; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 99px; background: var(--bg); color: var(--text); box-shadow: 0 4px 14px rgba(0,0,0,.12); }
+/* someone coming back */
+.sback-page { display: grid; grid-template-rows: auto 1fr auto; min-height: 100%; }
+.sback-page .stop { display: flex; align-items: center; gap: 10px; padding: 12px 20px; border-bottom: 1px solid var(--line); background: var(--panel); }
+.sback-page .stop .sword { font-size: 20px; }
+.sback-page .smid { display: grid; place-items: center; padding: 32px 20px; }
+.sback-page .sbox { width: min(460px, 100%); display: flex; flex-direction: column; align-items: flex-start; gap: 16px; }
+.sback-page h1 { font: 600 28px/1.2 var(--serif); }
+.sback-page .ssub { color: var(--muted); margin: -8px 0 4px; }
+.scvs { list-style: none; padding: 0; margin: 0; width: 100%; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.scvs li { display: grid; grid-template-columns: 34px 1fr auto; gap: 12px; align-items: center; padding: 12px 14px; }
+.scvs li + li { border-top: 1px solid var(--line); }
+.scvs .sic { width: 34px; height: 42px; border-radius: 3px; background: #fff; box-shadow: 0 0 0 1px var(--line2); position: relative; }
+.scvs .sic::before { content: ""; position: absolute; left: 7px; right: 7px; top: 8px; height: 3px; background: #6a5a82; border-radius: 2px; box-shadow: 0 7px 0 #cfcbd6, 0 13px 0 #cfcbd6, 0 19px 0 #cfcbd6; }
+.scvs b { display: block; }
+.scvs small, .scvs .swhere { color: var(--muted); font-size: 12.5px; }
+.sback-page .sfoot { padding: 12px 20px; border-top: 1px solid var(--line); display: flex; gap: 22px; justify-content: center; font-size: 12.5px; color: var(--muted); flex-wrap: wrap; }
+.sback-page .sfoot a { color: var(--accent); }
+/* the sample's bar */
+.need.samplebar { cursor: default; }
+.need.samplebar a { color: inherit; font-weight: 600; margin-left: 6px; }
+@media (max-width: 899px) {
+  .ssplit { grid-template-columns: 1fr; }
+  .ssplit .sl { padding: 36px 24px 28px; }
+  .ssplit .sr { padding: 28px 16px 36px; }
+  .sppaper { padding: 26px 22px 22px; font-size: 7pt; } .sppaper .nm { font-size: 12pt; } .sppaper .ssec { grid-template-columns: 62px 1fr; gap: 6px; } .sppaper h3 { font-size: 7pt; }
+  .sppaper.sback, .stag { display: none; }
+  .ssplit .sacts { flex-direction: column; align-items: stretch; text-align: center; }
+  .scvs .swhere { display: none; } .scvs li { grid-template-columns: 34px 1fr; }
+}

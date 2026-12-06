@@ -48,12 +48,13 @@ export function makeAuth({ clientId, onNeed }) {
       },
     });
   }
-  function ask() {
+  function ask(another) {
     if (!navigator.onLine) { onNeed('You’re offline. Tap to try again when you’re back online.'); return; }
     makeClient();
     if (!client || asking) return;
     asking = true;
-    const opts = { prompt: email ? '' : 'consent' };
+    if (another) { email = ''; store.set('email', null); }
+    const opts = { prompt: another ? 'select_account consent' : email ? '' : 'consent' };
     if (email) opts.login_hint = email;
     try { client.requestAccessToken(opts); } catch (e) { asking = false; }
   }
@@ -72,8 +73,10 @@ export function makeAuth({ clientId, onNeed }) {
       onNeed(email ? 'Tap anywhere to reconnect to Google' : 'Sign in with Google to open your CV');
     });
   }
-  function onTap() {
+  // (On the sign-in page only its buttons sign in: [data-quiet] marks a part a tap mustn't.)
+  function onTap(e) {
     if (asking || !navigator.onLine) return;
+    if (e && e.target.closest && e.target.closest('[data-quiet]') && !e.target.closest('[data-signin]')) return;
     if (waiters.length || (token && age() > RENEW_AFTER)) ask();
   }
   document.addEventListener('click', onTap, true);

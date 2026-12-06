@@ -1,30 +1,34 @@
 // Vita: open the CV (Drive, or ?local for a test copy in this browser), edit it,
 // preview it, save it, and export it.
-import { renderCv, printCss } from './render.js?v=2026-12-06.01';
-import { layPages, clearPages } from './pages.js?v=2026-12-06.01';
-import { toTexFile } from './tex.js?v=2026-12-06.01';
-import { importTex } from './importtex.js?v=2026-12-06.01';
-import { today, upgrade, rangePresets, isLit, HL_COLORS } from './model.js?v=2026-12-06.01';
-import { makeAuth, makeDrive, store } from './google.js?v=2026-12-06.01';
-import { makeDriveStorage, makeLocalStorage, decode, FIRST_TITLE } from './storage.js?v=2026-12-06.01';
-import { toDocx } from './docx.js?v=2026-12-06.01';
-import { defaultStyle } from './importtex.js?v=2026-12-06.01';
-import { makeEditor } from './editor.js?v=2026-12-06.01';
-import { makeStylePanel } from './stylepanel.js?v=2026-12-06.01';
-import { resolveStyle, metrics, styleUpdate, updateStyle } from './cvstyle.js?v=2026-12-06.01';
-import { ensureVersions, syncIn, currentVersion, isFirst, addVersion, removeVersion, setMode, forSave, exportName, versionFromSnapshot, snapshotOf } from './versions.js?v=2026-12-06.01';
-import { icon } from './icons.js?v=2026-12-06.01';
-import { docxLines } from './importdocx.js?v=2026-12-06.01';
-import { pdfLines } from './importpdf.js?v=2026-12-06.01';
-import { checkOrcid, suggestOrcid, orcidOk } from './orcid.js?v=2026-12-06.01';
-import { makeOrcidSheet } from './orcidsheet.js?v=2026-12-06.01';
-import { makeHelp } from './tour.js?v=2026-12-06.01';
-import { texLines, isVitaTex } from './importtexlines.js?v=2026-12-06.01';
-import { makeReview } from './importreview.js?v=2026-12-06.01';
-import { mergeInto } from './importfind.js?v=2026-12-06.01';
+import { renderCv, printCss } from './render.js?v=2026-12-06.02';
+import { layPages, clearPages } from './pages.js?v=2026-12-06.02';
+import { toTexFile } from './tex.js?v=2026-12-06.02';
+import { importTex } from './importtex.js?v=2026-12-06.02';
+import { today, upgrade, rangePresets, isLit, HL_COLORS } from './model.js?v=2026-12-06.02';
+import { makeAuth, makeDrive, store } from './google.js?v=2026-12-06.02';
+import { makeDriveStorage, makeLocalStorage, decode, FIRST_TITLE } from './storage.js?v=2026-12-06.02';
+import { toDocx } from './docx.js?v=2026-12-06.02';
+import { defaultStyle } from './importtex.js?v=2026-12-06.02';
+import { makeEditor } from './editor.js?v=2026-12-06.02';
+import { makeStylePanel } from './stylepanel.js?v=2026-12-06.02';
+import { resolveStyle, metrics, styleUpdate, updateStyle } from './cvstyle.js?v=2026-12-06.02';
+import { ensureVersions, syncIn, currentVersion, isFirst, addVersion, removeVersion, setMode, forSave, exportName, versionFromSnapshot, snapshotOf } from './versions.js?v=2026-12-06.02';
+import { icon } from './icons.js?v=2026-12-06.02';
+import { docxLines } from './importdocx.js?v=2026-12-06.02';
+import { pdfLines } from './importpdf.js?v=2026-12-06.02';
+import { checkOrcid, suggestOrcid, orcidOk } from './orcid.js?v=2026-12-06.02';
+import { makeOrcidSheet } from './orcidsheet.js?v=2026-12-06.02';
+import { makeHelp } from './tour.js?v=2026-12-06.02';
+import { makeSplash, remember, recent } from './splash.js?v=2026-12-06.02';
+import { texLines, isVitaTex } from './importtexlines.js?v=2026-12-06.02';
+import { makeReview } from './importreview.js?v=2026-12-06.02';
+import { mergeInto } from './importfind.js?v=2026-12-06.02';
 
 const $ = (id) => document.getElementById(id);
-const local = new URLSearchParams(location.search).has('local');
+// ?local: a test copy in this browser; ?sample: the made-up sample CV, kept in this browser apart from it.
+const sample = new URLSearchParams(location.search).has('sample');
+const local = sample || new URLSearchParams(location.search).has('local');
+const LOCAL_NAME = sample ? 'Sample CV' : 'Local test copy';
 let cv = null, storage = null, auth = null;
 
 /* ---------------------------------------------------------------- toast/status */
@@ -438,7 +442,7 @@ async function saveSnap() {
     snaps = [{ id: r.id, name: r.name, date: r.date }, ...snaps];
     editor.render(); toast('Snapshot “' + name + '” saved' + (r.where ? ' (' + r.where + ')' : '') + '.', 6000);
   } catch (e) { toast('Couldn’t save the snapshot: ' + e.message, 7000); }
-  status(dirty ? 'Edited' : (local ? 'Local test copy' : 'Saved'), dirty || local ? '' : 'ok');
+  status(dirty ? 'Edited' : (local ? LOCAL_NAME : 'Saved'), dirty || local ? '' : 'ok');
   if (snapFrom) snapFrom.focus();
 }
 $('snSave').onclick = saveSnap;
@@ -450,7 +454,7 @@ async function openSnap(id) {
   status('Opening the snapshot…');
   let body;
   try { body = await storage.readSnapshot(id); } catch (e) { toast('Couldn’t open it: ' + e.message, 7000); status('Couldn’t open it', 'bad'); return; }
-  status(dirty ? 'Edited' : (local ? 'Local test copy' : 'Saved'), dirty || local ? '' : 'ok');
+  status(dirty ? 'Edited' : (local ? LOCAL_NAME : 'Saved'), dirty || local ? '' : 'ok');
   if (styling()) closeStyle();
   editor.deselect();
   viewing = { id, snapshot: { ...body.snapshot, name: body.snapshot.name || meta.name, date: body.snapshot.date || meta.date }, cv: ensureVersions(upgrade(body.cv)) };
@@ -658,7 +662,7 @@ $('more').addEventListener('click', async (e) => {
     case 'signout':
       if (dirty) await save();
       if (auth) auth.signOut();
-      store.set('cvId', null);
+      store.set('cvId', null); remember(null);
       location.reload();
       break;
   }
@@ -748,6 +752,12 @@ let cvList = [], cvId = null, renamingCv = null, cvMenuFor = null;
 async function loadCvs() {
   try { cvList = storage.cvs ? await storage.cvs() : []; } catch (e) { console.warn('CVs:', e.message); cvList = []; }
   const me = cvList.find((x) => x.id === cvId);
+  // (Remembered for the sign-in page's "Welcome back": names only, on this device.)
+  if (!local && cvList.length) {
+    const was = new Map(recent().map((x) => [x.title, x]));
+    remember(cvList.map((x) => x.id === cvId && cv ? { title: titleOf(), versions: cv.versions.map((v) => v.name), opened: today() } : (was.get(x.title) || { title: x.title }))
+      .sort((a, b) => String(b.opened || '').localeCompare(String(a.opened || ''))));
+  }
   if (me && cv && cv.title !== me.title && !(me.first && !cv.title && me.title === FIRST_TITLE)) cv.title = me.title;
   editor.render();
 }
@@ -773,7 +783,7 @@ async function switchCv(id, quiet) {
   try {
     const r = await storage.openCv(id);
     show(r.cv, r.where);
-    status(local ? 'Local test copy' : 'Saved', local ? '' : 'ok');
+    status(local ? LOCAL_NAME : 'Saved', local ? '' : 'ok');
     if (!quiet) announce('Opened ' + titleOf());
     requestAnimationFrame(() => { const b = document.querySelector('#side [data-cv="' + CSS.escape(id) + '"]'); if (b) b.focus(); });
   } catch (e) { status('Couldn’t open it: ' + e.message, 'bad'); }
@@ -1015,7 +1025,7 @@ async function firstCv(next, from) {
   status('Setting up…');
   try {
     const where = await storage.setup(setupFolder, forSave(ensureVersions(upgrade(next))));
-    show(next, where); status(local ? 'Local test copy' : 'Saved', local ? '' : 'ok');
+    show(next, where); status(local ? LOCAL_NAME : 'Saved', local ? '' : 'ok');
     toast((from ? 'Made your CV from ' + from + '. ' : '') + 'It’s kept in ' + where + '.', 7000);
     const first = document.querySelector('#side [data-act="pick"], #side button'); if (first) first.focus();
   } catch (e) { status('Couldn’t set up: ' + e.message, 'bad'); }
@@ -1038,30 +1048,40 @@ $('list').addEventListener('click', async (e) => {
   const got = await fromDrive(); if (got) importInto(got.name, got.bytes);
 });
 
+// Google needs a tap: before a CV is open, the sign-in page; after, a bar (any tap signs in).
 function need(t) {
   const el = $('need');
-  if (!t) { el.hidden = true; return; }
+  if (!t) { el.hidden = true; splash.hide(); return; }
+  if (!cv) { splash.show(t); return; }
   el.textContent = t; el.hidden = false;
 }
+const splash = makeSplash($('splash'), { returning: () => !!(auth && auth.email), onSignIn: () => auth && auth.ask(), onAnother: () => auth && auth.ask(true) });
 async function start() {
-  status(local ? 'Local test copy' : 'Opening…');
+  status(local ? LOCAL_NAME : 'Opening…');
   try {
     const r = await storage.open();
     if (!r.cv) { showSetup(); return; }
     show(r.cv, r.where);
-    status(local ? 'Local test copy' : 'Saved', local ? '' : 'ok');
+    status(local ? LOCAL_NAME : 'Saved', local ? '' : 'ok');
   } catch (e) {
     status('Couldn’t open: ' + e.message, 'bad');
   }
 }
 
 // (?local&fresh: an empty test copy, to try the first run.)
-if (local) storage = makeLocalStorage(new URLSearchParams(location.search).has('fresh') ? null : undefined);
+if (sample) storage = makeLocalStorage('app/sample-cv.json', { prefix: 'vita.sample', where: 'this browser (a sample CV)' });
+else if (local) storage = makeLocalStorage(new URLSearchParams(location.search).has('fresh') ? null : undefined);
 else {
   auth = makeAuth({ clientId: window.VITA_CONFIG.clientId, onNeed: need });
   storage = makeDriveStorage(makeDrive(auth), store);
 }
 if (local) for (const b of document.querySelectorAll('[data-drive]')) b.hidden = true;
+// The sample says what it is, and how to start your own.
+if (sample) {
+  const el = $('need');
+  el.innerHTML = 'A sample CV: try anything, it stays in this browser. <a href="./">Sign in with Google to start your own</a>';
+  el.classList.add('samplebar'); el.hidden = false;
+}
 $('hlName').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('hlSave').click(); } });
 buttons();
 window.vitaReady = true;

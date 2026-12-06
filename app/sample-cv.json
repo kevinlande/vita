@@ -1,0 +1,207 @@
+{
+ "version": 2,
+ "person": {
+  "name": "Alex R. Moreno",
+  "citeName": "Moreno, A.",
+  "address": [
+   "Department of Philosophy",
+   "University of Somewhere",
+   "Somewhere, ST 00000"
+  ],
+  "email": "amoreno@example.edu",
+  "website": "https://example.edu/~amoreno"
+ },
+ "highlight": {
+  "on": true,
+  "from": "2022-01",
+  "to": "2030-12",
+  "mode": "started"
+ },
+ "sections": [
+  {
+   "id": "aos",
+   "title": "Areas of Specialization",
+   "kind": "list",
+   "inline": true,
+   "items": [
+    {
+     "id": "a1",
+     "text": "Philosophy of Mind"
+    },
+    {
+     "id": "a2",
+     "text": "Philosophy of Perception"
+    }
+   ]
+  },
+  {
+   "id": "aoc",
+   "title": "Areas of Competence",
+   "kind": "list",
+   "inline": true,
+   "items": [
+    {
+     "id": "c1",
+     "text": "Ethics"
+    },
+    {
+     "id": "c2",
+     "text": "Philosophy of Language"
+    }
+   ]
+  },
+  {
+   "id": "emp",
+   "title": "Employment",
+   "kind": "entries",
+   "items": [
+    {
+     "id": "e1",
+     "date": "2021–present",
+     "text": "Assistant Professor, University of Somewhere"
+    },
+    {
+     "id": "e2",
+     "date": "2019–21",
+     "text": "Postdoctoral Fellow, Rotman Institute of Philosophy, Western University, with a long line that wraps onto a second line of the page"
+    }
+   ]
+  },
+  {
+   "id": "edu",
+   "title": "Education",
+   "kind": "entries",
+   "items": [
+    {
+     "id": "d1",
+     "date": "2019",
+     "text": "Ph.D., Philosophy, University of Elsewhere",
+     "group": "Degrees"
+    },
+    {
+     "id": "d2",
+     "date": "2013",
+     "text": "B.A., Philosophy, Small College",
+     "group": "Degrees"
+    },
+    {
+     "id": "d3",
+     "date": "2016",
+     "text": "Summer school in cognitive science",
+     "group": "Other training",
+     "subgroup": "Summer schools"
+    }
+   ]
+  },
+  {
+   "id": "pubs",
+   "title": "Publications",
+   "kind": "publications",
+   "items": [
+    {
+     "id": "p1",
+     "authors": "Moreno, A.",
+     "year": "2024",
+     "title": "Seeing Shapes",
+     "journal": "Mind & Language",
+     "venue": "39(4), 518–539",
+     "doi": "10.1111/mila.00000",
+     "group": "Articles"
+    },
+    {
+     "id": "p2",
+     "authors": "Moreno, A., & Lee, B.",
+     "year": "2020",
+     "title": "Attention and Shape",
+     "venue": "*Noûs, 54*(1), 3–30",
+     "group": "Articles"
+    },
+    {
+     "id": "p3",
+     "authors": "Moreno, A.",
+     "year": "",
+     "title": "Seeing Through Shadows",
+     "status": "Under review at *Philosophical Review*",
+     "group": "Works in progress"
+    }
+   ]
+  },
+  {
+   "id": "talks",
+   "title": "Selected Presentations",
+   "kind": "talks",
+   "order": "date",
+   "note": "* refereed",
+   "items": [
+    {
+     "id": "t1",
+     "title": "Seeing Shapes",
+     "events": [
+      {
+       "id": "v1",
+       "date": "Nov 2026",
+       "venue": "Job talk, University of Nowhere"
+      },
+      {
+       "id": "v2",
+       "date": "Mar 2024",
+       "venue": "Pacific APA, Portland",
+       "refereed": true
+      }
+     ]
+    },
+    {
+     "id": "t2",
+     "title": "Constancy",
+     "events": [
+      {
+       "id": "v3",
+       "date": "Oct 2023",
+       "venue": "University of Toronto colloquium",
+       "format": "Invited"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "teach",
+   "title": "Teaching",
+   "kind": "list",
+   "items": [
+    {
+     "id": "k1",
+     "text": "Introduction to Philosophy of Mind"
+    },
+    {
+     "id": "k2",
+     "text": "Perception and Knowledge (graduate seminar)"
+    }
+   ]
+  },
+  {
+   "id": "grants",
+   "title": "Grants & Awards",
+   "kind": "entries",
+   "items": [
+    {
+     "id": "g1",
+     "date": "2023",
+     "text": "Insight Development Grant, $60,000"
+    }
+   ]
+  },
+  {
+   "id": "refs",
+   "title": "References",
+   "kind": "text",
+   "items": [
+    {
+     "id": "r1",
+     "text": "Available on request. *Letters* go through [Interfolio](https://interfolio.com)."
+    }
+   ]
+  }
+ ],
+ "title": "Sample CV"
+}
