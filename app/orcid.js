@@ -7,6 +7,8 @@
 // cv.person.orcid = '0000-0002-1825-0097'
 // cv.orcid = { checked: 'YYYY-MM-DD', ignore: [key, ...] }   (key: 'doi:…' or 'orcid:<put-code>')
 
+import { pubVenue } from './model.js?v=2026-12-05.19';
+
 const ORCID = 'https://pub.orcid.org/v3.0/';
 const CROSSREF = 'https://api.crossref.org/works/';
 
@@ -166,8 +168,9 @@ export function findInCv(cv, w) {
 
 const unpub = (y) => !/^\d{4}/.test(y || '');
 // What a matched entry would gain: { field: [now, then] } (empty when nothing).
-export function changesFor(it, ref) {
-  const c = {};
+// (A venue is compared as it prints: an entry's journal and volume together, pubVenue.)
+export function changesFor(it0, ref) {
+  const c = {}, it = { ...it0, venue: pubVenue(it0) };
   if (ref.doi && !normDoi(it.doi)) c.doi = [it.doi || '', ref.doi];
   if (/^\d{4}$/.test(ref.year) && unpub(it.year)) c.year = [it.year || '', ref.year];
   const has = (v) => /\d/.test(plain(v).replace(/\b(19|20)\d\d\b/g, ''));   // a volume or pages
@@ -193,7 +196,7 @@ export async function checkOrcid(cv, { fetchFn = fetch, onProgress } = {}) {
   for (const w of works) {
     if (ignore.has(w.key)) { out.ignored++; continue; }
     const hit = findInCv(cv, w);
-    if (hit && normDoi(hit.it.doi) && !unpub(hit.it.year) && !/advance(d)? online|online first|in press/i.test(hit.it.venue || '') && /\d/.test(hit.it.venue || '')) { out.same++; continue; }
+    if (hit && normDoi(hit.it.doi) && !unpub(hit.it.year) && !/advance(d)? online|online first|in press/i.test(pubVenue(hit.it)) && /\d/.test(pubVenue(hit.it))) { out.same++; continue; }
     todo.push({ w, hit });
   }
   const noDoi = todo.filter((x) => !x.w.doi).map((x) => x.w.putCode);
@@ -220,7 +223,7 @@ export async function checkOrcid(cv, { fetchFn = fetch, onProgress } = {}) {
 export function guessSection(cv, ref) {
   const secs = cv.sections.filter((s) => s.kind === 'publications');
   const j = plain((/\*([^*]+)\*/.exec(ref.venue) || [])[1] || '').split(' ').slice(0, 4).join(' ');
-  if (j) for (const s of secs) if (s.items.some((it) => plain(it.venue).includes(j))) return s;
+  if (j) for (const s of secs) if (s.items.some((it) => plain(pubVenue(it)).includes(j))) return s;
   return secs.find((s) => !/progress|review|prep|submitted|draft/i.test(s.title)) || secs[0] || null;
 }
 

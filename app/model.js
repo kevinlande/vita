@@ -16,7 +16,7 @@
 // added (YYYY-MM-DD, when entered in Vita) and statusAt (YYYY-MM, when a reference's status changed).
 // cv.highlight = { on, from: 'YYYY-MM', to: 'YYYY-MM', mode: 'started'|'active'|'added'|'picked', saved: [{name, from, to, mode}] }
 // ('picked': no date range, only entries highlighted by hand.)
-import { upgradeStyle } from './cvstyle.js?v=2026-12-05.18';
+import { upgradeStyle } from './cvstyle.js?v=2026-12-05.19';
 
 export const KINDS = {
   text: { label: 'Paragraph', fields: ['text'] },
@@ -65,6 +65,16 @@ export function pubVenue(p) {
   if (m) return '*' + j + ', ' + m[1] + '*' + m[2];
   return '*' + j + '*' + (v ? ', ' + v : '');
 }
+// The other way: a venue written whole ("*Mind, 133*(4), 1–20") -> its journal and the rest, on a
+// reference (ORCID, import). Only when it prints back exactly the same; otherwise left as it is.
+export function splitVenue(ref) {
+  const v = String(ref.venue || '').trim();
+  if (ref.journal || !v.startsWith('*')) return ref;
+  const m = /^\*([^*]+?)(?:, (\d+))?\*(.*)$/.exec(v);
+  if (!m) return ref;
+  const out = { ...ref, journal: m[1].trim(), venue: ((m[2] || '') + m[3]).replace(/^, /, '').trim() };
+  return pubVenue(out) === v ? out : ref;
+}
 export function formatPub(p, citeName) {
   let s = boldSelf(p.authors, citeName);
   const end = (x) => /[.?!]$/.test(x.replace(/\*+$/, '')) ? x : x + '.';
@@ -72,7 +82,7 @@ export function formatPub(p, citeName) {
   else if (s) s = end(s);
   if (p.title) s += ' ' + end(p.title);
   if (pubVenue(p)) s += ' ' + end(pubVenue(p));
-  if (p.doi) s += ' [DOI: ' + p.doi + '](https://doi.org/' + p.doi + ')';
+  if (p.doi) s += ' [DOI:\u00a0' + p.doi + '](https://doi.org/' + p.doi + ')';
   if (p.note) s += ' [' + p.note + ']';
   if (p.status) s += ' (' + p.status + ')';
   return s.trim();
@@ -250,6 +260,11 @@ export function upgrade(cv) {
       s.items = groupTalks(s.items);
       if (!s.order) s.order = 'date';
     }
+    // Dates typed or imported before dashes were tidied ("2021-present"): an en dash, as the editor writes them.
+    for (const it of s.items) {
+      if (typeof it.date === 'string') it.date = dashDate(it.date);
+      for (const e of Array.isArray(it.events) ? it.events : []) if (typeof e.date === 'string') e.date = dashDate(e.date);
+    }
   }
   cv.style = upgradeStyle(cv.style);
   for (const v of cv.versions || []) if (v.style) v.style = upgradeStyle(v.style);
@@ -294,6 +309,7 @@ export function spans(str) {
 
 // A typed range gets an en dash: "2021-present" -> "2021–present", "Jan 2020 - Mar 2021" -> "Jan 2020–Mar 2021".
 export function dashDate(d) {
+  if (/\b\d{4}-\d{2}-\d{2}\b/.test(d)) return String(d);   // a full date (2019-01-05) keeps its hyphens
   return String(d).replace(/([0-9]|\b[A-Z][a-z]{2}\.?)\s*(?:-{1,2}|—|–)\s*(?=[0-9]|[A-Z][a-z]{2}\b|present\b|current\b|now\b|$)/gi, '$1–');
 }
 

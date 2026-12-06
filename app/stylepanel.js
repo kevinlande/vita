@@ -7,10 +7,10 @@
 import { OPTIONS, PRESETS, SIZES, resolveStyle, matchPreset, styleFor, styleFrom, styleUpdate, updateStyle,
   sizeNow, setSize, resetSize, resetStyle, changes, limitsOf, upgradeStyle, MM_PER, ACCENTS,
   setRunning, runningOf, slotParts, fieldText, TOKENS, SECTION_SIZES, SECTION_PLACES, withSection, setSectionValue, sectionSizeNow, aosSections,
-  styleFile, readStyleFile, applyStyle, sameStyle, HEAD_KEYS, CONTACT, styleValueNow, setStyleValue, fitHeads, metrics } from './cvstyle.js?v=2026-12-05.18';
-import { today, visibleSections } from './model.js?v=2026-12-05.18';
-import { renderCv } from './render.js?v=2026-12-05.18';
-import { icon } from './icons.js?v=2026-12-05.18';
+  styleFile, readStyleFile, applyStyle, sameStyle, HEAD_KEYS, CONTACT, styleValueNow, setStyleValue, fitHeads, metrics, accentContrast } from './cvstyle.js?v=2026-12-05.19';
+import { today, visibleSections, hlHex } from './model.js?v=2026-12-05.19';
+import { renderCv } from './render.js?v=2026-12-05.19';
+import { icon } from './icons.js?v=2026-12-05.19';
 
 const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 const OPT = Object.fromEntries(OPTIONS.flatMap((g) => g.items).map((x) => [x.k, x]));
@@ -78,7 +78,12 @@ export function makeStylePanel(el, { getCv, change, onClose, onPeek }) {
     return '<div class="srow" role="group" aria-labelledby="sl-' + x.k + '"><span class="lbl" id="sl-' + x.k + '">' + x.l + '</span><div class="sseg' + (x.k !== 'accent' && x.v.length <= 4 && x.v.every(([, l]) => l.length <= 12) ? ' joined' : '') + '">' +
       x.v.map(([v, l]) => '<button type="button" data-k="' + x.k + '" data-v="' + v + '" aria-pressed="' + (String(o[x.k]) === String(v)) + '">' +
         (x.k === 'accent' ? '<span class="sw" style="background:#' + ACCENTS[v] + '"></span>' : '') + esc(l) + '</button>').join('') +
-      '</div>' + (x.hint ? '<p class="hint">' + esc(x.hint) + '</p>' : '') + '</div>';
+      '</div>' + (x.hint ? '<p class="hint">' + esc(x.hint) + '</p>' : '') + (x.k === 'accent' ? lowContrast(o) : '') + '</div>';
+  }
+  // An accent too light to read as text (on the paper, or on the highlight in use): said, not refused.
+  function lowContrast(o) {
+    const cv = getCv(), hl = cv && cv.highlight && cv.highlight.on ? hlHex(cv.highlight) : null, c = accentContrast(o.accent, hl);
+    return c.low ? '<p class="hint warn" role="status">This colour is hard to read as text (contrast ' + c.ratio + ':1; 4.5:1 is needed). Headings and links will be faint.</p>' : '';
   }
   function size(o, set, path) {
     const x = SZ[path]; if (x.when && !x.when(o)) return '';

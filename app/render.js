@@ -2,9 +2,9 @@
 // original CV's layout: section names in a left margin column (small caps), name and rule
 // on top, "Lande CV (date), N of M" at the foot of each printed page.
 
-import { toHtml } from './text.js?v=2026-12-05.18';
-import { grouped, visibleSections, today, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex } from './model.js?v=2026-12-05.18';
-import { resolveStyle, metrics, fitHeads, withSection, formatPubStyled, refMark, aosSections, showNote, runningOf, slotParts, fieldText, sectionOf, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-05.18';
+import { toHtml } from './text.js?v=2026-12-05.19';
+import { grouped, visibleSections, today, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex } from './model.js?v=2026-12-05.19';
+import { resolveStyle, metrics, fitHeads, withSection, formatPubStyled, refMark, aosSections, showNote, runningOf, slotParts, fieldText, sectionOf, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-05.19';
 
 const h = toHtml;
 

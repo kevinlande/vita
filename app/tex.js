@@ -2,11 +2,11 @@
 // (cvstyle.js): typeface, size, colour, spacing, references, refereed marks, header and footer,
 // and the layout (tex-layout.js redefines the commands for headings above and other dates).
 
-import { PREAMBLE } from './tex-preamble.js?v=2026-12-05.18';
-import { layoutTex, sectionTex, sectionDef, nameBlockTex, contactTex, aosTex, datedTex, original } from './tex-layout.js?v=2026-12-05.18';
-import { toTex } from './text.js?v=2026-12-05.18';
-import { grouped, visibleSections, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex } from './model.js?v=2026-12-05.18';
-import { resolveStyle, metrics, fitHeads, formatPubStyled, refMark, aosSections, showNote, runningOf, slotParts, fieldText, sectionOf, withSection, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-05.18';
+import { PREAMBLE } from './tex-preamble.js?v=2026-12-05.19';
+import { layoutTex, sectionTex, sectionDef, nameBlockTex, contactTex, aosTex, datedTex, original } from './tex-layout.js?v=2026-12-05.19';
+import { toTex } from './text.js?v=2026-12-05.19';
+import { grouped, visibleSections, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex } from './model.js?v=2026-12-05.19';
+import { resolveStyle, metrics, fitHeads, formatPubStyled, refMark, aosSections, showNote, runningOf, slotParts, fieldText, sectionOf, withSection, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-05.19';
 
 // Highlighting (only added when something is lit): rows get a cyan band, references a cyan box.
 const HL_MACROS = String.raw`
@@ -19,7 +19,7 @@ const HL_MACROS = String.raw`
 
 }
 \newcommand{\hltalk}[3]{
-\vspace{-.8\baselineskip}
+\ifvmode\vspace{-.8\baselineskip}\fi % (after a margin heading, still in its paragraph: none)
 \begin{tabularx}{\textwidth+6pt}{@{\hspace{0in}} l X}
 \rowcolor{hl}\texttt{#1} \hspace{0pt} & #2 \\
 \rowcolor{hl}& \vspace{-.6\baselineskip} \begin{innerlist}\item[] #3\end{innerlist}

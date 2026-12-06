@@ -3,9 +3,9 @@
 // and first entries, and the lines that weren't placed. Changes go into `fix` and the finder
 // (importfind.js) runs again, so the two sides always agree.
 
-import { findCv, respace } from './importfind.js?v=2026-12-05.18';
-import { KINDS, formatPub, talkTitle } from './model.js?v=2026-12-05.18';
-import { toHtml } from './text.js?v=2026-12-05.18';
+import { findCv, respace } from './importfind.js?v=2026-12-05.19';
+import { KINDS, formatPub, talkTitle } from './model.js?v=2026-12-05.19';
+import { toHtml } from './text.js?v=2026-12-05.19';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const AS = { name: 'Name', contact: 'Contact', title: 'Title', heading: 'Heading', dated: 'Dated', entry: 'Entry', ref: 'Reference',
@@ -93,12 +93,14 @@ export function makeReview(root, { announce }) {
     if (!items || !items.length) return '<p class="rvhint">Empty.</p>';
     const show = items.slice(0, 3).map((it) => {
       if (s.kind === 'publications') return '<div class="ref">' + toHtml(formatPub(it, st.res.cv.person.citeName)) + '</div>';
-      if (s.kind === 'talks') { const e = (it.events || [])[0] || {}; return '<div class="r"><span class="dd">' + esc(e.date) + '</span><span>' + toHtml(talkTitle(it, e)) + (e.venue ? '. ' + toHtml(e.venue) : '') + '</span></div>'; }
+      if (s.kind === 'talks') { const e = (it.events || [])[0] || {}; return '<div class="r"><span class="dd">' + esc(e.date) + '</span><span>' + (e.refereed ? '*' : '') + toHtml(talkTitle(it, e)) + (e.venue ? '. ' + toHtml(e.venue) : '') + '</span></div>'; }
       if (s.kind === 'entries') return (it.group && it === items.find((x) => x.group === it.group) ? '<div class="g">' + toHtml(it.group) + '</div>' : '') + '<div class="r"><span class="dd">' + esc(it.date) + '</span><span>' + toHtml(it.text) + '</span></div>';
       return '<div>' + toHtml(it.text) + '</div>';
     }).join('');
     const more = items.length > 3 ? '<div class="more">and ' + (items.length - 3) + ' more' + (s.kind === 'publications' ? ' · ' + items.filter((x) => x.authors).length + ' of ' + items.length + ' split into authors, year, title' : '') + '</div>' : '';
-    return show + more;
+    // The mark a refereed talk carries, said once.
+    const ref = s.kind === 'talks' && items.slice(0, 3).some((it) => (it.events || []).some((e) => e.refereed)) ? '<div class="more">* marks a refereed (peer-reviewed) talk.</div>' : '';
+    return show + more + ref;
   }
 
   function focusAfter(sel) { const el = root.querySelector(sel); if (el) el.focus(); }

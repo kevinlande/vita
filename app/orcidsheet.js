@@ -2,10 +2,10 @@
 // CV (tick); "Not mine" hides a work for good. Add and update applies the ticked ones as one
 // change (Undo takes it back). The checking itself is in orcid.js.
 
-import { checkOrcid, guessSection, orcidOk } from './orcid.js?v=2026-12-05.18';
-import { newId, today } from './model.js?v=2026-12-05.18';
-import { formatPubStyled, resolveStyle } from './cvstyle.js?v=2026-12-05.18';
-import { toHtml, toPlain } from './text.js?v=2026-12-05.18';
+import { checkOrcid, guessSection, orcidOk } from './orcid.js?v=2026-12-05.19';
+import { newId, today, splitVenue } from './model.js?v=2026-12-05.19';
+import { formatPubStyled, resolveStyle } from './cvstyle.js?v=2026-12-05.19';
+import { toHtml, toPlain } from './text.js?v=2026-12-05.19';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const LABEL = { doi: 'DOI', year: 'Year', venue: 'Venue', status: 'Status' };
@@ -68,13 +68,17 @@ export function makeOrcidSheet(root, { getCv, change, announce, render, toDetail
     root.querySelectorAll('[data-new]').forEach((li) => {
       if (!li.querySelector('[data-pick]').checked) return;
       const a = found.added[+li.dataset.new], s = cv.sections.find((x) => x.id === li.querySelector('[data-sec]').value); if (!s) return;
-      const it = { id: newId(), added: today(), ...a.ref };
+      const it = { id: newId(), added: today(), ...splitVenue(a.ref) };
       s.items.splice(insertAt(s, it), 0, it); added++;
     });
     root.querySelectorAll('[data-chg]').forEach((li) => {
       if (!li.querySelector('[data-pick]').checked) return;
       const c = found.changed[+li.dataset.chg];
-      for (const [k, [, now]] of Object.entries(c.changes)) { if (now) c.it[k] = now; else delete c.it[k]; }
+      // A new venue replaces the journal and volume both (split again when it can be).
+      for (const [k, [, now]] of Object.entries(c.changes)) {
+        if (k === 'venue') { delete c.it.journal; Object.assign(c.it, splitVenue({ venue: now })); continue; }
+        if (now) c.it[k] = now; else delete c.it[k];
+      }
       updated++;
     });
     if (!added && !updated) { announce('Nothing is ticked.'); return; }

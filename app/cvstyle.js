@@ -1,4 +1,4 @@
-import { boldSelf, meFinder, pubVenue, visibleSections } from './model.js?v=2026-12-05.18';
+import { boldSelf, meFinder, pubVenue, visibleSections } from './model.js?v=2026-12-05.19';
 // CV styles: the presets, the options a style is made of, and the pieces of text that
 // change with them (references, refereed marks). Used by render.js (page and PDF),
 // docx.js (Word) and tex.js (.tex), and by the Style panel.
@@ -489,6 +489,17 @@ export const FONTS = {
   sans: { css: '"Helvetica Neue", Helvetica, Arial, sans-serif', word: 'Arial', tex: '\\usepackage[scaled]{helvet}\\renewcommand\\familydefault{\\sfdefault}' },
 };
 export const ACCENTS = { none: '000000', navy: '1F3A68', burgundy: '7A1F2B', green: '2F5D3A', teal: '0D5F63' };
+// WCAG 2.0 contrast of two colours ('RRGGBB'): 1 to 21. Accent text needs 4.5 on white and on a highlight.
+export function contrast(a, b) {
+  const lum = (h) => { const c = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((v) => v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+  const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
+  return (x + 0.05) / (y + 0.05);
+}
+// The accent's lowest contrast against the paper and the given highlight colour (hex), and whether it's too low.
+export function accentContrast(accent, hl = null) {
+  const c = ACCENTS[accent] || '000000', worst = Math.min(contrast(c, 'FFFFFF'), hl ? contrast(c, hl) : 21);
+  return { ratio: Math.round(worst * 10) / 10, low: worst < 4.5 };
+}
 
 // Sections shown as AOS / AOC lines under the header (when aos is 'top').
 export function aosSections(cv, o) {
@@ -538,7 +549,7 @@ function chicagoVenue(v) {
 }
 function tail(p) {
   let s = '';
-  if (p.doi) s += ' [DOI: ' + p.doi + '](https://doi.org/' + p.doi + ')';
+  if (p.doi) s += ' [DOI:\u00a0' + p.doi + '](https://doi.org/' + p.doi + ')';
   if (p.note) s += ' [' + p.note + ']';
   if (p.status) s += ' (' + p.status + ')';
   return s;

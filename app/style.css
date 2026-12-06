@@ -754,7 +754,8 @@ body.moving, body.moving * { -webkit-user-select: none !important; user-select: 
 @media (pointer: coarse) {
   .bar .b.icon { width: 44px; } .b.tb, .bar .b.ghost { height: 44px; }
   .vmore, .cvmore { width: 44px; height: 44px; } .vchip { height: 44px; }
-  .list .grip, .list .eye, .nvrow .grip, .nvrow .eye { min-width: 40px; min-height: 44px; }
+  .list .grip, .list .eye, .nvrow .grip, .nvrow .eye { min-width: 44px; min-height: 44px; }
+  .seg button { height: 44px; min-width: 44px; } .chev { width: 44px; height: 44px; } .sum { min-height: 44px; } .vtb, .vt.on .vtb { min-width: 44px; }
 }
 .mmenu > button:disabled { opacity: .5; cursor: default; }
 /* 16px fields on touch phones, so iOS doesn't zoom in on focus */
@@ -874,3 +875,4 @@ details.paste .acts { margin-top: 6px; }
 .stylep .mmsg:empty { display: none; }
 @media (pointer: coarse) { .stylep .mapply { min-height: 44px; } .stylep .mdel { width: 44px; height: 44px; } .stylep .msave input, .stylep .msave .b { height: 44px; font-size: 16px; } .stylep .mio .linkish { min-height: 44px; } }
 @media (pointer: coarse) { .stylep .now .linkish, .stylep .supd .linkish { padding: 13px 6px; margin: -13px -6px; } }
+.stylep .hint.warn { color: var(--warn); }

@@ -93,14 +93,14 @@ export const PREAMBLE = String.raw`% Based on the CV template Copyright (c) 2007
 }
 
  \newcommand{\talk}[3]{
-\vspace{-.8\baselineskip}
+\ifvmode\vspace{-.8\baselineskip}\fi % (after a margin heading, still in its paragraph: none)
 \begin{tabularx}{\textwidth+6pt}{@{\hspace{0in}} l X}
 \texttt{#1} \hspace{0pt} & #2 \\
 & \vspace{-.6\baselineskip} \begin{innerlist}\item[] #3\end{innerlist}
  \end{tabularx}
 }
 
- \newenvironment{talks}{\vspace{.2\baselineskip}}{\vspace{-1\baselineskip}}
+ \newenvironment{talks}{\ifvmode\vspace{.2\baselineskip}\fi}{\vspace{-1\baselineskip}}
 
 \newenvironment{loneinnerlist}[1][\enskip\textbullet]%
         {\vspace{-\baselineskip}\begin{compactitem}[#1]}

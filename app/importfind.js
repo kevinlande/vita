@@ -13,8 +13,8 @@
 // as: name | contact | title | heading | dated | entry | ref | talk | group | joined |
 //     unplaced | dropped
 
-import { newId, slug, upgrade } from './model.js?v=2026-12-05.18';
-import { parsePub } from './importtex.js?v=2026-12-05.18';
+import { newId, slug, upgrade, splitVenue } from './model.js?v=2026-12-05.19';
+import { parsePub } from './importtex.js?v=2026-12-05.19';
 
 const plain = (md) => String(md || '').replace(/\\([*\[\]\\])/g, '$1').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/\*+/g, '').replace(/\s+/g, ' ').trim();
 const unbold = (md) => String(md || '').replace(/^\*\*([\s\S]*)\*\*$/, '$1').replace(/\*\*/g, '').trim();
@@ -163,13 +163,13 @@ export function parseRef(md) {
   const t = String(md).trim();
   const chicago = /^[^“"(]{3,200}?\.\s+((?:19|20)\d\d[a-z]?|Forthcoming|In press)\.\s/i.test(t);
   const apa = chicago ? null : parsePub(t);
-  if (apa && apa.title) return apa;
+  if (apa && apa.title) return splitVenue(apa);
   const pl = t;
   let m = /^(.{3,200}?)\.\s+((?:19|20)\d\d[a-z]?|Forthcoming|In press|n\.d)\.\s+(.+)$/i.exec(pl);
   if (m && !/[“"]/.test(m[1])) {
     const rest = m[3];
     const q = /^[“"](.+?)[.,]?[”"]\s*(.*)$/.exec(rest) || /^\*(.+?)\*[.,]?\s*(.*)$/.exec(rest) || /^(.+?)\.\s+(.*)$/.exec(rest);
-    if (q) return { authors: m[1].trim().replace(/(\b\p{Lu})$/u, '$1.'), year: m[2], title: q[1].replace(/[.,]$/, '').trim(), venue: q[2].replace(/\.$/, '').trim() };
+    if (q) return splitVenue({ authors: m[1].trim().replace(/(\b\p{Lu})$/u, '$1.'), year: m[2], title: q[1].replace(/[.,]$/, '').trim(), venue: q[2].replace(/\.$/, '').trim() });
   }
   m = /^[“"](.+?)[.,]?[”"][.,]?\s*(.*)$/.exec(pl);
   if (m) {
@@ -178,7 +178,7 @@ export function parseRef(md) {
     if (w) { note = 'with ' + w[1].trim(); rest = rest.replace(w[0], ''); }
     const y = new RegExp(String.raw`[,(\s]*\(?((?:19|20)\d\d|${WORDY})\)?[.,]?`, 'i').exec(rest);
     if (y) { year = y[1]; rest = rest.slice(0, y.index) + rest.slice(y.index + y[0].length); }
-    const p = { authors: '', year: year ? year[0].toUpperCase() + year.slice(1) : '', title: m[1].trim(), venue: rest.replace(/^[\s,.:–-]+|[\s,.]+$/g, '').trim() };
+    const p = splitVenue({ authors: '', year: year ? year[0].toUpperCase() + year.slice(1) : '', title: m[1].trim(), venue: rest.replace(/^[\s,.:–-]+|[\s,.]+$/g, '').trim() });
     if (note) p.note = note;
     return p;
   }
