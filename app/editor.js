@@ -5,13 +5,13 @@
 //   inspector - the fields of whatever is selected, or a form (add a presentation, settings)
 // The same selection drives click-to-edit on the page view (main.js).
 
-import { dashDate, KINDS, formatPub, blankItem, newId, slug, sortNewestFirst, isLit, lastKey, today, inlineSep, splitInlineSection, secTitle } from './model.js?v=2026-12-06.02';
-import { toPlain, toHtml } from './text.js?v=2026-12-06.02';
-import { parsePub } from './importtex.js?v=2026-12-06.02';
-import { cleanOrcid, crossrefWork, toRef, normDoi } from './orcid.js?v=2026-12-06.02';
-import { knownKind } from './importfind.js?v=2026-12-06.02';
-import { icon, KIND_ICON } from './icons.js?v=2026-12-06.02';
-import { currentVersion, inVersion, setIn, talkIn, counts, isFirst } from './versions.js?v=2026-12-06.02';
+import { dashDate, KINDS, formatPub, blankItem, newId, slug, sortNewestFirst, isLit, lastKey, today, inlineSep, splitInlineSection, secTitle } from './model.js?v=2026-12-06.03';
+import { toPlain, toHtml } from './text.js?v=2026-12-06.03';
+import { parsePub } from './importtex.js?v=2026-12-06.03';
+import { cleanOrcid, crossrefWork, toRef, normDoi } from './orcid.js?v=2026-12-06.03';
+import { knownKind } from './importfind.js?v=2026-12-06.03';
+import { icon, KIND_ICON } from './icons.js?v=2026-12-06.03';
+import { currentVersion, inVersion, setIn, talkIn, counts, isFirst } from './versions.js?v=2026-12-06.03';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const LABELS = {
@@ -351,7 +351,7 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
         '<div class="fld"><label for="mv-' + ev.id + '">Belongs to the talk (pick another and press Move)</label><div class="mvrow"><input type="text" id="mv-' + ev.id + '" data-ev-move list="vita-talks" value="' + esc(talk.title) + '">' + btn('ev-move', 'Move') + '</div></div>' +
         '<div class="acts sep">' + delActs(cv, !!ev.hidden, 'ev-del', 'Delete') + '</div></div>';
     }
-    return '<div class="iempty inone" data-key="insp-none">' + icon('pencil') + '<p>Select an entry to edit it.</p><p class="muted">In Page view, click any line of the CV.</p></div>';
+    return '<div class="iempty inone" data-key="insp-none">' + icon('pencil') + (ws.dataset.view === 'both' ? '<p>Select an entry, here or on the page, to edit it.</p>' : '<p>Select an entry to edit it.</p><p class="muted">In Page view, click any line of the CV.</p>') + '</div>';
   }
 
   function datalists(cv) {

@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="vita-version" content="2026-12-06.02">
+<meta name="vita-version" content="2026-12-06.03">
 <title>Vita</title>
 <meta name="description" content="Your CV as data: edit it, print it, export LaTeX.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Vita">
 <link rel="icon" href="app/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="app/icon-180.png">
-<link rel="stylesheet" href="app/style.css?v=2026-12-06.02">
+<link rel="stylesheet" href="app/style.css?v=2026-12-06.03">
 <style id="printcss"></style>
 <script src="config.js"></script>
 <script src="https://accounts.google.com/gsi/client" async></script>
@@ -34,7 +34,7 @@
   window.vitaLoadFail = fail;
 })();
 </script>
-<script type="module" src="app/main.js?v=2026-12-06.02" onerror="vitaLoadFail()"></script>
+<script type="module" src="app/main.js?v=2026-12-06.03" onerror="vitaLoadFail()"></script>
 </head>
 <body>
 <header class="bar">
@@ -61,6 +61,7 @@
   <span class="sp"></span>
   <div class="seg" id="view" role="group" aria-label="View">
     <button type="button" data-view="list" aria-pressed="true" title="Edit (P toggles)">Edit</button>
+    <button type="button" data-view="both" class="vboth" aria-pressed="false" title="The entries and the page side by side (wide screens)">Both</button>
     <button type="button" data-view="page" aria-pressed="false" title="Page (P toggles)">Page</button>
   </div>
   <button type="button" class="b tb" id="styleBtn" aria-pressed="false" aria-controls="stylep"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg><span>Style</span></button>
@@ -136,6 +137,7 @@
   </section>
   <div id="inspGrip" class="inspgrip" role="separator" aria-orientation="vertical" aria-controls="insp" aria-label="Width of the details column" aria-valuemin="280" aria-valuemax="600" aria-valuenow="340" tabindex="0" title="Drag to resize; double-click for the usual width"></div>
   <aside id="insp" class="insp" aria-label="Details"></aside>
+  <div id="sheetGrip" class="sheetgrip" role="separator" aria-orientation="horizontal" aria-controls="insp" aria-label="Height of the details panel" aria-valuemin="120" aria-valuenow="0" tabindex="0" title="Drag to raise or lower; double-click to raise all the way or back"></div>
 </main>
 <div class="menu cvmenuwrap"><div class="pop cvmenu" id="cvmenu" hidden></div></div>
 <div class="scrim" id="newcv" hidden>

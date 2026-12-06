@@ -1,28 +1,28 @@
 // Vita: open the CV (Drive, or ?local for a test copy in this browser), edit it,
 // preview it, save it, and export it.
-import { renderCv, printCss } from './render.js?v=2026-12-06.02';
-import { layPages, clearPages } from './pages.js?v=2026-12-06.02';
-import { toTexFile } from './tex.js?v=2026-12-06.02';
-import { importTex } from './importtex.js?v=2026-12-06.02';
-import { today, upgrade, rangePresets, isLit, HL_COLORS } from './model.js?v=2026-12-06.02';
-import { makeAuth, makeDrive, store } from './google.js?v=2026-12-06.02';
-import { makeDriveStorage, makeLocalStorage, decode, FIRST_TITLE } from './storage.js?v=2026-12-06.02';
-import { toDocx } from './docx.js?v=2026-12-06.02';
-import { defaultStyle } from './importtex.js?v=2026-12-06.02';
-import { makeEditor } from './editor.js?v=2026-12-06.02';
-import { makeStylePanel } from './stylepanel.js?v=2026-12-06.02';
-import { resolveStyle, metrics, styleUpdate, updateStyle } from './cvstyle.js?v=2026-12-06.02';
-import { ensureVersions, syncIn, currentVersion, isFirst, addVersion, removeVersion, setMode, forSave, exportName, versionFromSnapshot, snapshotOf } from './versions.js?v=2026-12-06.02';
-import { icon } from './icons.js?v=2026-12-06.02';
-import { docxLines } from './importdocx.js?v=2026-12-06.02';
-import { pdfLines } from './importpdf.js?v=2026-12-06.02';
-import { checkOrcid, suggestOrcid, orcidOk } from './orcid.js?v=2026-12-06.02';
-import { makeOrcidSheet } from './orcidsheet.js?v=2026-12-06.02';
-import { makeHelp } from './tour.js?v=2026-12-06.02';
-import { makeSplash, remember, recent } from './splash.js?v=2026-12-06.02';
-import { texLines, isVitaTex } from './importtexlines.js?v=2026-12-06.02';
-import { makeReview } from './importreview.js?v=2026-12-06.02';
-import { mergeInto } from './importfind.js?v=2026-12-06.02';
+import { renderCv, printCss } from './render.js?v=2026-12-06.03';
+import { layPages, clearPages } from './pages.js?v=2026-12-06.03';
+import { toTexFile } from './tex.js?v=2026-12-06.03';
+import { importTex } from './importtex.js?v=2026-12-06.03';
+import { today, upgrade, rangePresets, isLit, HL_COLORS } from './model.js?v=2026-12-06.03';
+import { makeAuth, makeDrive, store } from './google.js?v=2026-12-06.03';
+import { makeDriveStorage, makeLocalStorage, decode, FIRST_TITLE } from './storage.js?v=2026-12-06.03';
+import { toDocx } from './docx.js?v=2026-12-06.03';
+import { defaultStyle } from './importtex.js?v=2026-12-06.03';
+import { makeEditor } from './editor.js?v=2026-12-06.03';
+import { makeStylePanel } from './stylepanel.js?v=2026-12-06.03';
+import { resolveStyle, metrics, styleUpdate, updateStyle } from './cvstyle.js?v=2026-12-06.03';
+import { ensureVersions, syncIn, currentVersion, isFirst, addVersion, removeVersion, setMode, forSave, exportName, versionFromSnapshot, snapshotOf } from './versions.js?v=2026-12-06.03';
+import { icon } from './icons.js?v=2026-12-06.03';
+import { docxLines } from './importdocx.js?v=2026-12-06.03';
+import { pdfLines } from './importpdf.js?v=2026-12-06.03';
+import { checkOrcid, suggestOrcid, orcidOk } from './orcid.js?v=2026-12-06.03';
+import { makeOrcidSheet } from './orcidsheet.js?v=2026-12-06.03';
+import { makeHelp } from './tour.js?v=2026-12-06.03';
+import { makeSplash, remember, recent } from './splash.js?v=2026-12-06.03';
+import { texLines, isVitaTex } from './importtexlines.js?v=2026-12-06.03';
+import { makeReview } from './importreview.js?v=2026-12-06.03';
+import { mergeInto } from './importfind.js?v=2026-12-06.03';
 
 const $ = (id) => document.getElementById(id);
 // ?local: a test copy in this browser; ?sample: the made-up sample CV, kept in this browser apart from it.
@@ -81,7 +81,8 @@ function preview() {
 }
 function markPages() {
   const paper = $('paper'), count = $('pcount');
-  if ($('ws').dataset.view !== 'page') { clearPages(paper); count.hidden = true; return; }
+  if ($('ws').dataset.view === 'list') { clearPages(paper); count.hidden = true; return; }
+  fitPage();
   const n = layPages(paper, pageOf);
   count.hidden = !n; if (!n) return;
   count.textContent = n + (n === 1 ? ' page' : ' pages') + (paper.classList.contains('a4') ? ', A4' : ', Letter');
@@ -89,7 +90,7 @@ function markPages() {
 }
 if (document.fonts) document.fonts.ready.then(() => { markPages(); markSel(); });
 // The window grown or shrunk past a phone's width: one long sheet or the pages again.
-{ let t; addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => { if ($('ws').dataset.view === 'page') { markPages(); markSel(); } }, 200); }); }
+{ let t; addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => { if ($('ws').dataset.view !== 'list') { markPages(); markSel(); } }, 200); }); }
 // Click to edit: a click on the page selects that entry (its fields open on the right) and
 // shows a small toolbar over it. Enter or Space does the same from the keyboard.
 $('paper').addEventListener('click', (e) => {
@@ -105,33 +106,46 @@ $('paper').addEventListener('keydown', (e) => {
     const b = $('ptools').querySelector('button:not([hidden])'); if (!$('ptools').hidden && b) b.focus();
   }
 });
+// In Both, the selected row is kept above the details panel that rose under it.
+function aboveSheet(id) {
+  const row = $('list').querySelector('[data-id="' + CSS.escape(id) + '"]'); if (!row) return;
+  const r = row.getBoundingClientRect(), l = $('list').getBoundingClientRect(), top = $('insp').getBoundingClientRect().top - 8;
+  if (r.bottom > top) $('list').scrollTop += r.bottom - top + 24;
+  else if (r.top < l.top) $('list').scrollTop -= l.top - r.top + 8;
+}
 // Outline the selected entry on the page and put the toolbar above it.
+let lastSelId = null;
 function markSel() {
   const paper = $('paper'), tools = $('ptools'), wrap = $('pagewrap');
   for (const el of paper.querySelectorAll('.psel')) el.classList.remove('psel');
   const info = viewing ? null : editor.selInfo();
   const el = info && paper.querySelector('[data-id="' + info.id + '"]');
-  if (!el) { tools.hidden = true; return; }
+  if (!el) { tools.hidden = true; lastSelId = null; return; }
   el.classList.add('psel');
   const q = (k) => tools.querySelector('[data-pt="' + k + '"]');
   q('hl').hidden = !info.hasHl; q('hl').setAttribute('aria-pressed', String(info.lit));
   { const t = info.lit ? 'Remove this entry’s highlight' : 'Highlight this entry'; q('hl').title = t; q('hl').querySelector('.sr-only').textContent = t; }
   q('up').hidden = q('down').hidden = !info.canMove;
   // With the details column open beside the page, Edit would only move focus there; hide it.
-  q('edit').hidden = innerWidth > 1180 && inspOpen;
+  q('edit').hidden = (innerWidth > 1180 && inspOpen) || $('ws').dataset.view === 'both';
   q('up').setAttribute('aria-disabled', String(!info.canUp)); q('down').setAttribute('aria-disabled', String(!info.canDown));
   tools.hidden = false;
-  if (document.getElementById('ws').dataset.view !== 'page') return;
+  if (document.getElementById('ws').dataset.view === 'list') { lastSelId = null; return; }
+  // (In Both, an entry picked in the list is brought into view on the page, once.)
+  if ($('ws').dataset.view === 'both' && info.id !== lastSelId) el.scrollIntoView({ block: 'nearest' });
+  lastSelId = info.id;
   const r = el.getBoundingClientRect(), w = wrap.getBoundingClientRect();
   // Beside the page, level with the entry, when there's room; otherwise above it (below at the top), so it covers as little as it can.
   const pr = paper.getBoundingClientRect();
   let top, left;
   tools.classList.remove('vert');
   const room = pr.right - r.right;   // the page's right margin, beside the entry
-  if (w.right - pr.right < tools.offsetWidth + 16 && room >= 44) {
+  // (In Both the page fills its column: the toolbar goes above the entry.)
+  const both = $('ws').dataset.view === 'both';
+  if (!both && w.right - pr.right < tools.offsetWidth + 16 && room >= 44) {
     tools.classList.add('vert');
     top = r.top - w.top + wrap.scrollTop - 4; left = r.right - w.left + wrap.scrollLeft + (room - tools.offsetWidth) / 2;
-  } else if (w.right - pr.right >= tools.offsetWidth + 16) {
+  } else if (!both && w.right - pr.right >= tools.offsetWidth + 16) {
     top = r.top - w.top + wrap.scrollTop; left = pr.right - w.left + wrap.scrollLeft + 8;
   } else {
     top = r.top - w.top + wrap.scrollTop - tools.offsetHeight - 8;
@@ -184,7 +198,7 @@ function change(kind) {
   if (!$('hlpop').hidden) hlFill();
 }
 function announce(t) { $('sr').textContent = ''; setTimeout(() => { $('sr').textContent = t; }, 30); }
-const editor = makeEditor($('ws'), { getCv: () => cv, change, announce, onSelect: (id, next) => { if (next && !inspOpen) setInsp(true); requestAnimationFrame(markSel); }, sideExtra: () => snapsHtml() + help.footHtml(), sideTop: () => cvsHtml(),
+const editor = makeEditor($('ws'), { getCv: () => cv, change, announce, onSelect: (id, next) => { if (next && !inspOpen) setInsp(true); requestAnimationFrame(markSel); if (id && $('ws').dataset.view === 'both') setTimeout(() => aboveSheet(id), 220); }, sideExtra: () => snapsHtml() + help.footHtml(), sideTop: () => cvsHtml(),
   hlStart: () => { const h = hlState(); h.on = true; h.mode = 'picked'; },
   orcid: { check: (from) => orcidSheet.open({ from }), find: () => suggestOrcid(cv) } });
 // Features and the tour (app/tour.js), from the foot of the sidebar.
@@ -246,35 +260,110 @@ document.addEventListener('keydown', (e) => {
   if (e.altKey && (e.metaKey || e.ctrlKey) && e.code === 'KeyD') { e.preventDefault(); setInsp(!inspOpen); }
 });
 {
-  const g = $('inspGrip');
+  // (In Both the same edge sets the page column's width.)
+  const g = $('inspGrip'), both = () => $('ws').dataset.view === 'both';
   g.addEventListener('pointerdown', (e) => {
     if (e.button !== 0) return;
     e.preventDefault(); g.setPointerCapture(e.pointerId); document.body.classList.add('resizing');
-    const right = $('ws').getBoundingClientRect().right;
-    const move = (ev) => setInspW(right - ev.clientX, false);
+    const right = $('ws').getBoundingClientRect().right, wide = both();
+    const move = (ev) => (wide ? setPageW(right - ev.clientX, false) : setInspW(right - ev.clientX, false));
     const up = () => { g.removeEventListener('pointermove', move); g.removeEventListener('pointerup', up); g.removeEventListener('pointercancel', up);
-      document.body.classList.remove('resizing'); setInspW(parseFloat(getComputedStyle($('ws')).getPropertyValue('--inspw')) || INSP_W); markSel(); };
+      document.body.classList.remove('resizing');
+      if (wide) { setPageW(parseFloat(getComputedStyle($('ws')).getPropertyValue('--pagew')) || PAGE_W); markPages(); }
+      else setInspW(parseFloat(getComputedStyle($('ws')).getPropertyValue('--inspw')) || INSP_W);
+      markSel(); };
     g.addEventListener('pointermove', move); g.addEventListener('pointerup', up); g.addEventListener('pointercancel', up);
   });
-  g.addEventListener('dblclick', () => { setInspW(INSP_W); markSel(); });
+  g.addEventListener('dblclick', () => { if (both()) { setPageW(PAGE_W); markPages(); } else setInspW(INSP_W); markSel(); });
   g.addEventListener('keydown', (e) => {
     const now = +g.getAttribute('aria-valuenow');
-    const to = { ArrowLeft: now + 20, ArrowRight: now - 20, Home: INSP_MAX, End: INSP_MIN }[e.key];
+    const to = both() ? { ArrowLeft: now + 20, ArrowRight: now - 20, Home: pageMax(), End: PAGE_MIN }[e.key] : { ArrowLeft: now + 20, ArrowRight: now - 20, Home: INSP_MAX, End: INSP_MIN }[e.key];
     if (to == null) return;
-    e.preventDefault(); setInspW(to); markSel();
+    e.preventDefault(); if (both()) { setPageW(to); markPages(); } else setInspW(to); markSel();
   });
 }
 
+/* ---------------------------------------------------------------- Both */
+// On wide screens (1400 px and up), Both shows the entries and the page side by side; the
+// details rise from the bottom of the entries' column. The page column's width (its edge) and
+// the panel's height (its grip) are remembered in this browser, and so is choosing Both.
+const wideMQ = matchMedia('(min-width: 1400px)');
+const PAGE_W = 700, PAGE_MIN = 420;
+const pageMax = () => Math.max(PAGE_MIN, $('ws').clientWidth - $('side').offsetWidth - 460);
+function setPageW(px, save = true) {
+  const w = Math.round(Math.max(PAGE_MIN, Math.min(pageMax(), px)));
+  $('ws').style.setProperty('--pagew', w + 'px');
+  const g = $('inspGrip'); g.setAttribute('aria-valuenow', String(w)); g.setAttribute('aria-valuemax', String(pageMax()));
+  if (save) localStorage.setItem('vita.pageW', String(w));
+  fitPage();
+  return w;
+}
+// The page fitted to its column's width (never larger than printed).
+function fitPage() {
+  const ws = $('ws'), wrap = $('pagewrap');
+  if (ws.dataset.view !== 'both' || !pageOf) { ws.style.removeProperty('--pz'); return; }
+  const w = pageOf.m.page.w * 4 / 3, room = (parseFloat(getComputedStyle(ws).getPropertyValue('--pagew')) || wrap.clientWidth) - 48;
+  ws.style.setProperty('--pz', String(Math.min(1, Math.max(.4, room / w)).toFixed(3)));
+}
+// The panel's height: dragged (px, remembered), or raised all the way (double-click).
+function setSheetH(px, save = true) {
+  const ws = $('ws'), max = ws.clientHeight * .9, h = Math.round(Math.max(120, Math.min(max, px)));
+  ws.classList.remove('sheet-up'); ws.style.setProperty('--sheetpx', h + 'px');
+  const g = $('sheetGrip'); g.setAttribute('aria-valuenow', String(h)); g.setAttribute('aria-valuemax', String(Math.round(max)));
+  if (save) localStorage.setItem('vita.sheetH', String(h));
+}
+{
+  const g = $('sheetGrip');
+  g.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    e.preventDefault(); g.setPointerCapture(e.pointerId); document.body.classList.add('resizing');
+    const bottom = $('ws').getBoundingClientRect().bottom;
+    const move = (ev) => setSheetH(bottom - ev.clientY, false);
+    const up = () => { g.removeEventListener('pointermove', move); g.removeEventListener('pointerup', up); g.removeEventListener('pointercancel', up);
+      document.body.classList.remove('resizing'); setSheetH($('insp').offsetHeight); };
+    g.addEventListener('pointermove', move); g.addEventListener('pointerup', up); g.addEventListener('pointercancel', up);
+  });
+  g.addEventListener('dblclick', () => { const ws = $('ws'), up = !ws.classList.contains('sheet-up'); ws.classList.toggle('sheet-up', up); announce(up ? 'Details raised' : 'Details lowered'); });
+  g.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { e.preventDefault(); editor.deselect(); return; }
+    const now = $('insp').offsetHeight, max = $('ws').clientHeight * .9;
+    const to = { ArrowUp: now + 40, ArrowDown: now - 40, Home: max, End: 120 }[e.key];
+    if (to == null) return;
+    e.preventDefault(); setSheetH(to);
+  });
+}
+setPageW(+localStorage.getItem('vita.pageW') || PAGE_W, false);
+if (+localStorage.getItem('vita.sheetH')) setSheetH(+localStorage.getItem('vita.sheetH'), false);
+// Too narrow for Both: Edit instead (and Both again when there's room, if it was chosen).
+wideMQ.addEventListener('change', () => {
+  const v = $('ws').dataset.view;
+  if (!wideMQ.matches && v === 'both') setView('list', true);
+  else if (wideMQ.matches && v === 'list' && localStorage.getItem('vita.both') === '1' && !styling() && !viewing) setView('both', true);
+});
+
 /* ---------------------------------------------------------------- view */
-// List: the chosen section's entries. Page: the CV itself, click any line to edit it.
-function setView(v) {
+// List: the chosen section's entries. Page: the CV itself, click any line to edit it. Both: side by side.
+function setView(v, quiet) {
   const ws = $('ws');
+  if (v === 'both' && !wideMQ.matches) v = 'list';
+  const was = ws.dataset.view;
   ws.dataset.view = v;
+  if ((was === 'both') !== (v === 'both') && cv) editor.render();
   if (ws.dataset.pane === 'side') ws.dataset.pane = 'main';
   for (const b of document.querySelectorAll('#view button')) b.setAttribute('aria-pressed', String(b.dataset.view === v));
-  if (v === 'page') requestAnimationFrame(() => { markPages(); markSel(); });
+  $('inspGrip').setAttribute('aria-label', v === 'both' ? 'Width of the page' : 'Width of the details column');
+  { const g = $('inspGrip'), w = v === 'both' ? parseFloat(getComputedStyle(ws).getPropertyValue('--pagew')) : parseFloat(getComputedStyle(ws).getPropertyValue('--inspw'));
+    if (w) g.setAttribute('aria-valuenow', String(Math.round(w))); }
+  if (!quiet) lastSelId = null;
+  fitPage();
+  if (v !== 'list') requestAnimationFrame(() => { markPages(); markSel(); });
 }
-$('view').addEventListener('click', (e) => { const b = e.target.closest('[data-view]'); if (!b) return; if (styling()) closeStyle(); if (viewing && b.dataset.view === 'list') closeSnap(); setView(b.dataset.view); });
+$('view').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-view]'); if (!b) return;
+  if (styling()) closeStyle(); if (viewing && b.dataset.view !== 'page') closeSnap();
+  localStorage.setItem('vita.both', b.dataset.view === 'both' ? '1' : '0');
+  setView(b.dataset.view);
+});
 document.addEventListener('keydown', (e) => {
   if (e.key.toLowerCase() !== 'p' || e.metaKey || e.ctrlKey || e.altKey || sheetOpen() || e.target.matches('input, textarea, select, [contenteditable]')) return;
   e.preventDefault();
@@ -969,6 +1058,7 @@ function show(next, where) {
   cv = ensureVersions(upgrade(next)); viewing = null; $('ws').classList.remove('snapview'); $('snapbar').hidden = true;
   cvId = storage.currentId ? storage.currentId() : null; snapshot(); undo.length = redo.length = 0; buttons(); renderTabs();
   $('ws').classList.remove('setting-up'); cvTools(true);
+  if (wideMQ.matches && localStorage.getItem('vita.both') === '1' && $('ws').dataset.view === 'list') setView('both', true);
   editor.render(); preview();
   $('status').title = 'Kept in ' + where;
   loadSnaps(); loadCvs();
@@ -998,6 +1088,7 @@ function cvTools(on) {
 let setupFolder = null;   // {id, name} chosen in the picker; null: a new "Vita" folder
 function showSetup() {
   status('Not set up yet');
+  if ($('ws').dataset.view === 'both') setView('list', true);
   $('ws').classList.add('setting-up');
   $('side').innerHTML = ''; $('insp').innerHTML = '';
   $('list').innerHTML = '<section class="setup" aria-labelledby="setupH">' +

@@ -2,7 +2,7 @@
 // spotlight on one part of Vita at a time). Both open from the foot of the sidebar.
 // Keep FEATURES and TOUR_STEPS up to date as features come and go.
 
-import { icon } from './icons.js?v=2026-12-06.02';
+import { icon } from './icons.js?v=2026-12-06.03';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -19,6 +19,7 @@ export const FEATURES = [
     ['Sections', 'Your sections in the order they print: drag one by its grip (or use the arrow keys) to move it. Add a section of dated entries, publications, talks, a list or text. Its settings: title, note, kind, two columns.', 'The sidebar; the sliders by a section’s name', 'bullets', 'reorder add section kind settings'],
     ['Entries and their details', 'Select an entry to edit its fields in the details column on the right. Drag its edge to make it wider; ⌥⌘D hides or shows it.', 'The Edit column; the details column', 'pencil', 'edit fields inspector column'],
     ['The page', 'The CV as it will print, page by page. Click any line to edit, highlight, leave out or move it.', 'Edit | Page at the top (P switches)', 'page', 'preview print view pages'],
+    ['Both, on a wide screen', 'Your entries and the page side by side: select an entry in either and it’s marked in both, with its details rising from the bottom of the entries. Drag the page’s edge to give it more room, and the details’ grip to raise them; Vita remembers both.', 'Edit | Both | Page at the top (1400 px wide or more)', 'page', 'side by side split wide screen preview layout'],
     ['Your details', 'Name, the name to bold in author lists, address, e-mail, website and ORCID iD.', 'Your details, at the top of the sidebar', 'person', 'name address email website orcid'],
     ['Publications', 'Authors, year, title, journal, volume and pages, DOI. Paste a citation, or just its DOI, and the fields are filled in from Crossref.', 'A publications section; Paste a citation', 'book', 'references doi crossref paste journal'],
     ['Talks', 'Each talk with its presentations: date, event, format, co-presenters, peer reviewed. Typing suggests talks and venues you’ve given before. Join two talks, or move a presentation to another. Print by date or by talk.', 'A talks section', 'mic', 'presentations conferences colloquium invited refereed'],
@@ -51,7 +52,7 @@ export const TOUR_STEPS = [
   { sel: '#side', pane: 'side', title: 'Your CVs and sections', text: 'Your CVs at the top, then Your details and the sections in the order they print. Drag a section by its grip to move it; the eye leaves it out. Snapshots are listed below them.' },
   { sel: '#list', view: 'list', pane: 'main', title: 'Your entries', text: 'Every section and its entries. Select one to edit it; drag to reorder, or Sort newest first. The sliders by a section’s name open its settings.' },
   { sel: '#insp', view: 'list', pane: 'insp', title: 'The details', text: 'The selected entry’s fields. Publications fill in from a pasted citation or DOI. Drag the column’s edge to widen it; ⌥⌘D hides it.' },
-  { sel: '#view', title: 'Edit and Page', text: 'Page shows the CV as it will print, page by page. Click any line on it to edit, highlight, leave out or move it. P switches.' },
+  { sel: '#view', title: 'Edit and Page', text: 'Page shows the CV as it will print, page by page. Click any line on it to edit, highlight, leave out or move it. P switches. On a wide screen, Both puts your entries and the page side by side, with the details rising from the bottom.' },
   { sel: '#vtabs', title: 'Versions', text: 'The same CV cut for one use, such as two pages for a grant. Each version has its own entries, order, highlighting and section titles; an edit to an entry shows in all of them.' },
   { sel: '#styleBtn', title: 'Style', text: 'The layout, type, page, headings, name block, running head and foot, and colour; a section can have its own. Save a style to a file to use again.' },
   { sel: '#hlBtn', title: 'Highlight recent work', text: 'Shade the work from a period, as for a merit or tenure review, so a reader sees what’s new.' },
