@@ -1,29 +1,29 @@
 // Vita: open the CV (Drive, or ?local for a test copy in this browser), edit it,
 // preview it, save it, and export it.
-import { renderCv, printCss } from './render.js?v=2026-12-06.08';
-import { layPages, clearPages } from './pages.js?v=2026-12-06.08';
-import { toTexFile } from './tex.js?v=2026-12-06.08';
-import { importTex } from './importtex.js?v=2026-12-06.08';
-import { today, upgrade, rangePresets, isLit, HL_COLORS, hlHex } from './model.js?v=2026-12-06.08';
-import { makeAuth, makeDrive, store } from './google.js?v=2026-12-06.08';
-import { makeDriveStorage, makeLocalStorage, decode, FIRST_TITLE } from './storage.js?v=2026-12-06.08';
-import { toDocx } from './docx.js?v=2026-12-06.08';
-import { defaultStyle } from './importtex.js?v=2026-12-06.08';
-import { makeEditor } from './editor.js?v=2026-12-06.08';
-import { makeStylePanel } from './stylepanel.js?v=2026-12-06.08';
-import { resolveStyle, metrics, styleUpdate, updateStyle } from './cvstyle.js?v=2026-12-06.08';
-import { ensureVersions, syncIn, currentVersion, isFirst, addVersion, removeVersion, setMode, forSave, exportName, versionFromSnapshot, snapshotOf } from './versions.js?v=2026-12-06.08';
-import { icon } from './icons.js?v=2026-12-06.08';
-import { docxLines } from './importdocx.js?v=2026-12-06.08';
-import { pdfLines } from './importpdf.js?v=2026-12-06.08';
-import { checkOrcid, suggestOrcid, orcidOk } from './orcid.js?v=2026-12-06.08';
-import { makeOrcidSheet } from './orcidsheet.js?v=2026-12-06.08';
-import { makeHelp } from './tour.js?v=2026-12-06.08';
-import { makeSettings } from './settings.js?v=2026-12-06.08';
-import { makeSplash, remember, recent } from './splash.js?v=2026-12-06.08';
-import { texLines, isVitaTex } from './importtexlines.js?v=2026-12-06.08';
-import { makeReview } from './importreview.js?v=2026-12-06.08';
-import { mergeInto } from './importfind.js?v=2026-12-06.08';
+import { renderCv, printCss } from './render.js?v=2026-12-06.09';
+import { layPages, clearPages } from './pages.js?v=2026-12-06.09';
+import { toTexFile } from './tex.js?v=2026-12-06.09';
+import { importTex } from './importtex.js?v=2026-12-06.09';
+import { today, upgrade, rangePresets, isLit, HL_COLORS, hlHex } from './model.js?v=2026-12-06.09';
+import { makeAuth, makeDrive, store } from './google.js?v=2026-12-06.09';
+import { makeDriveStorage, makeLocalStorage, decode, FIRST_TITLE } from './storage.js?v=2026-12-06.09';
+import { toDocx } from './docx.js?v=2026-12-06.09';
+import { defaultStyle } from './importtex.js?v=2026-12-06.09';
+import { makeEditor } from './editor.js?v=2026-12-06.09';
+import { makeStylePanel } from './stylepanel.js?v=2026-12-06.09';
+import { resolveStyle, metrics, styleUpdate, updateStyle } from './cvstyle.js?v=2026-12-06.09';
+import { ensureVersions, syncIn, currentVersion, isFirst, addVersion, removeVersion, setMode, forSave, exportName, versionFromSnapshot, snapshotOf } from './versions.js?v=2026-12-06.09';
+import { icon } from './icons.js?v=2026-12-06.09';
+import { docxLines } from './importdocx.js?v=2026-12-06.09';
+import { pdfLines } from './importpdf.js?v=2026-12-06.09';
+import { checkOrcid, suggestOrcid, orcidOk } from './orcid.js?v=2026-12-06.09';
+import { makeOrcidSheet } from './orcidsheet.js?v=2026-12-06.09';
+import { makeHelp } from './tour.js?v=2026-12-06.09';
+import { makeSettings } from './settings.js?v=2026-12-06.09';
+import { makeSplash, remember, recent } from './splash.js?v=2026-12-06.09';
+import { texLines, isVitaTex } from './importtexlines.js?v=2026-12-06.09';
+import { makeReview } from './importreview.js?v=2026-12-06.09';
+import { mergeInto } from './importfind.js?v=2026-12-06.09';
 
 const $ = (id) => document.getElementById(id);
 // ?local: a test copy in this browser; ?sample: the made-up sample CV, kept in this browser apart from it.

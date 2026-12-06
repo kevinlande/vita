@@ -2,7 +2,7 @@
 // spotlight on one part of Vita at a time). Both open from the foot of the sidebar.
 // Keep FEATURES and TOUR_STEPS up to date as features come and go.
 
-import { icon } from './icons.js?v=2026-12-06.08';
+import { icon } from './icons.js?v=2026-12-06.09';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -16,7 +16,7 @@ export const FEATURES = [
     ['Saved as you go', 'Each change is saved to Google Drive a moment later, with a copy each day in “Vita backups”. The word by the name says where it stands.', 'Beside Vita’s name, at the top left', 'sync', 'save autosave backup'],
   ] },
   { area: 'Editing', items: [
-    ['Sections', 'Your sections in the order they print: drag one by its grip, or press and hold it until it lifts, to move it (or use the arrow keys on the grip). Add a section of dated entries, publications, talks, a list or text. Its settings: title, note, kind, two columns.', 'The sidebar; the sliders by a section’s name', 'bullets', 'reorder add section kind settings'],
+    ['Sections', 'Your sections in the order they print: drag one by its grip, or press and hold it until it lifts, to move it (or use the arrow keys on the grip). In the list, a section’s header moves it the same way. Add a section of dated entries, publications, talks, a list or text. Its settings: title, note, kind, two columns.', 'The sidebar; the sliders by a section’s name', 'bullets', 'reorder add section kind settings'],
     ['Groups and subgroups', 'Headings over a section’s entries, such as Degrees and Other training under Education, with italic subgroups inside them. Add, by the section’s name, makes one, named where it will sit. Click a heading to rename it; drag or hold it to move it with its entries; its + adds to it. An entry’s In menu moves it to another group.', 'Add, by each section’s name; the headings in the list', 'group', 'group subgroup heading degrees category'],
     ['Entries and their details', 'Select an entry to edit its fields in the details column on the right. Drag its edge to make it wider; ⌥⌘D hides or shows it.', 'The Edit column; the details column', 'pencil', 'edit fields inspector column'],
     ['The page', 'The CV as it will print, page by page. Click any line to edit, highlight, leave out or move it.', 'Edit | Both | Page at the top (P switches to and from Page)', 'page', 'preview print view pages'],

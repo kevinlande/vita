@@ -2,8 +2,8 @@
 // print check, test/print-check.html, runs the same code). Breaks are worked out from the page,
 // a spacer before the entry that starts each page makes the gap between sheets, and each sheet
 // carries the header and footer it prints with. Print CSS hides the sheets and spacers.
-import { runningSlots, slotText } from './render.js?v=2026-12-06.08';
-import { FONTS } from './cvstyle.js?v=2026-12-06.08';
+import { runningSlots, slotText } from './render.js?v=2026-12-06.09';
+import { FONTS } from './cvstyle.js?v=2026-12-06.09';
 
 // Where the pages will break when printed, worked out from the page (the margins metrics() gives the print
 // CSS sets): rows, references and talks aren't split, and a heading stays with what follows.

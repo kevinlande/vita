@@ -5,14 +5,14 @@
 //   inspector - the fields of whatever is selected, or a form (add a presentation, settings)
 // The same selection drives click-to-edit on the page view (main.js).
 
-import { dashDate, KINDS, formatPub, blankItem, newId, slug, sortNewestFirst, isLit, lastKey, today, inlineSep, splitInlineSection, secTitle } from './model.js?v=2026-12-06.08';
-import { toPlain, toHtml } from './text.js?v=2026-12-06.08';
-import { parsePub } from './importtex.js?v=2026-12-06.08';
-import { cleanOrcid, crossrefWork, toRef, normDoi } from './orcid.js?v=2026-12-06.08';
-import { knownKind } from './importfind.js?v=2026-12-06.08';
-import { icon, KIND_ICON } from './icons.js?v=2026-12-06.08';
-import { currentVersion, inVersion, setIn, talkIn, counts, isFirst } from './versions.js?v=2026-12-06.08';
-import { runAt, places, moveTo, stepItem, stepRun, drop } from './groups.js?v=2026-12-06.08';
+import { dashDate, KINDS, formatPub, blankItem, newId, slug, sortNewestFirst, isLit, lastKey, today, inlineSep, splitInlineSection, secTitle } from './model.js?v=2026-12-06.09';
+import { toPlain, toHtml } from './text.js?v=2026-12-06.09';
+import { parsePub } from './importtex.js?v=2026-12-06.09';
+import { cleanOrcid, crossrefWork, toRef, normDoi } from './orcid.js?v=2026-12-06.09';
+import { knownKind } from './importfind.js?v=2026-12-06.09';
+import { icon, KIND_ICON } from './icons.js?v=2026-12-06.09';
+import { currentVersion, inVersion, setIn, talkIn, counts, isFirst } from './versions.js?v=2026-12-06.09';
+import { runAt, places, moveTo, stepItem, stepRun, drop } from './groups.js?v=2026-12-06.09';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const LABELS = {
@@ -212,8 +212,9 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
   }
   function listSection(cv, s, f) {
     const lit = litCount(s, cv), talks = s.kind === 'talks', hid = 'lt-' + esc(s.id);
-    let h = '<section class="lsec' + (s.hidden ? ' hid' : '') + '" id="ls-' + esc(s.id) + '" data-sec="' + esc(s.id) + '" aria-labelledby="' + hid + '"><div class="lhead" data-sec="' + esc(s.id) + '" data-key="lh-' + esc(s.id) + '">' +
-      '<h2 class="ltitle" id="' + hid + '">' + esc(toPlain(secTitle(s))) + '</h2>' + hidTag(s.hidden) +
+    // (A section's header is grabbed by its grip, or held, to move the whole section, as in the sidebar.)
+    let h = '<section class="lsec' + (s.hidden ? ' hid' : '') + '" id="ls-' + esc(s.id) + '" data-sec="' + esc(s.id) + '" data-key="' + esc(s.id) + '" aria-labelledby="' + hid + '"><div class="lhead" data-sec="' + esc(s.id) + '" data-key="lh-' + esc(s.id) + '">' +
+      grip('the section ' + toPlain(secTitle(s)), !f) + '<h2 class="ltitle" id="' + hid + '">' + esc(toPlain(secTitle(s))) + '</h2>' + hidTag(s.hidden) +
       '<span class="cnt">' + countOf(s) + (lit ? ' · ' + hlDot(lit) + ' ' + lit + ' highlighted' : '') + '</span><span class="sp"></span>';
     if (talks) {
       h += '<span class="seg" role="group" aria-label="Print talks">' +
@@ -961,16 +962,18 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
     arr.splice(to, 0, arr.splice(from, 1)[0]);
     const name = li.querySelector('.t, .m');
     announce('Moved ' + (name ? name.textContent : 'it') + ' to position ' + (to + 1) + ' of ' + arr.length);
-    change(); refocus = (key === 'sections' ? '#side ' : '#list ') + '[data-key="' + CSS.escape(li.dataset.key) + '"] .grip'; render();
+    change(); refocus = (side.contains(li) ? '#side ' : '#list ') + '[data-key="' + CSS.escape(li.dataset.key) + '"] .grip'; render();
     return true;
   }
   const rowsOf = (ul) => [...ul.children].filter((x) => x.dataset.key);
+  // The row a grip moves: a section header's grip moves its whole section.
+  const rowOfGrip = (h) => (h.parentElement.classList.contains('lhead') ? h.closest('.lsec') : h.closest('[data-key]'));
 
   ws.addEventListener('keydown', (e) => {
     const h = e.target.closest('[data-drag]'); if (!h) return;
     if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
     e.preventDefault();
-    const li = h.closest('[data-key]'), ul = li.parentElement;
+    const li = rowOfGrip(h), ul = li.parentElement;
     if (ul.dataset.list.startsWith('items:')) { stepInList(ul, li, e.key === 'ArrowUp' ? -1 : 1); return; }
     const sibs = rowsOf(ul), i = sibs.indexOf(li);
     moveIn(ul.dataset.list, i, i + (e.key === 'ArrowUp' ? -1 : 1), li);
@@ -1005,18 +1008,18 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
   ws.addEventListener('pointerdown', (e) => {
     const h = e.target.closest('[data-drag]'); if (!h || e.button > 0) return;
     e.preventDefault();
-    drag(h, h.closest('[data-key]'), e);
+    drag(h, rowOfGrip(h), e);
   });
 
   // A section in the sidebar, or an entry or talk in the list, can be grabbed by holding it as well
   // as by its handle: after a moment's press without moving, the row lifts and follows the pointer.
   // A press that moves first is a scroll (or a click, if let go quickly).
   let held = false;
-  const HOLDABLE = '[data-list="sections"] > .nvrow > .nv, .items > li[data-key] > .line > .sum, .items > li[data-head] > .ght';
+  const HOLDABLE = '[data-list="sections"] > .nvrow > .nv, .items > li[data-key] > .line > .sum, .items > li[data-head] > .ght, .lsec > .lhead > .ltitle';
   ws.addEventListener('pointerdown', (e) => {
     const b = e.target.closest(HOLDABLE); if (!b || e.button > 0) return;
-    const li = b.closest('li[data-key]');
-    if (!li.querySelector(':scope > [data-drag], :scope > .line > [data-drag]')) return;   // (not while finding)
+    const li = b.closest('li[data-key], .lsec');
+    if (!li.querySelector(':scope > [data-drag], :scope > .line > [data-drag], :scope > .lhead > [data-drag]')) return;   // (not while finding)
     const x0 = e.clientX, y0 = e.clientY;
     const quit = () => { clearTimeout(t); b.removeEventListener('pointermove', far); b.removeEventListener('pointerup', quit); b.removeEventListener('pointercancel', quit); };
     const far = (ev) => { if (Math.hypot(ev.clientX - x0, ev.clientY - y0) > 8) quit(); };

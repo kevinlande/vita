@@ -262,7 +262,15 @@ body.resizing .paper, body.resizing .list { pointer-events: none; }
 .newh .acts { margin-top: 8px; }
 @media (pointer: coarse) { .items .gh .hadd { min-width: 44px; min-height: 44px; } .items .gh .ght, .addmenu .mi { min-height: 44px; } }
 /* (A held row: no text-selection callout while the press waits to lift it.) */
-[data-list="sections"] .nv, .list .sum { -webkit-touch-callout: none; }
+[data-list="sections"] .nv, .list .sum, .lhead .ltitle { -webkit-touch-callout: none; }
+/* A section header's grip sits in its left margin, shown on hover (always on touch screens). */
+.lhead > .grip { position: absolute; left: 1px; top: 50%; transform: translateY(-50%); width: 18px; opacity: 0; }
+.lhead > .grip:focus-visible { opacity: 1; }
+@media (hover: hover) { .lhead:hover > .grip { opacity: 1; } }
+@media (hover: none) { .lhead > .grip { opacity: 1; } }
+/* (On touch screens, hold the section's name instead: a 44px grip would cover it.) */
+@media (pointer: coarse) { .lhead > .grip { display: none; } }
+.lhead .ltitle { -webkit-user-select: none; user-select: none; }
 .grip, .eye, .chev, .nv, .sum { -webkit-user-select: none; user-select: none; }
 body.moving, body.moving * { -webkit-user-select: none !important; user-select: none !important; cursor: grabbing !important; }
 
