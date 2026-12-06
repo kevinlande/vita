@@ -7,11 +7,11 @@
 import { OPTIONS, PRESETS, SIZES, resolveStyle, matchPreset, styleFor, styleFrom, styleUpdate, updateStyle,
   sizeNow, setSize, resetSize, resetStyle, changes, limitsOf, upgradeStyle, MM_PER, ACCENTS,
   setRunning, runningOf, slotParts, fieldText, TOKENS, SECTION_SIZES, SECTION_PLACES, withSection, setSectionValue, sectionSizeNow, aosSections,
-  styleFile, readStyleFile, applyStyle, sameStyle, HEAD_KEYS, CONTACT, styleValueNow, setStyleValue, fitHeads, metrics, accentContrast } from './cvstyle.js?v=2026-12-06.06';
-import { today, visibleSections, hlHex, secTitle } from './model.js?v=2026-12-06.06';
-import { toPlain } from './text.js?v=2026-12-06.06';
-import { renderCv } from './render.js?v=2026-12-06.06';
-import { icon } from './icons.js?v=2026-12-06.06';
+  styleFile, readStyleFile, applyStyle, sameStyle, HEAD_KEYS, CONTACT, styleValueNow, setStyleValue, fitHeads, metrics, accentContrast } from './cvstyle.js?v=2026-12-06.07';
+import { today, visibleSections, hlHex, secTitle } from './model.js?v=2026-12-06.07';
+import { toPlain } from './text.js?v=2026-12-06.07';
+import { renderCv } from './render.js?v=2026-12-06.07';
+import { icon } from './icons.js?v=2026-12-06.07';
 
 const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 const OPT = Object.fromEntries(OPTIONS.flatMap((g) => g.items).map((x) => [x.k, x]));
@@ -54,7 +54,8 @@ function sample(cv) {
 
 export function makeStylePanel(el, { getCv, change, onClose, onPeek }) {
   let thumbs = '';
-  const closed = new Set(['sections']);   // groups the user folded (one section's changes start folded)
+  // Groups folded: all but the first start folded, so the panel opens short; the user's own folding is kept.
+  const closed = new Set(['sections', ...GROUPS.slice(1).map((g) => g.id)]);
   let pick = null;                        // the section whose own changes are shown
   const unit = () => UNITS[ls('vita.styleUnit', 'mm')] || 'mm';
   const exact = () => ls('vita.styleExact', '0') === '1';

@@ -2,7 +2,7 @@
 // spotlight on one part of Vita at a time). Both open from the foot of the sidebar.
 // Keep FEATURES and TOUR_STEPS up to date as features come and go.
 
-import { icon } from './icons.js?v=2026-12-06.06';
+import { icon } from './icons.js?v=2026-12-06.07';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -43,7 +43,7 @@ export const FEATURES = [
     ['Word', 'A Word file laid out like the page, with real heading styles, downloaded or saved in Google Drive.', 'Export › Download Word, or Save Word to Drive', 'download', 'docx word microsoft'],
     ['LaTeX', 'A .tex file in the same style, to compile or change yourself.', 'Export › Download LaTeX, or Save LaTeX to Drive', 'download', 'tex latex pdflatex'],
     ['Your data', 'The whole CV as a .json file, to keep or to open in Vita elsewhere.', 'Export › Download data', 'download', 'json backup'],
-    ['ORCID', 'With your ORCID iD, Vita checks once a day for new publications and changes to yours (a new DOI, a year, published at last). You choose what goes in.', 'The ORCID button on Publications; Your details', 'sync', 'orcid publications update crossref'],
+    ['ORCID', 'With your ORCID iD, Vita checks once a day for new publications and changes to yours (a new DOI, a year, published at last). You choose what goes in.', 'The ORCID button on Publications, once you’ve added your iD; Your details', 'sync', 'orcid publications update crossref'],
   ] },
 ];
 
@@ -52,7 +52,7 @@ export const FEATURES = [
 export const TOUR_STEPS = [
   { title: 'Welcome to Vita', text: 'A quick look round. Next and Back (or the arrow keys) go through it; Esc ends it. Nothing is changed.' },
   { sel: '#side', pane: 'side', title: 'Your CVs and sections', text: 'Your CVs at the top, then Your details and the sections in the order they print. Drag a section by its grip to move it; the eye leaves it out. Snapshots are listed below them.' },
-  { sel: '#list', view: 'list', pane: 'main', title: 'Your entries', text: 'Every section and its entries. Select one to edit it; drag to reorder, or Sort newest first. The sliders by a section’s name open its settings.' },
+  { sel: '#list', view: 'list', pane: 'main', title: 'Your entries', text: 'Every section and its entries. Select one to edit it; drag to reorder. The sliders by a section’s name open its settings, where Sort newest first is.' },
   { sel: '#insp', view: 'list', pane: 'insp', title: 'The details', text: 'The selected entry’s fields. Publications fill in from a pasted citation or DOI. Drag the column’s edge to widen it; ⌥⌘D hides it.' },
   { sel: '#view', title: 'Edit and Page', text: 'Page shows the CV as it will print, page by page. Click any line on it to edit, highlight, leave out or move it. P switches. On a wide screen, Both puts your entries and the page side by side, with the details rising from the bottom.' },
   { sel: '#vtabs', title: 'Versions', text: 'The same CV cut for one use, such as two pages for a grant. Each version has its own entries, order, highlighting and section titles; an edit to an entry shows in all of them.' },

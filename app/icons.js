@@ -19,7 +19,7 @@ const P = {
   x: '<path d="M6 6l12 12M18 6L6 18"/>',
   undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>',
   redo: '<path d="M15 14l5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/>',
-  marker: '<path d="M15 4l5 5-9 9H6v-5l9-9z"/><path d="M4 21h8"/>',
+  marker: '<path d="M14.5 3.5l6 6-7 7-6-6z"/><path d="M7.5 10.5L5 16l3 3 5.5-2.5"/><path d="M5 16l-2.5 2.5L4 20h3"/><path d="M14 21h7"/>',
   download: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
   pencil: '<path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/>',
   up: '<path d="M12 19V5M6 11l6-6 6 6"/>',

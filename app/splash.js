@@ -3,14 +3,14 @@
 // "Welcome back" with the CVs this device remembers (recent(), cleared on Sign out).
 // Only its buttons sign in: the page is [data-quiet] to google.js's tap-to-sign-in.
 
-import { store } from './google.js?v=2026-12-06.06';
+import { store } from './google.js?v=2026-12-06.07';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const svg = (d) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
 const G = '<svg class="g" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.3l7.9 6.2C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.8c4.3-4 6.9-9.9 6.9-17.2z"/><path fill="#FBBC05" d="M10.5 28.5c-.5-1.4-.8-2.9-.8-4.5s.3-3.1.8-4.5l-7.9-6.2C.9 16.6 0 20.2 0 24s.9 7.4 2.6 10.7l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.8c-2.1 1.4-4.8 2.3-8.5 2.3-6.3 0-11.6-4.2-13.5-10l-7.9 6.2C6.6 42.6 14.6 48 24 48z"/></svg>';
 const LOCK = svg('<path d="M7 10.5V8a5 5 0 0 1 10 0v2.5M5.5 10.5h13v9.5h-13z"/>');
 
-// What this device remembers of the CVs last opened here: [{ title, versions, opened }].
+// What this device remembers of the CVs last opened here: [{ id, title, versions, opened }].
 export const recent = () => store.get('recent', []);
 export function remember(list) { store.set('recent', list && list.length ? list.slice(0, 6) : null); }
 
@@ -42,8 +42,8 @@ export function makeSplash(root, { returning, onSignIn, onAnother, sampleUrl = '
     if (returning() || list.length) {
       return '<div class="sback-page"><div class="stop"><img src="app/favicon.svg" alt="" width="26" height="26"><span class="sword">Vita</span></div>' +
         '<div class="smid"><div class="sbox"><h1>Welcome back</h1><p class="ssub">Sign in again to open your CVs. Google asks every so often; nothing is lost.</p>' +
-        (list.length ? '<ul class="scvs" aria-label="CVs opened on this device">' + list.map((x) => '<li><span class="sic" aria-hidden="true"></span><span><b>' + esc(x.title) + '</b><small>' +
-          esc([(x.versions || []).join(', '), x.opened && 'opened ' + fmt(x.opened)].filter(Boolean).join(' · ')) + '</small></span><span class="swhere">In Google Drive</span></li>').join('') + '</ul>' : '') +
+        (list.length ? '<ul class="scvs" aria-label="CVs opened on this device">' + list.map((x) => '<li><button type="button" class="scv" data-signin' + (x.id ? ' data-cv="' + esc(x.id) + '"' : '') + '><span class="sic" aria-hidden="true"></span><span><b>' + esc(x.title) + '</b><small>' +
+          esc([(x.versions || []).join(', '), x.opened && 'opened ' + fmt(x.opened)].filter(Boolean).join(' · ')) + '</small></span><span class="swhere">Open</span></button></li>').join('') + '</ul>' : '') +
         '<button type="button" class="gbtn" data-signin>' + G + 'Continue with Google</button>' +
         '<p class="sstatus" role="status"></p>' +
         '<p class="spriv">A different Google account? <button type="button" class="slnk" data-another>Use another account</button></p></div></div>' +
@@ -56,7 +56,7 @@ export function makeSplash(root, { returning, onSignIn, onAnother, sampleUrl = '
       '<ul class="spts">' +
       '<li><i>' + svg('<path d="M12 3v11M7 9l5 5 5-5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/>') + '</i><span><b>Start from the CV you have.</b> Bring in a Word file, a PDF or LaTeX, and check how it was read before anything is saved.</span></li>' +
       '<li><i>' + svg('<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>') + '</i><span><b>A version for each use.</b> Two pages for a grant, the full one for tenure; an edit shows in all of them.</span></li>' +
-      '<li><i>' + svg('<path d="M15 4l5 5-9 9H6v-5l9-9z"/><path d="M4 21h8"/>') + '</i><span><b>Show what’s new.</b> Shade the work since your last review.</span></li>' +
+      '<li><i>' + svg('<path d="M14.5 3.5l6 6-7 7-6-6z"/><path d="M7.5 10.5L5 16l3 3 5.5-2.5"/><path d="M5 16l-2.5 2.5L4 20h3"/><path d="M14 21h7"/>') + '</i><span><b>Show what’s new.</b> Shade the work since your last review.</span></li>' +
       '<li><i>' + svg('<path d="M20 11a8 8 0 0 0-14.7-4.3L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.7 4.3L20 16"/><path d="M20 20v-4h-4"/>') + '</i><span><b>Up to date with ORCID.</b> New publications are offered once a day.</span></li></ul>' +
       '<div class="sacts"><button type="button" class="gbtn" data-signin>' + G + 'Sign in with Google</button><a class="slnk" href="' + esc(sampleUrl) + '">Try a sample CV</a></div>' +
       '<p class="sstatus" role="status"></p>' +
@@ -82,7 +82,10 @@ export function makeSplash(root, { returning, onSignIn, onAnother, sampleUrl = '
   }
   root.addEventListener('click', (e) => {
     if (e.target.closest('[data-another]')) { onAnother(); return; }
-    if (e.target.closest('[data-signin]')) onSignIn();
+    const b = e.target.closest('[data-signin]'); if (!b) return;
+    // A CV picked from the list is the one opened once you're signed in.
+    if (b.dataset.cv) store.set('cvId', b.dataset.cv);
+    onSignIn();
   });
   return { show, hide, get shown() { return shown; } };
 }
