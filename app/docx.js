@@ -4,10 +4,10 @@
 // put headings above their entries. Highlighted entries are shaded cyan; the footer is
 // "Lande CV (date), page N of M", a page number, or nothing. Word, Pages and Google Docs open it.
 
-import { parseInline, fullUrl } from './text.js?v=2026-12-06.09';
-import { grouped, visibleSections, today, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex, secTitle } from './model.js?v=2026-12-06.09';
-import { resolveStyle, metrics, fitHeads, formatPubStyled, refMark, aosSections, showNote, runningOf, slotParts, fieldText, sectionOf, withSection, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-06.09';
-import { zip } from './zip.js?v=2026-12-06.09';
+import { parseInline, fullUrl } from './text.js?v=2026-12-07.01';
+import { grouped, visibleSections, today, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex, secTitle } from './model.js?v=2026-12-07.01';
+import { resolveStyle, metrics, fitHeads, formatPubStyled, refMark, aosSections, showNote, runningOf, slotParts, fieldText, sectionOf, withSection, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-07.01';
+import { zip } from './zip.js?v=2026-12-07.01';
 
 const LINK = '00004D';
 let HL = '9FF0F0';   // the highlight colour, set from the CV in toDocx
@@ -168,7 +168,8 @@ export function toDocx(cv, opts = {}) {
     if (s.inline) return para(inlineRuns(s), { after: 60 });
     if (s.kind === 'publications' || (s.kind === 'list' && !s.items.some((i) => i.group) && !s.columns)) {
       // The first line where it always is; the rest at your own hanging indent, if set.
-      const first = margin ? 360 : 0, hang = m.hangSet ? tw(m.hang) : margin ? 360 : 432;
+      // (Margin's v2, flush: the first line at the main column, the rest one em in unless set.)
+      const flush = o.indent === 'flush', first = margin && !flush ? 360 : 0, hang = m.hangSet ? tw(m.hang) : margin ? (flush ? pt : 360) : 432;
       const bul = s.kind === 'list' && m.bullet !== 'none' ? (m.bullet === 'dash' ? '–' : '•') + '\u00a0\u00a0' : '';
       for (const it of s.items) {
         const md = s.kind === 'publications' ? formatPubStyled(it, p.citeName, o) : it.text;

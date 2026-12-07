@@ -2,9 +2,9 @@
 // original CV's layout: section names in a left margin column (small caps), name and rule
 // on top, "Lande CV (date), N of M" at the foot of each printed page.
 
-import { toHtml } from './text.js?v=2026-12-06.09';
-import { grouped, visibleSections, today, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex, secTitle } from './model.js?v=2026-12-06.09';
-import { resolveStyle, metrics, fitHeads, withSection, formatPubStyled, refMark, aosSections, showNote, runningOf, slotParts, fieldText, sectionOf, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-06.09';
+import { toHtml } from './text.js?v=2026-12-07.01';
+import { grouped, visibleSections, today, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex, secTitle } from './model.js?v=2026-12-07.01';
+import { resolveStyle, metrics, fitHeads, withSection, formatPubStyled, refMark, aosSections, showNote, runningOf, slotParts, fieldText, sectionOf, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-07.01';
 
 const h = toHtml;
 
@@ -87,7 +87,7 @@ export function styleAttrs(o, hl = '9FF0F0', m = metrics(o)) {
     // Only what the user changed: their headings, name size, hanging indent.
     (m.hd.own ? hdVars(m.hd) : '') +
     (m.name.own ? '--nm:' + m.name.size + ';' : '') + (m.hangSet ? '--hang:' + m.hang + 'pt;' : '');
-  const more = (m.hd.own ? ' hown hc-' + m.hd.caps : '') + (m.name.own ? ' nown' : '') + (m.hangSet ? ' hang' : '') + (m.bullet !== 'none' ? ' bl-' + m.bullet : '');
+  const more = (m.hd.own ? ' hown hc-' + m.hd.caps : '') + (m.name.own ? ' nown' : '') + (m.hangSet ? ' hang' : '') + (m.bullet !== 'none' ? ' bl-' + m.bullet : '') + (o.heads === 'margin' && o.indent === 'flush' ? ' ind-flush' : '');
   return ' class="cv hd-' + o.heads + ' d-' + o.dates + ' hdr-' + o.header + ' dn-' + o.density + ' f-' + o.font + (o.accent !== 'none' ? ' accent' : '') + more + '" style=\'' + vars + '\'';
 }
 

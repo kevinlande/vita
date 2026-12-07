@@ -7,11 +7,11 @@
 import { OPTIONS, PRESETS, SIZES, resolveStyle, matchPreset, styleFor, styleFrom, styleUpdate, updateStyle,
   sizeNow, setSize, resetSize, resetStyle, changes, limitsOf, upgradeStyle, MM_PER, ACCENTS,
   setRunning, runningOf, slotParts, fieldText, TOKENS, SECTION_SIZES, SECTION_PLACES, withSection, setSectionValue, sectionSizeNow, aosSections,
-  styleFile, readStyleFile, applyStyle, sameStyle, HEAD_KEYS, CONTACT, styleValueNow, setStyleValue, fitHeads, metrics, accentContrast } from './cvstyle.js?v=2026-12-06.09';
-import { today, visibleSections, hlHex, secTitle } from './model.js?v=2026-12-06.09';
-import { toPlain } from './text.js?v=2026-12-06.09';
-import { renderCv } from './render.js?v=2026-12-06.09';
-import { icon } from './icons.js?v=2026-12-06.09';
+  styleFile, readStyleFile, applyStyle, sameStyle, HEAD_KEYS, CONTACT, styleValueNow, setStyleValue, fitHeads, metrics, accentContrast } from './cvstyle.js?v=2026-12-07.01';
+import { today, visibleSections, hlHex, secTitle } from './model.js?v=2026-12-07.01';
+import { toPlain } from './text.js?v=2026-12-07.01';
+import { renderCv } from './render.js?v=2026-12-07.01';
+import { icon } from './icons.js?v=2026-12-07.01';
 
 const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 const OPT = Object.fromEntries(OPTIONS.flatMap((g) => g.items).map((x) => [x.k, x]));
@@ -237,7 +237,7 @@ export function makeStylePanel(el, { getCv, change, onClose, onPeek }) {
       '<h2 id="styleH" tabindex="-1">Style</h2><button type="button" class="b ghost speek" data-peek>Preview</button><button type="button" class="b" data-close>Done</button></div>' +
       '<p class="lead">Start from a style, then adjust it. Used for the page, the PDF, Word and the .tex.' + (several ? ' Every version uses this style.' : '') + '</p>' +
       '<p class="now">Now: <b>' + esc(pre ? pre.name : 'Margin') + '</b>' + (saved ? ' as “' + esc(saved.name) + '”' : '') + (n ? ', ' + n + (n === 1 ? ' change' : ' changes') + ' <button type="button" class="linkish" data-resetall>Reset</button>' : '') + '</p>' +
-      (upd ? '<p class="supd" role="status">A style update for ' + esc(upd.name) + ' is available. <button type="button" class="linkish" data-supd>Update</button></p>' : '') +
+      (upd ? '<p class="supd" role="status">A style update for ' + esc(upd.name) + ' is available' + (upd.what ? ': ' + esc(upd.what.charAt(0).toLowerCase() + upd.what.slice(1)) : '.') + ' <button type="button" class="linkish" data-supd>Update</button></p>' : '') +
       '<div class="presets" role="group" aria-label="Styles">' + cards(cv, n ? null : base) + '</div>' + mine(cv) +
       '<div class="sexact"><label class="chk"><input type="checkbox" data-exact' + (exact() ? ' checked' : '') + '> Exact sizes</label>' +
       (exact() ? '<label class="sunit">Units <select data-unit>' + Object.keys(UNITS).map((u) => '<option value="' + u + '"' + (u === unit() ? ' selected' : '') + '>' + u + '</option>').join('') + '</select></label>' : '') + '</div>' +

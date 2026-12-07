@@ -1,4 +1,4 @@
-import { boldSelf, meFinder, pubVenue, visibleSections } from './model.js?v=2026-12-06.09';
+import { boldSelf, meFinder, pubVenue, visibleSections } from './model.js?v=2026-12-07.01';
 // CV styles: the presets, the options a style is made of, and the pieces of text that
 // change with them (references, refereed marks). Used by render.js (page and PDF),
 // docx.js (Word) and tex.js (.tex), and by the Style panel.
@@ -34,29 +34,36 @@ export const OPTIONS = [
 ];
 
 export const PRESETS = [
-  { id: 'margin', v: 1, name: 'Margin', sub: 'Headings in the margin, in small caps: your LaTeX CV.',
+  // (v2: publications and plain lists start at the main column, not indented as a LaTeX list.)
+  { id: 'margin', v: 2, what: 'Publications and plain lists start at the main column, in line with your other entries, instead of indented.', name: 'Margin', sub: 'Headings in the margin, in small caps: your LaTeX CV.',
     credit: 'Based on the LaTeX CV by Theodore P. Pavlic (© 2007–2011).',
-    o: { header: 'split', heads: 'margin', dates: 'left', aos: 'section', density: 'normal', font: 'lm', fontSize: 10, accent: 'none', cite: 'apa', me: 'bold', ref: 'star', footer: 'full' } },
+    o: { header: 'split', heads: 'margin', dates: 'left', aos: 'section', density: 'normal', font: 'lm', fontSize: 10, accent: 'none', cite: 'apa', me: 'bold', ref: 'star', footer: 'full', indent: 'flush' } },
   { id: 'market', v: 1, name: 'Centred, AOS first', sub: 'Centred name, AOS/AOC first, ruled headings, dates right.',
-    o: { header: 'center', heads: 'ruled', dates: 'right', aos: 'top', density: 'normal', font: 'times', fontSize: 11, accent: 'none', cite: 'title', me: 'plain', ref: 'word', footer: 'num' } },
+    o: { header: 'center', heads: 'ruled', dates: 'right', aos: 'top', density: 'normal', font: 'times', fontSize: 11, accent: 'none', cite: 'title', me: 'plain', ref: 'word', footer: 'num', indent: 'list' } },
   { id: 'humanities', v: 1, name: 'Humanities', sub: 'Centred capitals, Garamond, Chicago references.',
-    o: { header: 'center', heads: 'caps', dates: 'left', aos: 'top', density: 'airy', font: 'garamond', fontSize: 12, accent: 'none', cite: 'chicago', me: 'plain', ref: 'word', footer: 'num' } },
+    o: { header: 'center', heads: 'caps', dates: 'left', aos: 'top', density: 'airy', font: 'garamond', fontSize: 12, accent: 'none', cite: 'chicago', me: 'plain', ref: 'word', footer: 'num', indent: 'list' } },
   { id: 'modern', v: 1, name: 'Modern', sub: 'Colour bars and dates in a left column (like moderncv).',
-    o: { header: 'left', heads: 'bar', dates: 'left', aos: 'section', density: 'normal', font: 'sans', fontSize: 10, accent: 'navy', cite: 'apa', me: 'bold', ref: 'star', footer: 'full' } },
+    o: { header: 'left', heads: 'bar', dates: 'left', aos: 'section', density: 'normal', font: 'sans', fontSize: 10, accent: 'navy', cite: 'apa', me: 'bold', ref: 'star', footer: 'full', indent: 'list' } },
   { id: 'ruled', v: 1, name: 'Ruled', sub: 'Large name, ruled headings, dates flush right.',
-    o: { header: 'left', heads: 'ruled', dates: 'right', aos: 'top', density: 'normal', font: 'palatino', fontSize: 11, accent: 'burgundy', cite: 'chicago', me: 'bold', ref: 'star', footer: 'full' } },
+    o: { header: 'left', heads: 'ruled', dates: 'right', aos: 'top', density: 'normal', font: 'palatino', fontSize: 11, accent: 'burgundy', cite: 'chicago', me: 'bold', ref: 'star', footer: 'full', indent: 'list' } },
   { id: 'compact', v: 1, name: 'Compact', sub: 'Dense, small headings, dates after: a short CV.',
-    o: { header: 'left', heads: 'run', dates: 'after', aos: 'top', density: 'compact', font: 'times', fontSize: 10, accent: 'none', cite: 'title', me: 'plain', ref: 'none', footer: 'none' } },
+    o: { header: 'left', heads: 'run', dates: 'after', aos: 'top', density: 'compact', font: 'times', fontSize: 10, accent: 'none', cite: 'title', me: 'plain', ref: 'none', footer: 'none', indent: 'list' } },
 ];
 const STYLE_KEYS = Object.keys(PRESETS[0].o);
 // Earlier versions of the presets, kept so a CV that chose one keeps looking the same.
 // When a preset changes, copy its old { id, v, o } here and raise its v above.
-export const OLD_PRESETS = [];
+export const OLD_PRESETS = [
+  { id: 'margin', v: 1, o: { header: 'split', heads: 'margin', dates: 'left', aos: 'section', density: 'normal', font: 'lm', fontSize: 10, accent: 'none', cite: 'apa', me: 'bold', ref: 'star', footer: 'full', indent: 'list' } },
+];
+// A preset as it first was: what older files (flat, unversioned) were made with.
+const firstOpts = (p) => (OLD_PRESETS.find((x) => x.id === p.id && x.v === 1) || p).o;
 
 /* ---------------------------------------------------------------- the style tree */
 // Where each choice lives in the tree. Numbers are in mm (lengths) and pt (type).
 const PATHS = { paper: 'page.size', font: 'text.font', fontSize: 'text.size', accent: 'text.accent', density: 'text.density',
-  header: 'header.layout', aos: 'header.aos', heads: 'heads.place', dates: 'dates.place', cite: 'entries.cite', me: 'entries.me', ref: 'entries.ref', footer: 'running.footer' };
+  header: 'header.layout', aos: 'header.aos', heads: 'heads.place', dates: 'dates.place', cite: 'entries.cite', me: 'entries.me', ref: 'entries.ref', footer: 'running.footer',
+  // indent: with headings in the margin, publications and plain lists indented like a LaTeX list ('list') or at the main column ('flush').
+  indent: 'entries.indent' };
 // What the tree holds beyond the choices above. Lengths in mm.
 // page.header / page.footer: from the paper's edge to the running header / footer.
 // heads.width / heads.gap: the margin column for headings, and the space after it.
@@ -99,7 +106,7 @@ export const LIMITS = {
   'heads.size': [0.7, 2], 'heads.spacing': [0, 0.3], 'heads.after': [0, 18], 'header.nameSize': [0.8, 3], 'running.size': [6, 12], 'entries.hang': [0, 20],
 };
 // Choices beyond the panel's options above.
-const MORE_CHOICES = { 'heads.weight': ['normal', 'bold'], 'heads.caps': ['none', 'small', 'all'], 'heads.align': ['left', 'center'], 'entries.bullet': ['none', 'bullet', 'dash'] };
+const MORE_CHOICES = { 'heads.weight': ['normal', 'bold'], 'heads.caps': ['none', 'small', 'all'], 'heads.align': ['left', 'center'], 'entries.bullet': ['none', 'bullet', 'dash'], 'entries.indent': ['list', 'flush'] };
 const ALLOWED = new Set([...Object.values(PATHS), ...OPTIONAL]);
 const CHOICES = { ...Object.fromEntries(OPTIONS.flatMap((g) => g.items).map((x) => [PATHS[x.k], x.v.map(([v]) => String(v))])), ...MORE_CHOICES };
 const clone = (x) => JSON.parse(JSON.stringify(x));
@@ -148,7 +155,7 @@ function diffSet(a, b) {
 // Older files' flat style, every option filled in (preset 'classic' and footer true are the margin style).
 function legacyOpts(st) {
   const base = PRESETS.find((p) => p.id === st.preset) || PRESETS[0];
-  const o = { ...base.o, paper: 'letter' };
+  const o = { ...firstOpts(base), paper: 'letter' };
   for (const [k, v] of Object.entries(st)) if (v != null && k !== 'preset') o[k] = v;
   if (o.footer === true) o.footer = 'full';
   if (o.footer === false) o.footer = 'none';
@@ -160,10 +167,10 @@ export function upgradeStyle(st) {
   if (st && typeof st === 'object' && st.base) return secs(st, { base: st.base, set: st.set && typeof st.set === 'object' ? st.set : {} });
   const o = legacyOpts(st && typeof st === 'object' ? st : {});
   const id = PRESETS.some((p) => p.id === (st && st.preset)) ? st.preset : matchPreset(o) || 'margin';
-  const p = PRESETS.find((x) => x.id === id);
-  const set = diffSet(toTree(o), toTree(presetOpts(id + '@' + p.v)));
+  // (Made before styles had versions: the preset's first version, with any update offered.)
+  const set = diffSet(toTree(o), toTree(presetOpts(id + '@1')));
   if (set['text.size'] != null) set['text.size'] = +set['text.size'];
-  return { base: id + '@' + p.v, set };
+  return { base: id + '@1', set };
 }
 
 // Every option filled in, flat, for the outputs and the panel. Its tree is o.tree.
@@ -178,9 +185,9 @@ export function resolveStyle(st = {}) {
   Object.defineProperty(o, 'sections', { value: cleanSections(s.sections), enumerable: false });
   return o;
 }
-// The preset these options match, or null (custom).
+// The preset these options match (at any of its versions), or null (custom).
 export function matchPreset(o) {
-  const p = PRESETS.find((x) => STYLE_KEYS.every((k) => String(x.o[k]) === String(o[k])));
+  const p = [...PRESETS, ...OLD_PRESETS].find((x) => STYLE_KEYS.every((k) => String(x.o[k]) === String(o[k])));
   return p ? p.id : null;
 }
 // A built-in style, at its current version, on the given paper.
@@ -413,7 +420,7 @@ export function fieldText(f, cv, date) {
 // A newer version of the CV's built-in style, if Vita has one: { id, name, v }.
 export function styleUpdate(st) {
   const { p, v } = parseBase(upgradeStyle(st).base);
-  return v < p.v ? { id: p.id, name: p.name, v: p.v } : null;
+  return v < p.v ? { id: p.id, name: p.name, v: p.v, ...(p.what ? { what: p.what } : {}) } : null;
 }
 // The CV's style moved to the newest version of its preset, keeping the user's own changes.
 export function updateStyle(st) {

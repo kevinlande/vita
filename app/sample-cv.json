@@ -11,6 +11,7 @@
   "email": "amoreno@example.edu",
   "website": "https://example.edu/~amoreno"
  },
+ "style": { "base": "margin@2", "set": {} },
  "highlight": {
   "on": true,
   "from": "2022-01",

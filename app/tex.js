@@ -2,11 +2,11 @@
 // (cvstyle.js): typeface, size, colour, spacing, references, refereed marks, header and footer,
 // and the layout (tex-layout.js redefines the commands for headings above and other dates).
 
-import { PREAMBLE } from './tex-preamble.js?v=2026-12-06.09';
-import { layoutTex, sectionTex, sectionDef, nameBlockTex, contactTex, aosTex, datedTex, original } from './tex-layout.js?v=2026-12-06.09';
-import { toTex } from './text.js?v=2026-12-06.09';
-import { grouped, visibleSections, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex, secTitle } from './model.js?v=2026-12-06.09';
-import { resolveStyle, metrics, fitHeads, formatPubStyled, refMark, aosSections, showNote, runningOf, slotParts, fieldText, sectionOf, withSection, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-06.09';
+import { PREAMBLE } from './tex-preamble.js?v=2026-12-07.01';
+import { layoutTex, sectionTex, sectionDef, nameBlockTex, contactTex, aosTex, datedTex, original, flushList } from './tex-layout.js?v=2026-12-07.01';
+import { toTex } from './text.js?v=2026-12-07.01';
+import { grouped, visibleSections, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex, secTitle } from './model.js?v=2026-12-07.01';
+import { resolveStyle, metrics, fitHeads, formatPubStyled, refMark, aosSections, showNote, runningOf, slotParts, fieldText, sectionOf, withSection, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-07.01';
 
 // Highlighting (only added when something is lit): rows get a cyan band, references a cyan box.
 const HL_MACROS = String.raw`
@@ -164,7 +164,7 @@ export function toTexFile(cv) {
   const sos = visibleSections(cv).map((s) => withSection(o, s.id)).filter((x) => x !== o);
   const hlMacros = HL_MACROS.replace(/p\{42pt\}/g, 'p{' + m.date.width + 'pt}').replace(/p\{60pt\}/g, 'p{' + m.date.wide + 'pt}');
   const lines = [pre + (anyLit ? hlMacros.replace('\\definecolor{hl}{rgb}{0.62,0.94,0.94}', '\\definecolor{hl}{HTML}{' + hlHex(cv.highlight) + '}') : '') +
-    (original(o) && o.header === 'split' && o.aos !== 'top' && !m.entryGap && !m.hd.own && !m.hangSet && !Object.keys(o.sections).length ? '' : layoutTex(o, m, anyLit, sos)), '\\begin{document}', '',
+    (original(o) && o.header === 'split' && o.aos !== 'top' && !m.entryGap && !m.hd.own && !m.hangSet && !Object.keys(o.sections).length ? (o.indent === 'flush' ? flushList(m) : '') : layoutTex(o, m, anyLit, sos)), '\\begin{document}', '',
     ...(run && !run.firstHead ? ['\\thispagestyle{vitafirst}'] : [])];
   if (o.header !== 'split') lines.push(...nameBlockTex(cv, o, m), '{\\raggedright', '');
   else {

@@ -4,8 +4,8 @@
 // original preamble, redefining its commands (\section, \dateitem, \job, \talk, the lists), so
 // the body is written the same way for every layout. Sizes come from metrics(), as on the page.
 
-import { toTex } from './text.js?v=2026-12-06.09';
-import { ACCENTS, metrics } from './cvstyle.js?v=2026-12-06.09';
+import { toTex } from './text.js?v=2026-12-07.01';
+import { ACCENTS, metrics } from './cvstyle.js?v=2026-12-07.01';
 
 const r2 = (x) => Math.round(x * 100) / 100;
 // Measures of the page's CSS (style.css), in inches: the colour bar's column and its gap.
@@ -24,6 +24,9 @@ function ownHead(o, m, caps = true) {
 
 // Is this the original layout (nothing to add)?
 export const original = (o) => o.heads === 'margin' && o.dates === 'left';
+// Headings in the margin, flush (Margin's v2): publications and plain lists start at the main column,
+// the rest of each at the hanging indent (1em unless set), instead of indented as a LaTeX list.
+export const flushList = (m) => { const hg = m.hangSet ? m.hang + 'pt' : '1em'; return '\\renewenvironment{lonelist}[1][]{\\vspace{-\\baselineskip}\\begin{list}{}{\\setlength{\\leftmargin}{' + hg + '}\\setlength{\\itemindent}{-' + hg + '}\\setlength{\\labelwidth}{0pt}\\setlength{\\labelsep}{0pt}\\setlength{\\partopsep}{0pt}\\setlength{\\topsep}{0pt}}}{\\end{list}\\vspace{-.6\\baselineskip}}'; };
 
 // The body is \\raggedright (no left indent); headings and the name block come before it.
 // The preamble's additions for this layout (after the original preamble and any highlight macros).
@@ -46,7 +49,8 @@ export function layoutTex(o, m, anyLit, sos = []) {
   else {
     // In the margin: your own heading, and your own hanging indent (the first line stays where it is).
     if (H.own) out.push('\\renewcommand{\\section}[2]{\\pagebreak[3]\\vspace{1\\baselineskip}\\phantomsection\\addcontentsline{toc}{section}{#1}\\hspace{0in}\\marginpar{\\raggedright ' + ownHead(o, m, false) + '}#2}');
-    if (m.hangSet) out.push('\\renewenvironment{lonelist}[1][]{\\vspace{-\\baselineskip}\\begin{list}{}{\\setlength{\\leftmargin}{\\dimexpr\\leftmargini+' + m.hang + 'pt\\relax}\\setlength{\\itemindent}{-' + m.hang + 'pt}\\setlength{\\partopsep}{0pt}\\setlength{\\topsep}{0pt}}}{\\end{list}\\vspace{-.6\\baselineskip}}');
+    if (o.indent === 'flush') out.push(flushList(m));
+    else if (m.hangSet) out.push('\\renewenvironment{lonelist}[1][]{\\vspace{-\\baselineskip}\\begin{list}{}{\\setlength{\\leftmargin}{\\dimexpr\\leftmargini+' + m.hang + 'pt\\relax}\\setlength{\\itemindent}{-' + m.hang + 'pt}\\setlength{\\partopsep}{0pt}\\setlength{\\topsep}{0pt}}}{\\end{list}\\vspace{-.6\\baselineskip}}');
   }
   // A highlighted reference or line: as wide as the entries.
   if (anyLit && above) out.push('\\renewcommand{\\hlbox}[1]{\\colorbox{hl}{\\parbox[t]{\\dimexpr\\vitaw-2\\fboxsep\\relax}{\\hangindent=1em\\hangafter=1 #1}}}');

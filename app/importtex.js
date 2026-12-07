@@ -2,8 +2,9 @@
 // into Vita's JSON. Unknown markup is kept as text, so nothing is lost silently;
 // the import report lists anything it could not place.
 
-import { texToMd, tidy, readGroup, readOpt } from './text.js?v=2026-12-06.09';
-import { newId, slug, upgrade } from './model.js?v=2026-12-06.09';
+import { styleFor } from './cvstyle.js?v=2026-12-07.01';
+import { texToMd, tidy, readGroup, readOpt } from './text.js?v=2026-12-07.01';
+import { newId, slug, upgrade } from './model.js?v=2026-12-07.01';
 
 const md = (tex) => tidy(texToMd(tex));
 
@@ -160,8 +161,9 @@ export function importTex(source) {
   return { cv: upgrade({ version: 1, person, style: defaultStyle(), sections }), report };
 }
 
+// A new CV's style: Margin, at its newest version.
 export function defaultStyle() {
-  return { base: 'margin@1', set: {} };
+  return styleFor('margin');
 }
 
 function readContact(tab, person) {

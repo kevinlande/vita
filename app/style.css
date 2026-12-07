@@ -462,7 +462,8 @@ body.moving, body.moving * { -webkit-user-select: none !important; user-select: 
 .cv .row.after { display: block; }
 /* references and plain lists */
 .cv .refs .ref { margin: 0 0 var(--rg); padding-left: 1em; text-indent: -1em; break-inside: avoid; }   /* padding, not margin: a highlight covers the first line too */
-.cv.hd-margin .k-publications .body, .cv.hd-margin .k-list .refs { padding-left: .5in; }
+/* (Indented like a LaTeX list, as Margin first was; Margin's v2 starts them at the main column.) */
+.cv.hd-margin:not(.ind-flush) .k-publications .body, .cv.hd-margin:not(.ind-flush) .k-list .refs { padding-left: .5in; }
 .cv:not(.hd-margin) .refs .ref { padding-left: .3in; text-indent: -.3in; }
 /* Your own hanging indent, and a bullet before each entry of a plain list. */
 .cv.hang .refs .ref { padding-left: var(--hang); text-indent: calc(-1 * var(--hang)); }
