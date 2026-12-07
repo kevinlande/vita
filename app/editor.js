@@ -5,14 +5,14 @@
 //   inspector - the fields of whatever is selected, or a form (add a presentation, settings)
 // The same selection drives click-to-edit on the page view (main.js).
 
-import { dashDate, KINDS, formatPub, blankItem, newId, slug, sortNewestFirst, isLit, lastKey, today, inlineSep, splitInlineSection, secTitle } from './model.js?v=2026-12-07.01';
-import { toPlain, toHtml } from './text.js?v=2026-12-07.01';
-import { parsePub } from './importtex.js?v=2026-12-07.01';
-import { cleanOrcid, crossrefWork, toRef, normDoi } from './orcid.js?v=2026-12-07.01';
-import { knownKind } from './importfind.js?v=2026-12-07.01';
-import { icon, KIND_ICON } from './icons.js?v=2026-12-07.01';
-import { currentVersion, inVersion, setIn, talkIn, counts, isFirst } from './versions.js?v=2026-12-07.01';
-import { runAt, places, moveTo, stepItem, stepRun, drop } from './groups.js?v=2026-12-07.01';
+import { dashDate, KINDS, formatPub, blankItem, newId, slug, sortNewestFirst, isLit, lastKey, today, inlineSep, splitInlineSection, secTitle } from './model.js?v=2026-12-07.02';
+import { toPlain, toHtml } from './text.js?v=2026-12-07.02';
+import { parsePub } from './importtex.js?v=2026-12-07.02';
+import { cleanOrcid, crossrefWork, toRef, normDoi } from './orcid.js?v=2026-12-07.02';
+import { knownKind } from './importfind.js?v=2026-12-07.02';
+import { icon, KIND_ICON } from './icons.js?v=2026-12-07.02';
+import { currentVersion, inVersion, setIn, talkIn, counts, isFirst } from './versions.js?v=2026-12-07.02';
+import { runAt, places, moveTo, stepItem, stepRun, drop } from './groups.js?v=2026-12-07.02';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const LABELS = {
@@ -223,6 +223,7 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
     }
     // (Sorting is in the section's settings; ORCID shows here once there's an iD, else Your details is the way in.)
     if (s.kind === 'publications' && cv.person && cv.person.orcid) h += btn('orcid-check', '', 'sync', 'icon ghost', ' aria-label="Update publications from ORCID" title="Update publications from ORCID"');
+    h += eyeBtn(!!s.hidden, 'the section ' + toPlain(secTitle(s))).replace('data-act="eye"', 'data-act="eye" data-scope="sec"');
     h += btn('settings', '', 'sliders', 'icon ghost', ' aria-label="Section settings" title="Section settings" aria-pressed="' + !!(sel && sel.t === 'settings' && sel.sec === s.id) + '"');
     if (talks) h += btn('add-open', 'Presentation', 'plus', 'add');
     // (A paragraph, or a list printed on one line or in columns, has no headings: just Entry.)
@@ -240,12 +241,12 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
       const G = it.group || '', SG = it.subgroup || '';
       const newG = k === 0 || G !== pg, newS = newG || SG !== ps;
       if (nm && nm.before === it.id && nm.lvl === 'g') h += namingRow();
-      if (newG && G) {
+      if (newG && G && groupable(s)) {
         h += headRow(s, it, 'g', G, !f);
         if (addMenu && addMenu.sec === s.id && addMenu.first === it.id) h += '<li class="amwrap" role="none">' + addMenuHtml(s) + '</li>';
       }
       if (nm && nm.before === it.id && nm.lvl === 's') h += namingRow();
-      if (newS && SG) h += headRow(s, it, 's', SG, !f);
+      if (newS && SG && groupable(s)) h += headRow(s, it, 's', SG, !f);
       pg = G; ps = SG;
       h += itemRow(it, s, cv, !f);
       if (nm && nm.after === it.id) h += namingRow();
@@ -259,16 +260,20 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
   // name, with its own Add (a group: Entry or Subgroup; a subgroup: an entry), moved by its grip.
   function headRow(s, it, lvl, name, canDrag) {
     const key = (lvl === 'g' ? 'gh:' : 'sh:') + it.id, what = (lvl === 'g' ? 'group ' : 'subgroup ') + '“' + short(toPlain(name), 40) + '”';
-    const head = '<li class="gh' + (lvl === 's' ? ' sub' : '') + '" data-key="' + key + '" data-head="' + lvl + '" data-first="' + it.id + '">';
+    // (Hidden when every entry under it is.)
+    const [ra, rb] = runAt(s.items, idxOf(s, it.id), lvl), off = s.items.slice(ra, rb).every((x) => x.hidden);
+    const head = '<li class="gh' + (lvl === 's' ? ' sub' : '') + (off ? ' hid' : '') + '" data-key="' + key + '" data-head="' + lvl + '" data-first="' + it.id + '">';
     if (renaming && renaming.sec === s.id && renaming.first === it.id && renaming.lvl === lvl) {
       return head + '<span class="grip-sp"></span><input type="text" data-rename value="' + esc(name) + '" aria-label="Rename the ' + esc(what) + '" aria-describedby="rnHint"><span class="sr-only" id="rnHint">Enter to keep, Escape to cancel. Empty removes the heading, not its entries.</span></li>';
     }
     return head + grip(what, canDrag) +
       '<button type="button" class="ght" data-act="head-rename" aria-label="' + esc(toPlain(name)) + ', rename the ' + (lvl === 'g' ? 'group' : 'subgroup') + '" title="Rename">' + esc(toPlain(name)) + '</button>' +
       '<button type="button" class="b icon ghost hadd" data-act="head-add" aria-label="Add to the ' + esc(what) + '"' +
-      (lvl === 'g' ? ' aria-haspopup="menu" aria-expanded="' + !!(addMenu && addMenu.first === it.id) + '"' : '') + ' title="' + (lvl === 'g' ? 'Add to this group' : 'Add an entry to this subgroup') + '">' + icon('plus') + '</button></li>';
+      (lvl === 'g' ? ' aria-haspopup="menu" aria-expanded="' + !!(addMenu && addMenu.first === it.id) + '"' : '') + ' title="' + (lvl === 'g' ? 'Add to this group' : 'Add an entry to this subgroup') + '">' + icon('plus') + '</button>' +
+      eyeBtn(off, 'the ' + what).replace('data-act="eye"', 'data-act="eye" data-scope="run"') + '</li>';
   }
-  const groupable = (s) => s.kind !== 'text' && s.kind !== 'talks' && !s.inline && !s.columns;
+  // Sections whose groups print: not paragraphs, talks or publications, nor lists on one line or in columns.
+  const groupable = (s) => !['text', 'talks', 'publications'].includes(s.kind) && !s.inline && !s.columns;
   const selIndex = (s) => (sel && sel.t === 'item' && sel.sec === s.id ? s.items.findIndex((x) => x.id === sel.id) : -1);
   const idxOf = (s, id) => s.items.findIndex((x) => x.id === id);
   const mi = (act, ic, name, sub) => '<button type="button" role="menuitem" class="mi" data-act="' + act + '"><span class="sw">' + icon(ic) + '</span><span><b>' + name + '</b><small>' + esc(sub) + '</small></span></button>';
@@ -778,6 +783,17 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
       return;
     }
     if (act === 'eye') {
+      // A section's header: the whole section. A group or subgroup heading: every entry under it.
+      if (b.dataset.scope === 'sec') {
+        if (s.hidden) delete s.hidden; else s.hidden = true;
+        refocus = '#list [data-key="lh-' + CSS.escape(s.id) + '"] .eye'; change(); render(); return;
+      }
+      if (b.dataset.scope === 'run') {
+        const li = b.closest('[data-head]'), [a, e2] = runAt(s.items, idxOf(s, li.dataset.first), li.dataset.head), run = s.items.slice(a, e2);
+        const hide = !run.every((x) => x.hidden);
+        for (const it of run) if (hide !== !!it.hidden) toggleHidden({ item: it });
+        refocus = '#list [data-key="' + CSS.escape(li.dataset.key) + '"] .eye'; change(); render(); return;
+      }
       const r = side.contains(b) ? null : resolve(selFromRow(b, s));
       if (r) toggleHidden(r); else if (s.hidden) delete s.hidden; else s.hidden = true;
       const host = b.closest('[data-ev], [data-key]');

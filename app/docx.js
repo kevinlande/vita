@@ -4,10 +4,10 @@
 // put headings above their entries. Highlighted entries are shaded cyan; the footer is
 // "Lande CV (date), page N of M", a page number, or nothing. Word, Pages and Google Docs open it.
 
-import { parseInline, fullUrl } from './text.js?v=2026-12-07.01';
-import { grouped, visibleSections, today, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex, secTitle } from './model.js?v=2026-12-07.01';
-import { resolveStyle, metrics, fitHeads, formatPubStyled, refMark, aosSections, showNote, runningOf, slotParts, fieldText, sectionOf, withSection, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-07.01';
-import { zip } from './zip.js?v=2026-12-07.01';
+import { parseInline, fullUrl } from './text.js?v=2026-12-07.02';
+import { grouped, visibleSections, today, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex, secTitle } from './model.js?v=2026-12-07.02';
+import { resolveStyle, metrics, fitHeads, formatPubStyled, refMark, aosSections, showNote, runningOf, slotParts, fieldText, sectionOf, withSection, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-07.02';
+import { zip } from './zip.js?v=2026-12-07.02';
 
 const LINK = '00004D';
 let HL = '9FF0F0';   // the highlight colour, set from the CV in toDocx

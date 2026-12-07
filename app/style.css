@@ -233,7 +233,12 @@ body.resizing .paper, body.resizing .list { pointer-events: none; }
 .items .gh .ght { flex: 1; min-width: 0; text-align: left; border: 0; background: none; font: inherit; font-size: 13.5px; font-weight: 700; color: var(--ink);
   padding: 6px 6px; border-radius: 6px; cursor: text; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .items .gh.sub .ght { font-weight: 500; font-style: italic; }
-.items .gh .hadd, .items .gh .grip { opacity: 0; }
+.items .gh .hadd, .items .gh .grip, .items .gh .eye, .lhead > .eye { opacity: 0; }
+/* (An eye stays in sight while it's off, and on touch screens; otherwise on hover or focus.) */
+.items .gh.hid .eye, .lsec.hid > .lhead > .eye, .items .gh .eye:focus-visible, .lhead > .eye:focus-visible { opacity: 1; }
+@media (hover: hover) { .items .gh:hover .eye, .lhead:hover > .eye { opacity: 1; } }
+@media (hover: none) { .items .gh .eye, .lhead > .eye { opacity: 1; } }
+.items .gh.hid .ght { color: var(--muted); text-decoration: line-through; }
 .items .gh .hadd[aria-expanded="true"], .items .gh .hadd:focus-visible, .items .gh .grip:focus-visible { opacity: 1; }
 @media (hover: hover) { .items .gh:hover { background: var(--hover); } .items .gh:hover .hadd, .items .gh:hover .grip { opacity: 1; } }
 @media (hover: none) { .items .gh .hadd, .items .gh .grip { opacity: 1; } }
