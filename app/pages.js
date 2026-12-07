@@ -2,11 +2,11 @@
 // print check, test/print-check.html, runs the same code). Breaks are worked out from the page,
 // a spacer before the entry that starts each page makes the gap between sheets, and each sheet
 // carries the header and footer it prints with. Print CSS hides the sheets and spacers.
-import { runningSlots, slotText } from './render.js?v=2026-12-07.06';
-import { FONTS } from './cvstyle.js?v=2026-12-07.06';
+import { runningSlots, slotText } from './render.js?v=2026-12-07.07';
+import { FONTS } from './cvstyle.js?v=2026-12-07.07';
 
 // Where the pages will break when printed, worked out from the page (the margins metrics() gives the print
-// CSS sets): rows, references and talks aren't split, and a heading stays with what follows.
+// CSS sets): rows, references, talks and lists in columns aren't split, and a heading stays with what follows.
 // Each break is { y, el }: y in the CV's own px, el the element that starts the new page (none
 // when the break falls inside something). Close, not exact.
 export function pageBreaks(cvEl, pageH) {
@@ -15,7 +15,9 @@ export function pageBreaks(cvEl, pageH) {
   // A heading by its text: in the margin layout it's a grid cell as tall as its whole section.
   const box = (el) => { if (!el.matches('h2')) return el.getBoundingClientRect(); const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect(); };
   const pos = (el) => { const r = box(el); return { t: (r.top - top0) / scale, b: (r.bottom - top0) / scale }; };
-  const units = [...cvEl.querySelectorAll('.row, .ref, .talk, .tgroup, .sec h2, .ghead, .sghead, .cvhead, p, li')].filter((el) => !el.parentElement.closest('.row, .ref, .talk, .tgroup'));
+  // A list set in columns is one block (print keeps it whole when it fits): a break inside it
+  // would put the gap between sheets in its first column and send the rest up the second.
+  const units = [...cvEl.querySelectorAll('.row, .ref, .talk, .tgroup, .sec h2, .ghead, .sghead, .cvhead, p, ul.cols, li')].filter((el) => !el.parentElement.closest('.row, .ref, .talk, .tgroup, ul.cols'));
   const total = cvEl.offsetHeight, breaks = [];
   let start = 0, keep = null;
   for (const el of units) {

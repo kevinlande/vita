@@ -455,6 +455,7 @@ body.moving, body.moving * { -webkit-user-select: none !important; user-select: 
 .cv .sghead { font-style: italic; margin-top: var(--rg); break-after: avoid; }
 .cv .line { margin: 0 0 var(--eg); }
 /* dated rows: date left (default), right, or after */
+.cv ul.cols { break-inside: avoid; }
 .cv .row { display: grid; grid-template-columns: var(--dw, 4.2em) 1fr; column-gap: var(--dg, 1.2em); break-inside: avoid; text-align: justify; margin-bottom: var(--eg); }
 .cv:not(.hd-margin) .row { grid-template-columns: var(--dw, 5.2em) 1fr; text-align: left; }
 .cv.hd-margin .grp.wide .row { grid-template-columns: var(--ww, 6em) 1fr; padding-left: .2in; }
