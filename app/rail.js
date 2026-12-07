@@ -3,13 +3,15 @@
 // a tap (touch), and closes again when left (not mid-drag), on Esc, or on a tap elsewhere.
 // The sidebar icon at its top, or ⌘\ (Ctrl+\), docks or folds it; the choice is remembered.
 
-import { icon } from './icons.js?v=2026-12-07.04';
+import { icon } from './icons.js?v=2026-12-07.05';
 
 export function makeRail(ws, side) {
   const KEY = 'vita.rail', wide = matchMedia('(min-width: 900px)');
   let peekT = 0, closeT = 0;
   const folded = () => ws.classList.contains('rail') && wide.matches;
   const peeking = () => ws.classList.contains('peek');
+  // The word by the icon says what a click does: fold it (open), or keep it open (peeking).
+  const word = () => (ws.classList.contains('rail') ? 'Keep open' : 'Fold sidebar');
   const label = () => (ws.classList.contains('rail') ? 'Keep the sidebar open' : 'Fold the sidebar to icons');
 
   function peek(on) {
@@ -21,7 +23,7 @@ export function makeRail(ws, side) {
     ws.classList.toggle('rail', fold); peek(false);
     localStorage.setItem(KEY, fold ? '1' : '0');
     const b = side.querySelector('#railBtn');
-    if (b) { b.title = label() + ' (⌘\\)'; b.setAttribute('aria-pressed', String(!fold)); }
+    if (b) { b.title = label() + ' (⌘\\)'; b.setAttribute('aria-pressed', String(!fold)); b.querySelector('.t').textContent = word(); }
   }
   ws.classList.toggle('rail', localStorage.getItem(KEY) === '1');
   side.addEventListener('click', (e) => { if (e.target.closest('#railBtn')) setFolded(!ws.classList.contains('rail')); });
@@ -57,7 +59,7 @@ export function makeRail(ws, side) {
     if (e.key === '\\' && (e.metaKey || e.ctrlKey) && !e.altKey && wide.matches) { e.preventDefault(); setFolded(!ws.classList.contains('rail')); }
   });
   // (Re-drawn with the sidebar; aria-pressed: kept open.)
-  const btnHtml = () => '<button type="button" id="railBtn" class="railbtn" aria-label="Keep the sidebar open" aria-pressed="' + !ws.classList.contains('rail') +
-    '" title="' + label() + ' (⌘\\)">' + icon('rail') + '</button>';
+  const btnHtml = () => '<button type="button" id="railBtn" class="nv railbtn" aria-label="Keep the sidebar open" aria-pressed="' + !ws.classList.contains('rail') +
+    '" title="' + label() + ' (⌘\\)">' + icon('rail') + '<span class="t">' + word() + '</span></button>';
   return { btnHtml, setFolded };
 }

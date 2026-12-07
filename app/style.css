@@ -1146,8 +1146,7 @@ body.splashing { overflow: hidden; }
 /* ---- the sidebar as a rail: folded to its icons, peeking open over the entries (wide windows).
    The sidebar icon at its top folds or docks it. Folded or open, every icon keeps
    its place: labels stay as blank space, rows keep their height, only the words go. ---- */
-.railbtn { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--muted); cursor: pointer; }
-@media (hover: hover) { .railbtn:hover { background: var(--hover); color: var(--ink); } }
+.railbtn .t { color: var(--muted); }
 .railbtn + .sidelbl { padding-top: 6px; }
 @media (min-width: 900px) {
   .ws.rail:not(.setting-up):not(.styling) { grid-template-columns: 48px minmax(0, 1fr) var(--inspw, 340px); }
