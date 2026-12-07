@@ -5,14 +5,14 @@
 //   inspector - the fields of whatever is selected, or a form (add a presentation, settings)
 // The same selection drives click-to-edit on the page view (main.js).
 
-import { dashDate, KINDS, formatPub, blankItem, newId, slug, sortNewestFirst, isLit, lastKey, today, inlineSep, splitInlineSection, secTitle } from './model.js?v=2026-12-07.02';
-import { toPlain, toHtml } from './text.js?v=2026-12-07.02';
-import { parsePub } from './importtex.js?v=2026-12-07.02';
-import { cleanOrcid, crossrefWork, toRef, normDoi } from './orcid.js?v=2026-12-07.02';
-import { knownKind } from './importfind.js?v=2026-12-07.02';
-import { icon, KIND_ICON } from './icons.js?v=2026-12-07.02';
-import { currentVersion, inVersion, setIn, talkIn, counts, isFirst } from './versions.js?v=2026-12-07.02';
-import { runAt, places, moveTo, stepItem, stepRun, drop } from './groups.js?v=2026-12-07.02';
+import { dashDate, KINDS, formatPub, blankItem, newId, slug, sortNewestFirst, isLit, lastKey, today, inlineSep, splitInlineSection, secTitle } from './model.js?v=2026-12-07.03';
+import { toPlain, toHtml } from './text.js?v=2026-12-07.03';
+import { parsePub } from './importtex.js?v=2026-12-07.03';
+import { cleanOrcid, crossrefWork, toRef, normDoi } from './orcid.js?v=2026-12-07.03';
+import { knownKind } from './importfind.js?v=2026-12-07.03';
+import { icon, KIND_ICON } from './icons.js?v=2026-12-07.03';
+import { currentVersion, inVersion, setIn, talkIn, counts, isFirst } from './versions.js?v=2026-12-07.03';
+import { runAt, places, moveTo, stepItem, stepRun, drop } from './groups.js?v=2026-12-07.03';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const LABELS = {

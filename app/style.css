@@ -1142,3 +1142,22 @@ body.splashing { overflow: hidden; }
 #hlBtn.hl-on .hldot { display: inline-block; margin-left: 2px; }
 @media (max-width: 899px) { #hlBtn.hl-on .hldot { position: absolute; top: 5px; right: 5px; margin: 0; } }
 @media (prefers-color-scheme: dark) { .hld, .hldot { box-shadow: 0 0 0 1px rgba(255,255,255,.35); } }
+
+/* ---- the sidebar as a rail: folded to its icons, peeking open over the entries (wide windows) ---- */
+.railtop { display: flex; margin-bottom: 4px; }
+.railbtn { flex: 0 1 auto; color: var(--muted); }
+.railbtn .t { font-weight: 600; letter-spacing: .02em; }
+@media (min-width: 900px) {
+  .ws.rail:not(.setting-up):not(.styling) { grid-template-columns: 56px minmax(0, 1fr) var(--inspw, 340px); }
+  .ws.rail.insp-closed:not(.setting-up):not(.styling) { grid-template-columns: 56px minmax(0, 1fr) 0; }
+  .ws.rail.snapview:not(.styling) { grid-template-columns: 56px minmax(0, 1fr); }
+  .ws.rail > .side { position: relative; z-index: 8; width: 56px; overflow-x: hidden; transition: width .16s ease, box-shadow .16s ease; }
+  .ws.rail.peek > .side { width: var(--sidew, 248px); box-shadow: var(--shadow); }
+  .ws.rail:not(.peek) > .side :is(.t, .cnt, .eye, .grip, .sidelbl, .cvmore, .snaps, .cvrow, .newsec, .search input) { display: none; }
+  .ws.rail:not(.peek) > .side :is(.nv, .search) { justify-content: center; padding: 0; width: 40px; }
+  .ws.rail:not(.peek) > .side .helpfoot { margin-top: 10px; }
+}
+@media (max-width: 1180px) and (min-width: 900px) { .ws.rail:not(.setting-up):not(.styling):not(.snapview) { grid-template-columns: 56px minmax(0, 1fr) 0; } }
+@media (max-width: 899px) { .railtop { display: none; } }
+@media (prefers-reduced-motion: reduce) { .ws.rail > .side { transition: none; } }
+@media (min-width: 1400px) { .ws.rail[data-view="both"]:not(.setting-up):not(.styling) { grid-template-columns: 56px minmax(0, 1fr) var(--pagew, 700px); } }

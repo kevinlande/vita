@@ -1,29 +1,30 @@
 // Vita: open the CV (Drive, or ?local for a test copy in this browser), edit it,
 // preview it, save it, and export it.
-import { renderCv, printCss } from './render.js?v=2026-12-07.02';
-import { layPages, clearPages } from './pages.js?v=2026-12-07.02';
-import { toTexFile } from './tex.js?v=2026-12-07.02';
-import { importTex } from './importtex.js?v=2026-12-07.02';
-import { today, upgrade, rangePresets, isLit, HL_COLORS, hlHex } from './model.js?v=2026-12-07.02';
-import { makeAuth, makeDrive, store } from './google.js?v=2026-12-07.02';
-import { makeDriveStorage, makeLocalStorage, decode, FIRST_TITLE } from './storage.js?v=2026-12-07.02';
-import { toDocx } from './docx.js?v=2026-12-07.02';
-import { defaultStyle } from './importtex.js?v=2026-12-07.02';
-import { makeEditor } from './editor.js?v=2026-12-07.02';
-import { makeStylePanel } from './stylepanel.js?v=2026-12-07.02';
-import { resolveStyle, metrics, styleUpdate, updateStyle } from './cvstyle.js?v=2026-12-07.02';
-import { ensureVersions, syncIn, currentVersion, isFirst, addVersion, removeVersion, setMode, forSave, exportName, versionFromSnapshot, snapshotOf } from './versions.js?v=2026-12-07.02';
-import { icon } from './icons.js?v=2026-12-07.02';
-import { docxLines } from './importdocx.js?v=2026-12-07.02';
-import { pdfLines } from './importpdf.js?v=2026-12-07.02';
-import { checkOrcid, suggestOrcid, orcidOk } from './orcid.js?v=2026-12-07.02';
-import { makeOrcidSheet } from './orcidsheet.js?v=2026-12-07.02';
-import { makeHelp } from './tour.js?v=2026-12-07.02';
-import { makeSettings } from './settings.js?v=2026-12-07.02';
-import { makeSplash, remember, recent } from './splash.js?v=2026-12-07.02';
-import { texLines, isVitaTex } from './importtexlines.js?v=2026-12-07.02';
-import { makeReview } from './importreview.js?v=2026-12-07.02';
-import { mergeInto } from './importfind.js?v=2026-12-07.02';
+import { renderCv, printCss } from './render.js?v=2026-12-07.03';
+import { layPages, clearPages } from './pages.js?v=2026-12-07.03';
+import { toTexFile } from './tex.js?v=2026-12-07.03';
+import { importTex } from './importtex.js?v=2026-12-07.03';
+import { today, upgrade, rangePresets, isLit, HL_COLORS, hlHex } from './model.js?v=2026-12-07.03';
+import { makeAuth, makeDrive, store } from './google.js?v=2026-12-07.03';
+import { makeDriveStorage, makeLocalStorage, decode, FIRST_TITLE } from './storage.js?v=2026-12-07.03';
+import { toDocx } from './docx.js?v=2026-12-07.03';
+import { defaultStyle } from './importtex.js?v=2026-12-07.03';
+import { makeEditor } from './editor.js?v=2026-12-07.03';
+import { makeStylePanel } from './stylepanel.js?v=2026-12-07.03';
+import { resolveStyle, metrics, styleUpdate, updateStyle } from './cvstyle.js?v=2026-12-07.03';
+import { ensureVersions, syncIn, currentVersion, isFirst, addVersion, removeVersion, setMode, forSave, exportName, versionFromSnapshot, snapshotOf } from './versions.js?v=2026-12-07.03';
+import { icon } from './icons.js?v=2026-12-07.03';
+import { docxLines } from './importdocx.js?v=2026-12-07.03';
+import { pdfLines } from './importpdf.js?v=2026-12-07.03';
+import { checkOrcid, suggestOrcid, orcidOk } from './orcid.js?v=2026-12-07.03';
+import { makeOrcidSheet } from './orcidsheet.js?v=2026-12-07.03';
+import { makeHelp } from './tour.js?v=2026-12-07.03';
+import { makeRail } from './rail.js?v=2026-12-07.03';
+import { makeSettings } from './settings.js?v=2026-12-07.03';
+import { makeSplash, remember, recent } from './splash.js?v=2026-12-07.03';
+import { texLines, isVitaTex } from './importtexlines.js?v=2026-12-07.03';
+import { makeReview } from './importreview.js?v=2026-12-07.03';
+import { mergeInto } from './importfind.js?v=2026-12-07.03';
 
 const $ = (id) => document.getElementById(id);
 // ?local: a test copy in this browser; ?sample: the made-up sample CV, kept in this browser apart from it.
@@ -212,7 +213,8 @@ function change(kind) {
   if (!$('hlpop').hidden) hlFill();
 }
 function announce(t) { $('sr').textContent = ''; setTimeout(() => { $('sr').textContent = t; }, 30); }
-const editor = makeEditor($('ws'), { getCv: () => cv, change, announce, onSelect: (id, next) => { if (next && !inspOpen) setInsp(true); requestAnimationFrame(markSel); if (id && $('ws').dataset.view === 'both') setTimeout(() => aboveSheet(id), 220); }, sideExtra: () => snapsHtml() + help.footHtml(), sideTop: () => cvsHtml(),
+const rail = makeRail($('ws'), $('side'));
+const editor = makeEditor($('ws'), { getCv: () => cv, change, announce, onSelect: (id, next) => { if (next && !inspOpen) setInsp(true); requestAnimationFrame(markSel); if (id && $('ws').dataset.view === 'both') setTimeout(() => aboveSheet(id), 220); }, sideExtra: () => snapsHtml() + help.footHtml(), sideTop: () => rail.btnHtml() + cvsHtml(),
   hlStart: () => { const h = hlState(); h.on = true; h.mode = 'picked'; },
   orcid: { check: (from) => orcidSheet.open({ from }), find: () => suggestOrcid(cv) } });
 // Features and the tour (app/tour.js), from the foot of the sidebar.
