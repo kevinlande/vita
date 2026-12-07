@@ -69,7 +69,40 @@ export function unspace(str) {
 const DATE_START = /^\(?((Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec|Spring|Summer|Fall|Autumn|Winter)[a-z]*\.?\s+)?(19|20)\d\d\b(?![a-z]?\)\.)/i;
 
 // pages: [{ w, h, items: [{ str, x, y, w, size, bold, italic, href, upright }] }] -> lines
+// A page set in two columns (a narrow one beside a wide one, each with its own headings): the
+// left column is read first, then the right, as if the right one were set below it. Not a margin
+// of headings, nor a column of dates: each side has to carry a good share of the words.
+const DATEISH = /^[\s(]*(?:(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|spring|summer|fall|autumn|winter)[a-z.]*\s*)?(?:\d{1,2},?\s*)?(?:19|20)\d\d|^\s*(?:present|current|now)\b/i;
+export function splitColumns(p) {
+  const items = p.items.filter((it) => it.str.trim());
+  if (items.length < 30) return null;
+  const x0 = Math.min(...items.map((i) => i.x)), x1 = Math.max(...items.map((i) => i.x + i.w)), wd = x1 - x0;
+  const top = Math.max(...items.map((i) => i.y)), low = Math.min(...items.map((i) => i.y));
+  const header = (it) => it.y > top - (top - low) * 0.12;      // a name across the top may cross
+  let best = null;
+  for (let g = x0 + wd * 0.22; g < x0 + wd * 0.62; g += 2) {
+    if (items.some((it) => !header(it) && it.x < g - 1 && it.x + it.w > g + 1)) continue;
+    const L = items.filter((it) => it.x + it.w <= g + 1), R = items.filter((it) => it.x >= g - 1);
+    if (L.length < 10 || R.length < 10) continue;
+    const chars = (a) => a.reduce((n, it) => n + it.str.trim().length, 0), all = chars(items);
+    if (chars(L) < all * 0.2 || chars(R) < all * 0.2) continue;
+    const dates = (a) => a.filter((it) => DATEISH.test(it.str)).length / a.length;
+    if (dates(L) > 0.4 || dates(R) > 0.4) continue;
+    // Each side has lines of its own (not one column of labels beside the text).
+    const rowsOf = (a) => new Set(a.map((it) => Math.round(it.y))).size;
+    if (rowsOf(L) < 8 || rowsOf(R) < 8) continue;
+    const gap = Math.min(...R.map((it) => it.x)) - Math.max(...L.map((it) => it.x + it.w));
+    if (gap < 8) continue;
+    if (!best || gap > best.gap) best = { g, gap, L, R };
+  }
+  if (!best) return null;
+  const shift = Math.min(...best.R.map((it) => it.x)) - x0, drop = top - low + 40;
+  const L = items.filter((it) => !best.R.includes(it));
+  return { ...p, h: p.h + drop, items: [...L.map((it) => ({ ...it, y: it.y + drop })), ...best.R.map((it) => ({ ...it, x: it.x - shift }))] };
+}
+
 export function itemsToLines(pages) {
+  pages = pages.map((p) => splitColumns(p) || p);
   const lines = [];
   // The left margin: where most lines start.
   const lefts = {};

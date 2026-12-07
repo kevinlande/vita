@@ -1,4 +1,4 @@
-import { boldSelf, meFinder, pubVenue, visibleSections } from './model.js?v=2026-12-07.05';
+import { boldSelf, meFinder, pubVenue, visibleSections } from './model.js?v=2026-12-07.06';
 // CV styles: the presets, the options a style is made of, and the pieces of text that
 // change with them (references, refereed marks). Used by render.js (page and PDF),
 // docx.js (Word) and tex.js (.tex), and by the Style panel.

@@ -3,7 +3,7 @@
 // "Welcome back" with the CVs this device remembers (recent(), cleared on Sign out).
 // Only its buttons sign in: the page is [data-quiet] to google.js's tap-to-sign-in.
 
-import { store } from './google.js?v=2026-12-07.05';
+import { store } from './google.js?v=2026-12-07.06';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const svg = (d) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';

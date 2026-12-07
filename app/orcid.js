@@ -7,7 +7,7 @@
 // cv.person.orcid = '0000-0002-1825-0097'
 // cv.orcid = { checked: 'YYYY-MM-DD', ignore: [key, ...] }   (key: 'doi:…' or 'orcid:<put-code>')
 
-import { pubVenue } from './model.js?v=2026-12-07.05';
+import { pubVenue } from './model.js?v=2026-12-07.06';
 
 const ORCID = 'https://pub.orcid.org/v3.0/';
 const CROSSREF = 'https://api.crossref.org/works/';
