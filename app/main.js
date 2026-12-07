@@ -1,30 +1,30 @@
 // Vita: open the CV (Drive, or ?local for a test copy in this browser), edit it,
 // preview it, save it, and export it.
-import { renderCv, printCss } from './render.js?v=2026-12-07.03';
-import { layPages, clearPages } from './pages.js?v=2026-12-07.03';
-import { toTexFile } from './tex.js?v=2026-12-07.03';
-import { importTex } from './importtex.js?v=2026-12-07.03';
-import { today, upgrade, rangePresets, isLit, HL_COLORS, hlHex } from './model.js?v=2026-12-07.03';
-import { makeAuth, makeDrive, store } from './google.js?v=2026-12-07.03';
-import { makeDriveStorage, makeLocalStorage, decode, FIRST_TITLE } from './storage.js?v=2026-12-07.03';
-import { toDocx } from './docx.js?v=2026-12-07.03';
-import { defaultStyle } from './importtex.js?v=2026-12-07.03';
-import { makeEditor } from './editor.js?v=2026-12-07.03';
-import { makeStylePanel } from './stylepanel.js?v=2026-12-07.03';
-import { resolveStyle, metrics, styleUpdate, updateStyle } from './cvstyle.js?v=2026-12-07.03';
-import { ensureVersions, syncIn, currentVersion, isFirst, addVersion, removeVersion, setMode, forSave, exportName, versionFromSnapshot, snapshotOf } from './versions.js?v=2026-12-07.03';
-import { icon } from './icons.js?v=2026-12-07.03';
-import { docxLines } from './importdocx.js?v=2026-12-07.03';
-import { pdfLines } from './importpdf.js?v=2026-12-07.03';
-import { checkOrcid, suggestOrcid, orcidOk } from './orcid.js?v=2026-12-07.03';
-import { makeOrcidSheet } from './orcidsheet.js?v=2026-12-07.03';
-import { makeHelp } from './tour.js?v=2026-12-07.03';
-import { makeRail } from './rail.js?v=2026-12-07.03';
-import { makeSettings } from './settings.js?v=2026-12-07.03';
-import { makeSplash, remember, recent } from './splash.js?v=2026-12-07.03';
-import { texLines, isVitaTex } from './importtexlines.js?v=2026-12-07.03';
-import { makeReview } from './importreview.js?v=2026-12-07.03';
-import { mergeInto } from './importfind.js?v=2026-12-07.03';
+import { renderCv, printCss } from './render.js?v=2026-12-07.04';
+import { layPages, clearPages } from './pages.js?v=2026-12-07.04';
+import { toTexFile } from './tex.js?v=2026-12-07.04';
+import { importTex } from './importtex.js?v=2026-12-07.04';
+import { today, upgrade, rangePresets, isLit, HL_COLORS, hlHex } from './model.js?v=2026-12-07.04';
+import { makeAuth, makeDrive, store } from './google.js?v=2026-12-07.04';
+import { makeDriveStorage, makeLocalStorage, decode, FIRST_TITLE } from './storage.js?v=2026-12-07.04';
+import { toDocx } from './docx.js?v=2026-12-07.04';
+import { defaultStyle } from './importtex.js?v=2026-12-07.04';
+import { makeEditor } from './editor.js?v=2026-12-07.04';
+import { makeStylePanel } from './stylepanel.js?v=2026-12-07.04';
+import { resolveStyle, metrics, styleUpdate, updateStyle } from './cvstyle.js?v=2026-12-07.04';
+import { ensureVersions, syncIn, currentVersion, isFirst, addVersion, removeVersion, setMode, forSave, exportName, versionFromSnapshot, snapshotOf } from './versions.js?v=2026-12-07.04';
+import { icon } from './icons.js?v=2026-12-07.04';
+import { docxLines } from './importdocx.js?v=2026-12-07.04';
+import { pdfLines } from './importpdf.js?v=2026-12-07.04';
+import { checkOrcid, suggestOrcid, orcidOk } from './orcid.js?v=2026-12-07.04';
+import { makeOrcidSheet } from './orcidsheet.js?v=2026-12-07.04';
+import { makeHelp } from './tour.js?v=2026-12-07.04';
+import { makeRail } from './rail.js?v=2026-12-07.04';
+import { makeSettings } from './settings.js?v=2026-12-07.04';
+import { makeSplash, remember, recent } from './splash.js?v=2026-12-07.04';
+import { texLines, isVitaTex } from './importtexlines.js?v=2026-12-07.04';
+import { makeReview } from './importreview.js?v=2026-12-07.04';
+import { mergeInto } from './importfind.js?v=2026-12-07.04';
 
 const $ = (id) => document.getElementById(id);
 // ?local: a test copy in this browser; ?sample: the made-up sample CV, kept in this browser apart from it.
@@ -895,7 +895,7 @@ function cvsHtml() {
     const on = x.id === cvId;
     if (renamingCv === x.id) return '<li class="nvrow cvrow edit"><input type="text" id="cvrename" value="' + escH(x.title) + '" aria-label="Name of the CV"></li>';
     return '<li class="nvrow cvrow' + (on ? ' on' : '') + '"><button type="button" class="nv" data-cv="' + escH(x.id) + '"' + (on ? ' aria-current="true"' : '') + '>' +
-      (on ? icon('check') : '<span class="ic-sp"></span>') + '<span class="t">' + escH(x.title) + '</span></button>' +
+      icon('page') + '<span class="t">' + escH(x.title) + '</span></button>' +
       '<button type="button" class="cvmore menu" data-cvmore="' + escH(x.id) + '" aria-label="More for ' + escH(x.title) + '" aria-expanded="false" aria-controls="cvmenu">' + icon('more') + '</button></li>';
   }).join('') + '<li><button type="button" class="nv addcv" id="newCvBtn">' + icon('plus') + '<span class="t">New CV</span></button></li></ul>';
 }

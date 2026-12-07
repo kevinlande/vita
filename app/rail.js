@@ -1,8 +1,9 @@
 // The sidebar as a rail (wide windows): docked open as before, or folded to its icons. Folded, it
 // peeks open over the entries when the pointer rests on it, when it gets the keyboard focus, or on
 // a tap (touch), and closes again when left (not mid-drag), on Esc, or on a tap elsewhere.
-// The button at its top, or ⌘\ (Ctrl+\), docks or folds it; the choice is remembered.
-import { icon } from './icons.js?v=2026-12-07.03';
+// The sidebar icon at its top, or ⌘\ (Ctrl+\), docks or folds it; the choice is remembered.
+
+import { icon } from './icons.js?v=2026-12-07.04';
 
 export function makeRail(ws, side) {
   const KEY = 'vita.rail', wide = matchMedia('(min-width: 900px)');
@@ -20,13 +21,10 @@ export function makeRail(ws, side) {
     ws.classList.toggle('rail', fold); peek(false);
     localStorage.setItem(KEY, fold ? '1' : '0');
     const b = side.querySelector('#railBtn');
-    if (b) { b.setAttribute('aria-label', label()); b.title = label() + ' (⌘\\)'; b.setAttribute('aria-pressed', String(!fold)); }
+    if (b) { b.title = label() + ' (⌘\\)'; b.setAttribute('aria-pressed', String(!fold)); }
   }
   ws.classList.toggle('rail', localStorage.getItem(KEY) === '1');
-
-  side.addEventListener('click', (e) => {
-    if (e.target.closest('#railBtn')) { e.preventDefault(); setFolded(!ws.classList.contains('rail')); if (!ws.classList.contains('rail')) side.querySelector('#railBtn')?.focus(); }
-  });
+  side.addEventListener('click', (e) => { if (e.target.closest('#railBtn')) setFolded(!ws.classList.contains('rail')); });
   // Touch: the first tap on the folded rail opens it, rather than acting on what's under it.
   side.addEventListener('pointerdown', (e) => {
     if (e.pointerType !== 'mouse' && folded() && !peeking() && !e.target.closest('#railBtn')) {
@@ -58,8 +56,8 @@ export function makeRail(ws, side) {
   document.addEventListener('keydown', (e) => {
     if (e.key === '\\' && (e.metaKey || e.ctrlKey) && !e.altKey && wide.matches) { e.preventDefault(); setFolded(!ws.classList.contains('rail')); }
   });
-
-  const btnHtml = () => '<div class="railtop"><button type="button" id="railBtn" class="nv railbtn" aria-pressed="' + !ws.classList.contains('rail') +
-    '" aria-label="' + label() + '" title="' + label() + ' (⌘\\)">' + icon('rail') + '<span class="t">Vita</span></button></div>';
+  // (Re-drawn with the sidebar; aria-pressed: kept open.)
+  const btnHtml = () => '<button type="button" id="railBtn" class="railbtn" aria-label="Keep the sidebar open" aria-pressed="' + !ws.classList.contains('rail') +
+    '" title="' + label() + ' (⌘\\)">' + icon('rail') + '</button>';
   return { btnHtml, setFolded };
 }
