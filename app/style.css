@@ -1165,3 +1165,5 @@ body.splashing { overflow: hidden; }
 @media (max-width: 899px) { .railbtn { display: none; } }
 @media (prefers-reduced-motion: reduce) { .ws.rail > .side { transition: none; } }
 @media (min-width: 1400px) { .ws.rail[data-view="both"]:not(.setting-up):not(.styling) { grid-template-columns: 48px minmax(0, 1fr) var(--pagew, 700px); } }
+/* Both, folded: the details sheet and its grip span the edit pane from the rail's edge */
+@media (min-width: 1400px) { .ws.rail[data-view="both"] > .insp, .ws.rail[data-view="both"].has-sel > .sheetgrip { left: 48px; } }

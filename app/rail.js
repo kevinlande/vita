@@ -3,7 +3,7 @@
 // a tap (touch), and closes again when left (not mid-drag), on Esc, or on a tap elsewhere.
 // The sidebar icon at its top, or ⌘\ (Ctrl+\), docks or folds it; the choice is remembered.
 
-import { icon } from './icons.js?v=2026-12-07.07';
+import { icon } from './icons.js?v=2026-12-09.01';
 
 export function makeRail(ws, side) {
   const KEY = 'vita.rail', wide = matchMedia('(min-width: 900px)');
