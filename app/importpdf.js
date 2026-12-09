@@ -78,7 +78,8 @@ export function splitColumns(p) {
   if (items.length < 30) return null;
   const x0 = Math.min(...items.map((i) => i.x)), x1 = Math.max(...items.map((i) => i.x + i.w)), wd = x1 - x0;
   const top = Math.max(...items.map((i) => i.y)), low = Math.min(...items.map((i) => i.y));
-  const header = (it) => it.y > top - (top - low) * 0.12;      // a name across the top may cross
+  // A name across the top may cross the gap between the columns, and so may a page number at the foot.
+  const header = (it) => it.y > top - (top - low) * 0.12 || (it.y < low + (top - low) * 0.04 && it.str.trim().length <= 12);
   let best = null;
   for (let g = x0 + wd * 0.22; g < x0 + wd * 0.62; g += 2) {
     if (items.some((it) => !header(it) && it.x < g - 1 && it.x + it.w > g + 1)) continue;
@@ -87,7 +88,8 @@ export function splitColumns(p) {
     const chars = (a) => a.reduce((n, it) => n + it.str.trim().length, 0), all = chars(items);
     if (chars(L) < all * 0.2 || chars(R) < all * 0.2) continue;
     const dates = (a) => a.filter((it) => DATEISH.test(it.str)).length / a.length;
-    if (dates(L) > 0.4 || dates(R) > 0.4) continue;
+    // (A column of dates is almost all dates; a column of dated entries has its words too.)
+    if (dates(L) > 0.7 || dates(R) > 0.7) continue;
     // Each side has lines of its own (not one column of labels beside the text).
     const rowsOf = (a) => new Set(a.map((it) => Math.round(it.y))).size;
     if (rowsOf(L) < 8 || rowsOf(R) < 8) continue;

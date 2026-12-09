@@ -13,8 +13,8 @@
 // as: name | contact | title | heading | dated | entry | ref | talk | group | joined |
 //     unplaced | dropped
 
-import { newId, slug, upgrade, splitVenue } from './model.js?v=2026-12-09.01';
-import { parsePub } from './importtex.js?v=2026-12-09.01';
+import { newId, slug, upgrade, splitVenue } from './model.js?v=2026-12-09.02';
+import { parsePub } from './importtex.js?v=2026-12-09.02';
 
 const plain = (md) => String(md || '').replace(/\\([*\[\]\\])/g, '$1').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/\*+/g, '').replace(/\s+/g, ' ').trim();
 const unbold = (md) => String(md || '').replace(/^\*\*([\s\S]*)\*\*$/, '$1').replace(/\*\*/g, '').trim();
@@ -26,7 +26,7 @@ const KNOWN = [
   [/^(areas? of competence|aoc|competence|competences|teaching competence|areas of teaching competence)$/, 'text'],
   [/^(education|degrees|academic (background|training|qualifications)|training)$/, 'entries'],
   [/^((academic |professional |work )?(employment|appointments?|positions?|experience)|employment history|professional experience)$/, 'entries'],
-  [/^((peer[- ]reviewed |refereed |selected |recent |other )?(publications?|articles|journal articles|papers|books?|monographs|(book )?chapters|(book )?reviews|edited volumes|encyclopedia entries)|works? in progress|in progress|work in progress|papers in (progress|preparation)|public writing|popular writing|under review|manuscripts|forthcoming|research|publications and works in progress|non-refereed publications)$/, 'publications'],
+  [/^((peer[- ]reviewed |refereed |selected |recent |other )?(publications?|articles(?: and (?:book )?chapters)?|journal articles|papers|books?|monographs|(book )?chapters|(book )?reviews|edited volumes|encyclopedia entries)|works? in progress|in progress|work in progress|papers in (progress|preparation)|public writing|popular writing|under review|manuscripts|forthcoming|research|publications and works in progress|non-refereed publications)$/, 'publications'],
   [/^((invited |selected |conference |refereed |recent |other )?(talks|presentations|lectures|papers presented)|colloquia|conference presentations|talks and presentations|presentations and talks|invited talks and presentations|commentaries)$/, 'talks'],
   [/^((research )?(grants?|awards?|fellowships?|honou?rs|scholarships|prizes|funding|distinctions)([ ,]+(and )?(grants?|awards?|fellowships?|honou?rs|scholarships|prizes|funding|distinctions))*)$/, 'entries'],
   [/^(teaching( experience)?|courses( taught)?|courses|graduate supervision|supervision|student supervision|mentoring|students supervised|teaching and supervision)$/, 'list'],
@@ -68,6 +68,15 @@ export function titleCase(t) {
 
 // "KRISTIN ALEXANDRA ANDREWS" -> "Kristin Alexandra Andrews" (mixed case is kept as written).
 export const nameCase = (t) => (/[a-z]/.test(t) || !/[A-Z]{2}/.test(t) ? t : t.toLowerCase().replace(/(^|[\s\-'’.])(\p{L})/gu, (m, a, c) => a + c.toUpperCase()));
+
+// A reference that starts with its year (or Forthcoming, In prep…).
+const YEAR_FIRST = /^((?:19|20)\d\d[a-z]?|forthcoming|in press|in prep(?:aration)?|under review)\b/i;
+
+// A line that is only an e-mail address or a web address.
+const CONTACT_ONLY = /^(?:[\w.+-]+@[\w-]+(?:\.[\w-]+)+|(?:https?:\/\/)?(?:www\.)?[\w-]+(?:\.[\w-]+)*\.(?:com|org|net|edu|ca|io|me|info|uk|de)(?:\/\S*)?)$/i;
+
+// A lettered part: "(a) Books", "b) Societies".
+const LETTERED = /^\(?[a-z]\)\s+(?=\S)/;
 
 // ---- dates ---------------------------------------------------------------------------
 const MON = String.raw`(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?|Spring|Summer|Fall|Autumn|Winter)\.?`;
@@ -143,13 +152,17 @@ function contactParts(line) {
   // A link labelled "Website" or "E-mail": its address.
   const md = t.replace(/\[([^\]]*)\]\(([^)]*)\)/g, (all, label, href) =>
     /^mailto:/i.test(href) ? href.slice(7) : URL.test(label) || EMAIL.test(label) ? label : /web|site|home|page|url/i.test(label) ? href : label);
-  return md.split(/\s+[·|•◦∙]\s+|\s{3,}| \/ |\n/).map((x) => x.trim()).filter(Boolean);
+  // A symbol font's bullet between the parts can read as a lone letter ("Toronto w 416-… w www.…").
+  const dingbat = (md.match(/ [wnlu] /g) || []).length >= 2 ? / [wnlu] / : null;
+  return md.split(/\s+[·|•◦∙]\s+|\s{3,}| \/ |\n|\t/).flatMap((x) => (dingbat ? x.split(dingbat) : [x])).map((x) => x.trim()).filter(Boolean);
 }
 
 // One piece of a contact line into person: e-mail, website, phone or an address line.
 function contactPart(pp, person, any) {
   const bare = pp.replace(/^(e-?mail|web(site)?|homepage|url|www|phone|tel(ephone)?|mobile|cell|office)\s*:\s*/i, '').trim();
   if (!bare) return false;
+  // Not contact details: "Abridged CV", the date it's dated, pronouns.
+  if (/^((abridged|short|full|academic|brief)\s+)?(cv|c\.v\.|curriculum vitae|vita|résumé|resume)$/i.test(bare) || isDate(bare) || /^(he|she|they|ze)\/\p{L}+$/iu.test(bare)) return true;
   const em = EMAIL.exec(bare);
   if (em && bare.length - em[0].length < 4) { if (!person.email) person.email = em[0]; return true; }
   const ur = URL.exec(bare);
@@ -168,20 +181,24 @@ export function parseRef(md) {
   const t = String(md).trim().replace(/^(?:[†‡§¶°]|\\\*)+\s*/, '');
   // The year first, the CV's owner as the only author left out: "2025 Between Perception and
   // Thought. *Phil & Phen Research*, 110(1)" or "2023 Perceptual Noise. w/ W. Languedoc. *Analysis*".
-  const yf = /^((?:19|20)\d\d[a-z]?|Forthcoming|In press)\.?\s+(?![–—-])(.+)$/i.exec(t);
+  const yf = /^((?:19|20)\d\d[a-z]?|Forthcoming|In press|In prep(?:aration)?|Under review)\.?\s+(?![–—-])(.+)$/i.exec(t);
   if (yf && !/^\(?(?:19|20)\d\d/.test(yf[2])) {
     const r = parseRef(yf[2]);
     if (r && r.title && !r.year) return { ...r, year: yf[1] };
     let rest = yf[2], note = '';
-    const q = /^[“"](.+?)[.,]?[”"][.,]?\s*(.*)$/.exec(rest) || /^\*([^*]+)\*[.,]?\s*(.*)$/.exec(rest) || /^(.+?[.?!])\s+(.*)$/.exec(rest);
+    // "Numbers and New Directions, w/ S. Clarke. *BBS*": the co-authors after the title, first.
+    const wc = /,\s+(?:w\/|with)\s+(.+?\p{L}{2,})\.\s+/u.exec(rest);
+    if (wc && !/[“"]/.test(rest.slice(0, wc.index))) { note = 'with ' + wc[1].trim(); rest = rest.slice(0, wc.index) + '. ' + rest.slice(wc.index + wc[0].length); }
+    // (A title that links to the paper: "[Title](https://…)", kept as a link.)
+    const q = /^[“"](.+?)[.,]?[”"][.,]?\s*(.*)$/.exec(rest) || /^\*([^*]+)\*[.,]?\s*(.*)$/.exec(rest) || /^(\[[^\]]+\]\([^)\s]+\))[.,]?\s*(.*)$/.exec(rest) || /^(.+?[.?!])\s+(.*)$/.exec(rest) || [null, rest, ''];
     if (q) {
       rest = q[2];
       // "w/ K. Andrews." (the names end at a full stop after a word, not an initial)
       const w = /^(?:w\/|with|co-?authored with)\s+(.+?\p{L}{2,})\.\s*/iu.exec(rest);
-      if (w) { note = 'with ' + w[1].trim(); rest = rest.slice(w[0].length); }
+      if (w && !note) { note = 'with ' + w[1].trim(); rest = rest.slice(w[0].length); }
       // Bold italics read as "***Analysis***" or "***Phil Compass *": one pair of stars.
       rest = rest.replace(/\*{2,}/g, '*').replace(/\s+\*(?=[,.]|$)/g, '*');
-      const p = splitVenue({ authors: '', year: yf[1], title: q[1].replace(/[.,]$/, '').trim(), venue: rest.replace(/\.$/, '').trim() });
+      const p = splitVenue({ authors: '', year: /^\d/.test(yf[1]) ? yf[1] : yf[1][0].toUpperCase() + yf[1].slice(1).toLowerCase(), title: q[1].replace(/[.,]$/, '').trim(), venue: rest.replace(/\.$/, '').trim() });
       if (note) p.note = note;
       return p;
     }
@@ -272,6 +289,10 @@ export function findCv(lines, fix = {}) {
     if (first.length) {
       nameAt = first.reduce((a, b) => ((L[b].size || 0) > (L[a].size || 0) ? b : a), first[0]);
       if (!(big(L[nameAt]) || L[nameAt].head || L[nameAt].bold || L[nameAt].center || nameAt === first[0])) nameAt = first[0];
+      // No line much bigger than the rest: the first line, when it stands out (bold or capitals)
+      // and looks like a name rather than a place ("LAURA K. SOTER" over "York University, …").
+      const f = L[first[0]], n = L[nameAt];
+      if (nameAt !== first[0] && !big(n) && (f.bold || f.caps) && Math.abs((n.size || 0) - (f.size || 0)) <= 1.5 && /^[\p{L}.'’\- ]{3,40}$/u.test(f.p) && !knownKind(f.p)) nameAt = first[0];
     }
   }
 
@@ -296,6 +317,8 @@ export function findCv(lines, fix = {}) {
     // A heading in the margin (PDF) counts only in a margin layout; Word's first cells are headings.
     if (leadHead(l) && (!l.lead.margin || signal === 'margin')) return true;
     if (l.cols || !shortish(l.p)) return false;
+    // "(a) Books", "(b) Societies": lettered parts of a section, its groups.
+    if (LETTERED.test(l.p)) return false;
     const f = look(l);
     if (knownKind(l.p) && (f.head || f.big || f.caps || f.bold || l.alone)) return true;
     if (signal === 'bold') return f.bold && (f.caps || f.big || f.head);
@@ -308,7 +331,7 @@ export function findCv(lines, fix = {}) {
   const person = { name: '', citeName: '', address: [], email: '', website: '' };
   const secs = [];
   const header = [];
-  let sec = null, headTail = -1;
+  let sec = null, headTail = -1, contactSec = null;
   L.forEach((l, i) => {
     if (dropped(i)) { info[i].as = 'dropped'; return; }
     // A margin heading's second line ("Contact" / "Information", "Publications" / "(Philosophy)").
@@ -321,7 +344,7 @@ export function findCv(lines, fix = {}) {
         return;
       }
     }
-    if (i === nameAt) { person.name = nameCase(unbold(plain(l.cols ? l.cols[0] : l.text))); info[i].as = 'name'; return; }
+    if (i === nameAt) { person.name = nameCase(unbold(plain(l.cols ? l.cols[0] : l.text)).replace(/^([A-Z]{2,})([A-Z])\.(?=[A-Z])/, '$1 $2. ').replace(/\.(?=[A-Z]{2})/g, '. ')); info[i].as = 'name'; return; }
     if (isHead(i)) {
       const lead = leadHead(l) && F.head[i] !== false;
       const title = F.title[i] ?? titleCase(respace(unbold(plain(lead && l.cols ? l.cols[0] : l.text)).replace(/:$/, '')).replace(/(\S)&(\S)/g, '$1 & $2'));
@@ -332,6 +355,11 @@ export function findCv(lines, fix = {}) {
       return;
     }
     if (!sec) { header.push(i); return; }
+    // Contact details set apart further down the first page (a two-column CV's block under its
+    // areas): a line that is just an e-mail or a web address, when the top had none, and the lines
+    // after it up to the next heading go with the header.
+    if (contactSec !== sec.key && F.head[i] == null && (l.page || 1) <= 2 && CONTACT_ONLY.test(l.p) && !header.some((h) => EMAIL.test(L[h].p))) contactSec = sec.key;
+    if (contactSec === sec.key && F.head[i] == null) { header.push(i); return; }
     // "(* = refereed)" right under a heading: the section's note.
     if (!sec.lines.length && !sec.note && /^\(.{2,80}\)$/.test(l.p) && F.head[i] == null) { sec.note = l.p.slice(1, -1); info[i].as = 'heading'; info[i].sec = sec.key; return; }
     // The lines of one Word paragraph (broken with ⇧↵) are one entry; its date may be on any of them.
@@ -422,6 +450,7 @@ function joinText(a, b, sep = ' ') {
   if (!a) return b;                                                                 // under a date on its own line
   if (sep === ' ' && /\p{Ll}-$/u.test(a) && /^\p{Ll}/u.test(b)) return a.slice(0, -1) + b;
   if (sep === ' ' && /\d–$/.test(a) && /^\d/.test(b)) return a + b;                  // 1–\n22
+  if (sep === ' ' && /\d-$/.test(a) && /^\p{Ll}/u.test(b)) return a + b;            // 30-\nminute
   if (sep === ' ' && /[^*]\*$/.test(a) && /^\*[^*]/.test(b)) return a.slice(0, -1) + ' ' + b.slice(1);   // *a* *b*
   return a + sep + b;
 }
@@ -433,7 +462,9 @@ function guessKind(lines) {
   const dated = ls.filter((l) => splitDate(l).date).length;
   const refs = ls.filter((l) => parseRef(l.text)).length;
   if (refs >= ls.length * 0.6 && refs >= 2) return 'publications';
-  if (dated >= ls.length * 0.5) return 'entries';
+  // (Lines that carry on the one above aren't entries of their own: they don't count.)
+  const own = ls.filter((l) => !l.join).length;
+  if (dated >= ls.length * 0.5 || (dated >= 2 && dated >= own * 0.6)) return 'entries';
   if (ls.length <= 2 && ls.every((l) => l.p.length > 60)) return 'text';
   return 'list';
 }
@@ -442,6 +473,7 @@ function guessKind(lines) {
 function build(s, kind, info, F) {
   const items = [];
   let group = '', subgroup = '', last = null, lastLine = null, talkTitle = null;
+  const listDate = new Map();   // a list entry's date, put at its end
   const raws = new Map();   // a reference's whole text, to read again when a line is joined to it
   // Dates after the text ("…, 2019–21"): an undated line starts the next entry, whose date
   // comes at the end of its last line.
@@ -455,7 +487,7 @@ function build(s, kind, info, F) {
     const p = l.p ?? plain(l.text);
     const asHeadLine = info[i].as === 'heading';
     // Joining to the line above: told to, or it starts in lower case, or the same Word paragraph.
-    const startsLow = /^[a-z(]/.test(p) && !/^(c\.|ca\.|in |forthcoming|with )/i.test(p) && !isDate(p) && !AT_START.test(p);   // ("august 2014–…" starts an entry)
+    const startsLow = /^[a-z(]/.test(p) && !/^(c\.|ca\.|in |forthcoming|with )/i.test(p) && !isDate(p) && !AT_START.test(p) && !LETTERED.test(p);   // ("august 2014–…" starts an entry)
     const samePara = lastLine && l.para && l.para === lastLine.para && !l.cols;
     const auto = !!last && (startsLow || samePara || !!l.join);
     if ((!asHeadLine || l.join) && last && (F.join[i] ?? auto)) {
@@ -481,8 +513,15 @@ function build(s, kind, info, F) {
       items.push(last = { text: l.cols ? l.cols.join(' ') : l.text }); if (!asHeadLine) mark(i, 'entry'); lastLine = l; continue;
     }
     if (kind === 'publications') {
-      if (l.bold && !l.cols && p.length < 60 && !parseRef(l.text)) { group = unbold(l.text); subgroup = ''; mark(i, 'group'); last = null; lastLine = l; continue; }
+      if (l.bold && !l.cols && p.length < 60 && !parseRef(l.text)) { group = unbold(l.text).replace(LETTERED, ''); subgroup = ''; mark(i, 'group'); last = null; lastLine = l; continue; }
       const text = (l.cols ? l.cols.join(' ') : l.text).replace(/^\s*(\d{1,3}[.)]|[•◦▪–-])\s+/, '');
+      // The lines under a year-first title ("2026 [Title](…)" then "Coauthored with X. *Noûs* 60"):
+      // its venue and notes, until the next year.
+      if (last && last.year && !last.authors && raws.get(last) && /^\S+\s/.test(raws.get(last)) && YEAR_FIRST.test(raws.get(last)) && (!YEAR_FIRST.test(plain(text)) || /^forthcoming in\b/i.test(plain(text))) && !/\((?:19|20)\d\d/.test(text) && F.join[i] !== false) {
+        last.venue = [last.venue, text.trim()].filter(Boolean).join(' ').replace(/^in\s+/i, 'In ');
+        raws.set(last, raws.get(last) + ' ' + text.trim());   // (read again whole if a wrapped line follows)
+        mark(i, 'joined'); lastLine = l; continue;
+      }
       const r = parseRef(text);
       const it = r || { authors: '', year: splitDate({ text }).date || '', title: text, venue: '' };
       if (group) it.group = group;
@@ -500,13 +539,13 @@ function build(s, kind, info, F) {
         talkTitle = p.replace(/^[“"]|[”"]$/g, '').replace(/[.,]$/, '');
         mark(i, 'group'); last = null; lastLine = l; continue;
       }
-      if (l.bold && !date && p.length < 60) { group = unbold(l.text); mark(i, 'group'); last = null; talkTitle = null; lastLine = l; continue; }
+      if (l.bold && !date && p.length < 60) { group = unbold(l.text).replace(LETTERED, ''); mark(i, 'group'); last = null; talkTitle = null; lastLine = l; continue; }
       let t = parseTalk(text, date);
       if (talkTitle && !/^[“"]/.test(plain(text))) t = { date, title: talkTitle, venue: plain(text).replace(/^[\s,.:–-]+|[\s,.]+$/g, ''), refereed: t.refereed };
       items.push(last = t); mark(i, 'talk', date, raw); lastLine = l; continue;
     }
     // entries and list
-    if (!date && l.bold && !l.cols && p.length <= 90) { group = unbold(l.text); subgroup = ''; mark(i, 'group'); last = null; lastLine = l; continue; }
+    if (!date && l.bold && !l.cols && p.length <= 90) { group = unbold(l.text).replace(LETTERED, ''); subgroup = ''; mark(i, 'group'); last = null; lastLine = l; continue; }
     const sub = /^\*([^*]+?):?\*:?$/.exec((l.cols ? l.cols[0] : l.text).trim());
     if (sub && !date) {
       subgroup = sub[1].replace(/:$/, '');
@@ -521,13 +560,16 @@ function build(s, kind, info, F) {
     }
     let body = text;
     if (pending.length) { body = pending.map((x) => x.text).concat(text).join('\n'); pending.forEach((x, k) => mark(x.i, k ? 'joined' : 'entry')); pending = []; }
-    const it = kind === 'list' ? { text: (date ? body + ', ' + date : body).replace(/^\s*([•◦▪–-])\s+/, '') } : { date, text: body.replace(/^\s*([•◦▪–-])\s+/, '') };
+    // (A list's date goes at the end of the entry, once the lines after it have joined: see below.)
+    const it = kind === 'list' ? { text: body.replace(/^\s*([•◦▪–-])\s+/, '') } : { date, text: body.replace(/^\s*([•◦▪–-])\s+/, '') };
+    if (kind === 'list' && date) listDate.set(it, date);
     if (group) it.group = group;
     if (subgroup) it.subgroup = subgroup;
     items.push(last = it); mark(i, date ? 'dated' : 'entry', date, raw);
     lastLine = l;
   }
   for (const x of pending) { items.push(kind === 'list' ? { text: x.text } : { date: '', text: x.text }); mark(x.i, 'entry'); }
+  for (const [it, d] of listDate) it.text = it.text.replace(/[\s,;.]+$/, '') + ', ' + d;
   return items;
 }
 
