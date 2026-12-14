@@ -1,14 +1,14 @@
 // The Publish online sheet, for the open version: a PDF link, a GitHub Pages page, publishing
 // again after each save, and Publish now. The work is in publish.js; main.js publishes after saves.
 
-import { publishVersion, driveLink, pagesUrl, repoOk, ghSite } from './publish.js?v=2026-12-14.05';
-import { currentVersion } from './versions.js?v=2026-12-14.05';
+import { publishVersion, driveLink, pagesUrl, repoOk, ghSite } from './publish.js?v=2026-12-14.06';
+import { currentVersion } from './versions.js?v=2026-12-14.06';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const TOKEN = 'vita.ghToken';
 export const ghToken = () => localStorage.getItem(TOKEN) || '';
 
-export function makePublishSheet(root, { getCv, change, announce, toast, drive, publishNow }) {
+export function makePublishSheet(root, { getCv, change, announce, toast, getDrive, publishNow }) {
   let back = null, busy = false;
   const v = () => currentVersion(getCv());
   const pub = () => { const x = v(); x.publish = x.publish || {}; return x.publish; };
@@ -16,6 +16,7 @@ export function makePublishSheet(root, { getCv, change, announce, toast, drive, 
   function close() { root.hidden = true; root.innerHTML = ''; if (back && back.isConnected) back.focus(); }
 
   function html() {
+    const drive = getDrive();   // (asked each time: Drive is set up after the sheet is made)
     const ver = v(), p = ver.publish || {}, pdf = p.pdf || {}, gh = p.gh || {};
     const tok = ghToken(), last = p.last;
     return '<div class="sheet pubs" role="dialog" aria-modal="true" aria-labelledby="pubH">' +
@@ -66,7 +67,7 @@ export function makePublishSheet(root, { getCv, change, announce, toast, drive, 
     if (k === 'pdf') {
       p.pdf = { ...(p.pdf || {}), on: t.checked };
       // Off: the file stays in Drive but is private again.
-      if (!t.checked && p.pdf.id && drive) { try { await drive.unpublishPdf(p.pdf.id); toast('The PDF is private again (it stays in your Drive).', 5000); } catch (err) { toast(err.message, 6000); } }
+      if (!t.checked && p.pdf.id && getDrive()) { try { await getDrive().unpublishPdf(p.pdf.id); toast('The PDF is private again (it stays in your Drive).', 5000); } catch (err) { toast(err.message, 6000); } }
     } else if (k === 'gh') p.gh = { folder: 'cv', ...(p.gh || {}), on: t.checked };
     else if (k === 'withPdf') p.gh.withPdf = t.checked;
     else if (k === 'auto') p.auto = t.checked;
