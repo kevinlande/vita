@@ -3,7 +3,7 @@
 // "Welcome back" with the CVs this device remembers (recent(), cleared on Sign out).
 // Only its buttons sign in: the page is [data-quiet] to google.js's tap-to-sign-in.
 
-import { store } from './google.js?v=2026-12-14.04';
+import { store } from './google.js?v=2026-12-14.05';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const svg = (d) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
@@ -66,6 +66,7 @@ export function makeSplash(root, { returning, onSignIn, onAnother, sampleUrl = '
       '<li><i>' + svg('<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7l1.5-3h5L16 7"/><circle cx="12" cy="13.5" r="3.5"/>') + '</i><span><b>Save snapshots.</b> Keep a record of what you sent in for a job or grant.</span></li>' +
       '<li><i>' + svg('<path d="M14.5 3.5l6 6-7 7-6-6z"/><path d="M7.5 10.5L5 16l3 3 5.5-2.5"/><path d="M5 16l-2.5 2.5L4 20h3"/><path d="M14 21h7"/>') + '</i><span><b>Shade recent work.</b> Highlight new work, within a date range, for annual reviews.</span></li>' +
       '<li><i>' + svg('<path d="M4 6h16M4 12h10M4 18h16"/><path d="M18 10l2 2-2 2"/>') + '</i><span><b>Consistent formatting.</b> Choose a style and Vita applies it everywhere.</span></li>' +
+      '<li><i>' + svg('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.5-3.8-9S9.5 5.5 12 3z"/>') + '</i><span><b>Publish online.</b> Keep an up-to-date version live on Google Drive or GitHub Pages.</span></li>' +
       '<li><i>' + svg('<path d="M20 11a8 8 0 0 0-14.7-4.3L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.7 4.3L20 16"/><path d="M20 20v-4h-4"/>') + '</i><span><b>Keep publications up to date.</b> Vita finds them on ORCID and Crossref and updates them.</span></li>' +
       '<li><i>' + svg('<path d="M12 3v11M7 9l5 5 5-5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/>') + '</i><span><b>Start from your current CV.</b> Import it from Word, PDF or LaTeX.</span></li></ul>' +
       '<div class="sacts"><button type="button" class="gbtn" data-signin>' + G + 'Sign in with Google</button><a class="slnk" href="' + esc(sampleUrl) + '">Try a sample CV</a></div>' +
