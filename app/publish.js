@@ -6,8 +6,8 @@
 // In the file, on the version: v.publish = { pdf: { on, id }, gh: { on, repo, folder, withPdf }, auto }.
 // Publishing again only happens when the page would change (a hash kept in this browser).
 
-import { renderCv } from './render.js?v=2026-12-14.09';
-import { syncIn, forSave, ensureVersions } from './versions.js?v=2026-12-14.09';
+import { renderCv } from './render.js?v=2026-12-14.10';
+import { syncIn, forSave, ensureVersions } from './versions.js?v=2026-12-14.10';
 
 const clone = (x) => JSON.parse(JSON.stringify(x));
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -71,6 +71,13 @@ export const utf8 = (s) => new TextEncoder().encode(s);
 
 // Where GitHub Pages shows a folder: owner.github.io/folder/ for the site's own repository,
 // owner.github.io/repo/folder/ otherwise (a custom domain shows up once GitHub says so).
+// The page's address: the one typed in the sheet (a site built from the repository, or copied to
+// another host, isn't where GitHub Pages would put it), else GitHub Pages's.
+export function pageAddress(gh) {
+  const u = String(gh.url || '').trim();
+  if (u) return (/^https?:\/\//i.test(u) ? u : 'https://' + u).replace(/\/?$/, '/');
+  return pagesUrl(gh.repo, gh.folder ?? 'cv', gh.site);
+}
 export function pagesUrl(repo, folder, base) {
   const [o, r] = String(repo).trim().split('/'), f = cleanFolder(folder);
   const root = base ? base.replace(/\/?$/, '/') : 'https://' + o.toLowerCase() + '.github.io/' + (r.toLowerCase() === o.toLowerCase() + '.github.io' ? '' : r + '/');
@@ -147,11 +154,14 @@ export async function publishVersion(cv, vid, deps) {
     const f = cleanFolder(p.gh.folder), at = (n) => (f ? f + '/' : '') + n;
     await ghPut(deps.token, p.gh.repo, at('index.html'), utf8(html), 'Vita: update the CV page', deps.fetchFn);
     if (p.gh.withPdf && pdf) await ghPut(deps.token, p.gh.repo, at('cv.pdf'), pdf, 'Vita: update the CV PDF', deps.fetchFn);
-    out.pageUrl = pagesUrl(p.gh.repo, f, p.gh.site);
+    out.pageUrl = pageAddress({ ...p.gh, folder: f });
     out.did.push('the web page');
   }
   out.key = hashOf(html + JSON.stringify({ ...pk, pdf: out.pdfId ? { ...p.pdf, id: out.pdfId } : p.pdf }));
   return out;
 }
 export const driveLink = (id) => 'https://drive.google.com/file/d/' + id + '/view';
+// Set to publish (and so published again after saves)…
 export const isPublished = (v) => !!(v.publish && ((v.publish.pdf && v.publish.pdf.on) || (v.publish.gh && v.publish.gh.on)));
+// …and actually out there: a PDF with its link on, or a page that went up.
+export const isLive = (v) => !!(v.publish && ((v.publish.pdf && v.publish.pdf.on && v.publish.pdf.id) || (v.publish.gh && v.publish.gh.on && v.publish.gh.live)));

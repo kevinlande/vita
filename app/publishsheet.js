@@ -1,8 +1,8 @@
 // The Publish online sheet, for the open version: a PDF link, a GitHub Pages page, publishing
 // again after each save, and Publish now. The work is in publish.js; main.js publishes after saves.
 
-import { driveLink, pagesUrl, repoOk, ghSite, takeDownPage } from './publish.js?v=2026-12-14.09';
-import { currentVersion } from './versions.js?v=2026-12-14.09';
+import { driveLink, pagesUrl, pageAddress, repoOk, ghSite, takeDownPage } from './publish.js?v=2026-12-14.10';
+import { currentVersion } from './versions.js?v=2026-12-14.10';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const TOKEN = 'vita.ghToken';
@@ -25,22 +25,24 @@ export function makePublishSheet(root, { getCv, change, announce, toast, getDriv
       '<p class="hint">This version, kept up to date where others can see it. Another version (say, “Website”) can choose what shows.</p>' +
       // The PDF link
       '<div class="pubopt"><label class="chk"><input type="checkbox" data-p="pdf"' + (pdf.on ? ' checked' : '') + (drive ? '' : ' disabled') + '> <b>A link to the latest PDF</b></label>' +
-      '<p class="hint">A PDF in your Google Drive that anyone with the link can see. Publishing again changes the PDF, not the link, so your website can link to it once.' + (drive ? '' : ' Needs Google sign-in.') + '</p>' +
+      '<p class="hint">Link to it once from any website: your own, your department’s page, Squarespace, WordPress. Publishing again changes the PDF, not the link. (A PDF in your Google Drive that anyone with the link can see.)' + (drive ? '' : ' Needs Google sign-in.') + '</p>' +
       (pdf.on && pdf.id ? '<div class="publink"><input type="text" readonly value="' + esc(driveLink(pdf.id)) + '" aria-label="Link to the PDF"><button type="button" class="b" data-p="copy" data-url="' + esc(driveLink(pdf.id)) + '">Copy</button></div>' : '') +
       (pdf.on && !pdf.id ? '<p class="hint">The link appears once it’s published.</p>' : '') +
       (!pdf.on && pdf.id ? '<p class="hint">Private: the PDF is still in your Drive, but its link no longer opens it.</p>' : '') +
       (pdf.id && drive ? '<div class="pubdown">' + (pdf.on ? '<button type="button" class="b ghost" data-p="private">Make private</button>' : '') +
         '<button type="button" class="b ghost danger" data-p="delpdf">Delete the PDF</button></div>' : '') + '</div>' +
       // GitHub Pages
-      '<div class="pubopt"><label class="chk"><input type="checkbox" data-p="gh"' + (gh.on ? ' checked' : '') + '> <b>A page on your GitHub Pages site</b></label>' +
-      '<p class="hint">A web page in a folder of your site’s repository, written by Vita each time.</p>' +
+      '<div class="pubopt"><label class="chk"><input type="checkbox" data-p="gh"' + (gh.on ? ' checked' : '') + '> <b>A page on a site kept on GitHub</b></label>' +
+      '<p class="hint">If your site’s files are in a GitHub repository (GitHub Pages, say): Vita writes a web page into a folder of it each time.</p>' +
       (gh.on ? '<div class="pubgh">' +
-        '<label class="fld"><span>Repository</span><input type="text" data-p="repo" value="' + esc(gh.repo || '') + '" placeholder="you/you.github.io" spellcheck="false" autocapitalize="off"></label>' +
+        '<label class="fld"><span>Repository</span><input type="text" data-p="repo" value="' + esc(gh.repo || '') + '" placeholder="username/username.github.io" spellcheck="false" autocapitalize="off"></label>' +
         '<label class="fld"><span>Folder</span><input type="text" data-p="folder" value="' + esc(gh.folder ?? 'cv') + '" placeholder="cv" spellcheck="false" autocapitalize="off"></label>' +
         '<label class="fld"><span>Access token' + (tok ? ' (saved in this browser)' : '') + '</span><input type="password" data-p="token" value="" placeholder="' + (tok ? '••••••••  (type a new one to replace it)' : 'github_pat_…') + '" autocomplete="off" spellcheck="false"></label>' +
         '<p class="hint">Make a <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">fine-grained token</a> for this repository only, with Contents: Read and write. It stays in this browser, never in your CV or Drive.' + (tok ? ' <button type="button" class="linkish" data-p="forget">Forget the token</button>' : '') + '</p>' +
         '<label class="chk"><input type="checkbox" data-p="withPdf"' + (gh.withPdf ? ' checked' : '') + (drive ? '' : ' disabled') + '> Put the PDF beside the page (cv.pdf)</label>' +
-        (repoOk(gh.repo) ? '<p class="hint">The page: <a href="' + esc(pagesUrl(gh.repo, gh.folder ?? 'cv', gh.site)) + '" target="_blank" rel="noopener">' + esc(pagesUrl(gh.repo, gh.folder ?? 'cv', gh.site)) + '</a></p>' : '') +
+        '<label class="fld"><span>Page address <i>(if not on GitHub Pages)</i></span><input type="url" data-p="url" value="' + esc(gh.url || '') + '" placeholder="' + esc(repoOk(gh.repo) ? pagesUrl(gh.repo, gh.folder ?? 'cv', gh.site) : 'https://www.example.com/cv/') + '" spellcheck="false" autocapitalize="off"></label>' +
+        '<p class="hint">For a site built from the repository, or copied from it to another host: where visitors will find the page.</p>' +
+        (repoOk(gh.repo) ? '<p class="hint">The page: <a href="' + esc(pageAddress(gh)) + '" target="_blank" rel="noopener">' + esc(pageAddress(gh)) + '</a></p>' : '') +
         '</div>' : '') +
       (gh.live && repoOk(gh.repo) ? '<div class="pubdown"><button type="button" class="b ghost danger" data-p="takedown">Take the page down</button></div>' : '') + '</div>' +
       '<label class="chk pubauto"><input type="checkbox" data-p="auto"' + (p.auto !== false ? ' checked' : '') + '> Publish again after each save (when something changed)</label>' +
@@ -96,6 +98,7 @@ export function makePublishSheet(root, { getCv, change, announce, toast, getDriv
     } else if (k === 'gh') { p.gh = { folder: 'cv', ...(p.gh || {}), on: t.checked }; forget(v().id); }
     else if (k === 'withPdf') p.gh.withPdf = t.checked;
     else if (k === 'auto') p.auto = t.checked;
+    else if (k === 'url') p.gh.url = t.value.trim();
     else if (k === 'repo' || k === 'folder') {
       p.gh[k] = t.value.trim(); delete p.gh.site;
       if (k === 'repo' && repoOk(p.gh.repo) && ghToken()) { const site = await ghSite(ghToken(), p.gh.repo); if (site) p.gh.site = site; }

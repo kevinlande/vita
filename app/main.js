@@ -1,33 +1,33 @@
 // Vita: open the CV (Drive, or ?local for a test copy in this browser), edit it,
 // preview it, save it, and export it.
-import { renderCv, printCss } from './render.js?v=2026-12-14.09';
-import { layPages, clearPages } from './pages.js?v=2026-12-14.09';
-import { toTexFile } from './tex.js?v=2026-12-14.09';
-import { importTex } from './importtex.js?v=2026-12-14.09';
-import { today, upgrade, rangePresets, isLit, HL_COLORS, hlHex } from './model.js?v=2026-12-14.09';
-import { makeAuth, makeDrive, store } from './google.js?v=2026-12-14.09';
-import { makeDriveStorage, makeLocalStorage, decode, FIRST_TITLE } from './storage.js?v=2026-12-14.09';
-import { toDocx } from './docx.js?v=2026-12-14.09';
-import { defaultStyle } from './importtex.js?v=2026-12-14.09';
-import { makeEditor } from './editor.js?v=2026-12-14.09';
-import { makeStylePanel } from './stylepanel.js?v=2026-12-14.09';
-import { resolveStyle, metrics, styleUpdate, updateStyle } from './cvstyle.js?v=2026-12-14.09';
-import { ensureVersions, syncIn, currentVersion, isFirst, addVersion, removeVersion, setMode, forSave, exportName, versionFromSnapshot, snapshotOf } from './versions.js?v=2026-12-14.09';
-import { icon } from './icons.js?v=2026-12-14.09';
-import { docxLines } from './importdocx.js?v=2026-12-14.09';
-import { pdfLines } from './importpdf.js?v=2026-12-14.09';
-import { checkOrcid, suggestOrcid, orcidOk } from './orcid.js?v=2026-12-14.09';
-import { makeOrcidSheet } from './orcidsheet.js?v=2026-12-14.09';
-import { makeHelp } from './tour.js?v=2026-12-14.09';
-import { makeRail } from './rail.js?v=2026-12-14.09';
-import { makeSettings } from './settings.js?v=2026-12-14.09';
-import { makeSplash, remember, recent } from './splash.js?v=2026-12-14.09';
-import { texLines, isVitaTex } from './importtexlines.js?v=2026-12-14.09';
-import { makeReview } from './importreview.js?v=2026-12-14.09';
-import { mergeInto } from './importfind.js?v=2026-12-14.09';
-import { publishVersion, cvCss, isPublished, pagesUrl, driveLink } from './publish.js?v=2026-12-14.09';
-import { makePublishSheet, ghToken } from './publishsheet.js?v=2026-12-14.09';
-import { askConflict } from './conflict.js?v=2026-12-14.09';
+import { renderCv, printCss } from './render.js?v=2026-12-14.10';
+import { layPages, clearPages } from './pages.js?v=2026-12-14.10';
+import { toTexFile } from './tex.js?v=2026-12-14.10';
+import { importTex } from './importtex.js?v=2026-12-14.10';
+import { today, upgrade, rangePresets, isLit, HL_COLORS, hlHex } from './model.js?v=2026-12-14.10';
+import { makeAuth, makeDrive, store } from './google.js?v=2026-12-14.10';
+import { makeDriveStorage, makeLocalStorage, decode, FIRST_TITLE } from './storage.js?v=2026-12-14.10';
+import { toDocx } from './docx.js?v=2026-12-14.10';
+import { defaultStyle } from './importtex.js?v=2026-12-14.10';
+import { makeEditor } from './editor.js?v=2026-12-14.10';
+import { makeStylePanel } from './stylepanel.js?v=2026-12-14.10';
+import { resolveStyle, metrics, styleUpdate, updateStyle } from './cvstyle.js?v=2026-12-14.10';
+import { ensureVersions, syncIn, currentVersion, isFirst, addVersion, removeVersion, setMode, forSave, exportName, versionFromSnapshot, snapshotOf } from './versions.js?v=2026-12-14.10';
+import { icon } from './icons.js?v=2026-12-14.10';
+import { docxLines } from './importdocx.js?v=2026-12-14.10';
+import { pdfLines } from './importpdf.js?v=2026-12-14.10';
+import { checkOrcid, suggestOrcid, orcidOk } from './orcid.js?v=2026-12-14.10';
+import { makeOrcidSheet } from './orcidsheet.js?v=2026-12-14.10';
+import { makeHelp } from './tour.js?v=2026-12-14.10';
+import { makeRail } from './rail.js?v=2026-12-14.10';
+import { makeSettings } from './settings.js?v=2026-12-14.10';
+import { makeSplash, remember, recent } from './splash.js?v=2026-12-14.10';
+import { texLines, isVitaTex } from './importtexlines.js?v=2026-12-14.10';
+import { makeReview } from './importreview.js?v=2026-12-14.10';
+import { mergeInto } from './importfind.js?v=2026-12-14.10';
+import { publishVersion, cvCss, isPublished, isLive, pageAddress, driveLink } from './publish.js?v=2026-12-14.10';
+import { makePublishSheet, ghToken } from './publishsheet.js?v=2026-12-14.10';
+import { askConflict } from './conflict.js?v=2026-12-14.10';
 
 const $ = (id) => document.getElementById(id);
 // ?local: a test copy in this browser; ?sample: the made-up sample CV, kept in this browser apart from it.
@@ -253,7 +253,7 @@ if (navigator.share) $('shareItem').hidden = false;
 let shareFile = null, shareRun = 0;
 function shareNow() {
   const v = currentVersion(cv), p = (v && v.publish) || {}, title = shownName(), el = $('share');
-  const url = p.gh && p.gh.on && p.gh.live && p.gh.repo ? pagesUrl(p.gh.repo, p.gh.folder ?? 'cv', p.gh.site)
+  const url = p.gh && p.gh.on && p.gh.live && p.gh.repo ? pageAddress(p.gh)
     : p.pdf && p.pdf.on && p.pdf.id ? driveLink(p.pdf.id) : null;
   const pdf = storage.pdfOf ? true : false, back = document.activeElement;
   shareFile = pdf ? null : new File([toDocx(shownCv())], title + '.docx', { type: DOCX });
@@ -531,12 +531,12 @@ function renderTabs() {
   if (!cv) { el.innerHTML = ''; $('vtabs').hidden = true; return; }
   $('vtabs').hidden = false;
   // (One version: no tab on a wide screen, only "+ Version"; a phone keeps it, for its menu.)
-  $('vtabs').classList.toggle('single', cv.versions.length < 2 && !isPublished(cv.versions[0]));   // (shown when published, for its globe)
+  $('vtabs').classList.toggle('single', cv.versions.length < 2 && !isLive(cv.versions[0]));   // (shown when published, for its globe)
   el.innerHTML = cv.versions.map((v) => {
     const on = v.id === cv.current;
     if (on && renaming) return '<span class="vt on edit"><input type="text" id="vrename" value="' + escH(v.name) + '" aria-label="Name of this version"></span>';
     // (Published online: a small globe after the name, and said with it.)
-    const pub = isPublished(v) ? '<span class="vpub" title="Published online">' + GLOBE + '</span><span class="sr-only">, published online</span>' : '';
+    const pub = isLive(v) ? '<span class="vpub" title="Published online">' + GLOBE + '</span><span class="sr-only">, published online</span>' : '';
     return '<span class="vt' + (on ? ' on' : '') + '"><button type="button" class="vtb" data-vgo="' + escH(v.id) + '" aria-pressed="' + on + '">' + escH(v.name) + pub + '</button>' +
       (on ? '<button type="button" class="vmore" id="vmoreBtn" aria-label="Menu for ' + escH(v.name) + '" aria-expanded="false" aria-controls="vmenu">' + CHEV + '</button>' : '') + '</span>';
   }).join('');
