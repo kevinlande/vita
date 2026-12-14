@@ -7,7 +7,7 @@
 // cv.person.orcid = '0000-0002-1825-0097'
 // cv.orcid = { checked: 'YYYY-MM-DD', ignore: [key, ...] }   (key: 'doi:…' or 'orcid:<put-code>')
 
-import { pubVenue } from './model.js?v=2026-12-09.02';
+import { pubVenue } from './model.js?v=2026-12-14.01';
 
 const ORCID = 'https://pub.orcid.org/v3.0/';
 const CROSSREF = 'https://api.crossref.org/works/';
@@ -66,7 +66,18 @@ export async function orcidWorks(id, fetchFn = fetch) {
 // A DOI -> what Crossref knows: { authors: [{given, family}], editors, year, title, container,
 // volume, issue, page, number, publisher, type, online } (online: out online, not yet in an issue).
 export async function crossrefWork(doi, fetchFn = fetch) {
-  const m = (await getJson(CROSSREF + encodeURIComponent(doi), fetchFn)).message || {};
+  return metaOf((await getJson(CROSSREF + encodeURIComponent(doi), fetchFn)).message || {});
+}
+// A title (and its first author's surname) -> Crossref's record with that very title, or null.
+// For entries ORCID doesn't list: a forthcoming paper that's now out (as Linden checks).
+export async function crossrefSearch(title, author, fetchFn = fetch) {
+  const q = CROSSREF.replace(/\/$/, '') + '?rows=5&query.bibliographic=' + encodeURIComponent(title) + (author ? '&query.author=' + encodeURIComponent(author) : '');
+  const items = ((await getJson(q, fetchFn)).message || {}).items || [];
+  const want = plain(title).replace(/ /g, '');
+  const m = items.find((w) => plain([(w.title || [])[0], (w.subtitle || [])[0]].filter(Boolean).join(' ')).replace(/ /g, '') === want || plain((w.title || [])[0]).replace(/ /g, '') === want);
+  return m ? { ...metaOf(m), doi: normDoi(m.DOI) } : null;
+}
+function metaOf(m) {
   const year = ((m.issued || m.published || {})['date-parts'] || [[]])[0][0];
   const people = (a) => (a || []).filter((p) => p.family || p.name).map((p) => ({ given: p.given || '', family: p.family || p.name }));
   return {
@@ -76,7 +87,8 @@ export async function crossrefWork(doi, fetchFn = fetch) {
     container: (m['container-title'] || [])[0] || '',
     volume: m.volume || '', issue: m.issue || '', page: m.page || '', number: m['article-number'] || '',
     publisher: m.publisher || '', type: m.type || '', server: ((m.institution || [])[0] || {}).name || '',
-    online: !m.volume && !m.page && !m['article-number'] && !!m['published-online'],
+    // (Pages without a volume are the article's own, "1–5", before it's in an issue.)
+    online: !m.volume && !m['article-number'] && !!m['published-online'],
   };
 }
 
@@ -212,6 +224,21 @@ export async function checkOrcid(cv, { fetchFn = fetch, onProgress } = {}) {
     if (!hit) { out.added.push({ w, ref }); continue; }
     const changes = changesFor(hit.it, ref);
     if (Object.keys(changes).length) out.changed.push({ w, ref, s: hit.s, it: hit.it, changes }); else out.same++;
+  }
+  // Entries ORCID didn't list, still forthcoming or online first: Crossref, by title and first author.
+  const listed = new Set(works.map((w) => findInCv(cv, w)).filter(Boolean).map((x) => x.it));
+  const waiting = refsOf(cv).filter(({ it }) => !listed.has(it) && plain(it.title).length > 8 && !ignore.has('cr:' + plain(it.title)) &&
+    (unpub(it.year) || /advance(d)? online|online first|early view|in press|forthcoming/i.test(pubVenue(it)) ||
+      (normDoi(it.doi) && !/\d/.test(plain(pubVenue(it)).replace(/\b(19|20)\d\d\b/g, ''))))).slice(0, 30);   // (out online: a DOI, no volume yet)
+  for (const { s, it } of waiting) {
+    const first = (plain(it.authors).split(' ')[0] || '');
+    let meta = null;
+    try { meta = normDoi(it.doi) ? { ...(await crossrefWork(normDoi(it.doi), fetchFn)), doi: normDoi(it.doi) } : await crossrefSearch(String(it.title).replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[*_]/g, ''), first, fetchFn); } catch { /* not found this time */ }
+    if (!meta) continue;
+    const w = { key: 'cr:' + plain(it.title), title: meta.title, doi: meta.doi, year: meta.year };
+    const ref = toRef(w, meta);
+    const changes = changesFor(it, ref);
+    if (Object.keys(changes).length) out.changed.push({ w, ref, s, it, changes });
   }
   // Newest first.
   out.added.sort((a, b) => (b.ref.year || '9999').localeCompare(a.ref.year || '9999'));

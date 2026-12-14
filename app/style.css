@@ -1167,3 +1167,15 @@ body.splashing { overflow: hidden; }
 @media (min-width: 1400px) { .ws.rail[data-view="both"]:not(.setting-up):not(.styling) { grid-template-columns: 48px minmax(0, 1fr) var(--pagew, 700px); } }
 /* Both, folded: the details sheet and its grip span the edit pane from the rail's edge */
 @media (min-width: 1400px) { .ws.rail[data-view="both"] > .insp, .ws.rail[data-view="both"].has-sel > .sheetgrip { left: 48px; } }
+/* Folded, the Vita block over the rail folds with it: the logo alone, 48px like the rail; the save
+   state as a dot on the logo's corner (filled when saved, a ring while saving), "Not saved" in words. */
+.brand { transition: width .16s ease, padding .16s ease; }
+@media (min-width: 900px) {
+  body:has(.ws.rail:not(.setting-up):not(.styling)) .brand { width: 48px; padding: 0 14px; gap: 0; }
+  body:has(.ws.rail:not(.setting-up):not(.styling)) .brand h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  body:has(.ws.rail:not(.setting-up):not(.styling)) .brand .status { position: absolute; left: 30px; top: calc(50% - 13px); width: 8px; height: 8px; padding: 0; font-size: 0; border-radius: 50%; border: 1.5px solid var(--muted); background: var(--side); }
+  body:has(.ws.rail:not(.setting-up):not(.styling)) .brand .status.ok { background: var(--ok); border-color: var(--ok); }
+  body:has(.ws.rail:not(.setting-up):not(.styling)) .brand:has(.status.bad) { width: auto; }
+  body:has(.ws.rail:not(.setting-up):not(.styling)) .brand .status.bad { position: static; width: auto; height: auto; margin-left: 6px; border: 0; border-radius: 0; background: none; font-size: 12px; font-weight: 600; }
+}
+@media (prefers-reduced-motion: reduce) { .brand { transition: none; } }
