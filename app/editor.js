@@ -5,14 +5,14 @@
 //   inspector - the fields of whatever is selected, or a form (add a presentation, settings)
 // The same selection drives click-to-edit on the page view (main.js).
 
-import { dashDate, KINDS, formatPub, blankItem, newId, slug, sortNewestFirst, isLit, lastKey, today, inlineSep, splitInlineSection, secTitle } from './model.js?v=2026-12-14.08';
-import { toPlain, toHtml } from './text.js?v=2026-12-14.08';
-import { parsePub } from './importtex.js?v=2026-12-14.08';
-import { cleanOrcid, crossrefWork, toRef, normDoi } from './orcid.js?v=2026-12-14.08';
-import { knownKind } from './importfind.js?v=2026-12-14.08';
-import { icon, KIND_ICON } from './icons.js?v=2026-12-14.08';
-import { currentVersion, inVersion, setIn, talkIn, counts, isFirst } from './versions.js?v=2026-12-14.08';
-import { runAt, places, moveTo, stepItem, stepRun, drop } from './groups.js?v=2026-12-14.08';
+import { dashDate, KINDS, formatPub, blankItem, newId, slug, sortNewestFirst, isLit, lastKey, today, inlineSep, splitInlineSection, secTitle } from './model.js?v=2026-12-14.09';
+import { toPlain, toHtml } from './text.js?v=2026-12-14.09';
+import { parsePub } from './importtex.js?v=2026-12-14.09';
+import { cleanOrcid, crossrefWork, toRef, normDoi } from './orcid.js?v=2026-12-14.09';
+import { knownKind } from './importfind.js?v=2026-12-14.09';
+import { icon, KIND_ICON } from './icons.js?v=2026-12-14.09';
+import { currentVersion, inVersion, setIn, talkIn, counts, isFirst } from './versions.js?v=2026-12-14.09';
+import { runAt, places, moveTo, stepItem, stepRun, drop } from './groups.js?v=2026-12-14.09';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const LABELS = {
@@ -279,7 +279,7 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
       eyeBtn(off, 'the ' + what).replace('data-act="eye"', 'data-act="eye" data-scope="run"') + '</li>';
   }
   // Sections whose groups print: not paragraphs, talks or publications, nor lists on one line or in columns.
-  const groupable = (s) => !['text', 'talks', 'publications'].includes(s.kind) && !s.inline && !s.columns;
+  const groupable = (s) => !['text', 'talks'].includes(s.kind) && !s.inline && !s.columns;   // (publications' groups print since 2026-12-14.09)
   const selIndex = (s) => (sel && sel.t === 'item' && sel.sec === s.id ? s.items.findIndex((x) => x.id === sel.id) : -1);
   const idxOf = (s, id) => s.items.findIndex((x) => x.id === id);
   const mi = (act, ic, name, sub) => '<button type="button" role="menuitem" class="mi" data-act="' + act + '"><span class="sw">' + icon(ic) + '</span><span><b>' + name + '</b><small>' + esc(sub) + '</small></span></button>';

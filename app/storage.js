@@ -18,7 +18,7 @@
 // beside it (last 30 kept).
 // Local (?local): this browser only, seeded from data/cv.json, for trying things out.
 
-import { today } from './model.js?v=2026-12-14.08';
+import { today } from './model.js?v=2026-12-14.09';
 
 export const FILE = 'cv.json';
 export const APP_FOLDER = 'Vita';
@@ -122,7 +122,7 @@ export function makeDriveStorage(drive, memo) {
       const m = await drive.meta(fileId);
       if (seen && m.modifiedTime !== seen) {
         const e = new Error(fileName + ' was changed somewhere else since you opened it.');
-        e.conflict = true; throw e;
+        e.conflict = true; e.when = m.modifiedTime; e.fileId = fileId; throw e;
       }
     }
     await backup();

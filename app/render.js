@@ -2,9 +2,9 @@
 // original CV's layout: section names in a left margin column (small caps), name and rule
 // on top, "Lande CV (date), N of M" at the foot of each printed page.
 
-import { toHtml } from './text.js?v=2026-12-14.08';
-import { grouped, visibleSections, today, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex, secTitle } from './model.js?v=2026-12-14.08';
-import { resolveStyle, metrics, fitHeads, withSection, formatPubStyled, refMark, aosSections, showNote, runningOf, slotParts, fieldText, sectionOf, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-14.08';
+import { toHtml } from './text.js?v=2026-12-14.09';
+import { grouped, visibleSections, today, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex, secTitle } from './model.js?v=2026-12-14.09';
+import { resolveStyle, metrics, fitHeads, withSection, formatPubStyled, refMark, aosSections, showNote, runningOf, slotParts, fieldText, sectionOf, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-14.09';
 
 const h = toHtml;
 
@@ -27,7 +27,11 @@ function sectionBody(s, cv, o) {
   if (s.kind === 'text') return s.items.map((it) => '<p class="para">' + h(it.text) + '</p>').join('');
   if (s.inline) return '<p class="para inline">' + inlineItems(s, cv) + '</p>';
   if (s.kind === 'publications') {
-    return '<div class="refs">' + s.items.map((it) => '<p class="ref' + lit(it) + '" data-id="' + it.id + '">' + h(formatPubStyled(it, cv.person.citeName, o)) + '</p>').join('') + '</div>';
+    const ref = (it) => '<p class="ref' + lit(it) + '" data-id="' + it.id + '">' + h(formatPubStyled(it, cv.person.citeName, o)) + '</p>';
+    if (!s.items.some((it) => it.group || it.subgroup)) return '<div class="refs">' + s.items.map(ref).join('') + '</div>';
+    // Groups ("Journal articles") and subgroups ("Refereed"): a heading over each run of references.
+    return grouped(s.items).map((g) => '<div class="grp">' + (g.group ? '<div class="ghead">' + h(g.group) + '</div>' : '') +
+      g.subs.map((sg) => (sg.subgroup ? '<div class="sghead">' + h(sg.subgroup) + ':</div>' : '') + '<div class="refs">' + sg.items.map(ref).join('') + '</div>').join('') + '</div>').join('');
   }
   if (s.kind === 'talks') {
     if (s.order === 'talk') {

@@ -2,11 +2,11 @@
 // (cvstyle.js): typeface, size, colour, spacing, references, refereed marks, header and footer,
 // and the layout (tex-layout.js redefines the commands for headings above and other dates).
 
-import { PREAMBLE } from './tex-preamble.js?v=2026-12-14.08';
-import { layoutTex, sectionTex, sectionDef, nameBlockTex, contactTex, aosTex, datedTex, original, flushList } from './tex-layout.js?v=2026-12-14.08';
-import { toTex } from './text.js?v=2026-12-14.08';
-import { grouped, visibleSections, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex, secTitle } from './model.js?v=2026-12-14.08';
-import { resolveStyle, metrics, fitHeads, formatPubStyled, refMark, aosSections, showNote, runningOf, slotParts, fieldText, sectionOf, withSection, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-14.08';
+import { PREAMBLE } from './tex-preamble.js?v=2026-12-14.09';
+import { layoutTex, sectionTex, sectionDef, nameBlockTex, contactTex, aosTex, datedTex, original, flushList } from './tex-layout.js?v=2026-12-14.09';
+import { toTex } from './text.js?v=2026-12-14.09';
+import { grouped, visibleSections, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex, secTitle } from './model.js?v=2026-12-14.09';
+import { resolveStyle, metrics, fitHeads, formatPubStyled, refMark, aosSections, showNote, runningOf, slotParts, fieldText, sectionOf, withSection, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-14.09';
 
 // Highlighting (only added when something is lit): rows get a cyan band, references a cyan box.
 const HL_MACROS = String.raw`
@@ -51,13 +51,22 @@ function body(s, cv, o) {
   if (s.kind === 'text') return s.items.map((it) => toTex(it.text)).join('\n\n');
   if (s.inline) return inlineTex(s, cv);
   if (s.kind === 'publications' || (s.kind === 'list' && !s.items.some((i) => i.group) && !s.columns)) {
-    out.push('\\begin{lonelist}');
     const bul = s.kind === 'list' && m.bullet !== 'none' ? (m.bullet === 'dash' ? '\\textendash' : '\\textbullet') + '\\ \\ ' : '';
-    for (const it of s.items) {
-      const t = toTex(s.kind === 'publications' ? formatPubStyled(it, cv.person.citeName, o) : it.text);
-      out.push('\\item[] ' + bul + (lit(it) ? '\\hlbox{' + t + '}' : t));
-    }
-    out.push('\\end{lonelist}', ...(o.heads === 'margin' ? ['\\'] : []));
+    // (Publications in groups: a heading over each run, each run its own list, as in render.js.)
+    const runsOf = s.kind === 'publications' && s.items.some((it) => it.group || it.subgroup) ? grouped(s.items) : [{ group: '', subs: [{ subgroup: '', items: s.items }] }];
+    runsOf.forEach((g, gi) => {
+      if (g.group) out.push((gi ? '\\vspace{6pt}\n' : '') + groupLine(g.group));
+      g.subs.forEach((sg, si) => {
+        if (sg.subgroup) out.push((si || gi ? '\\vspace{6pt}\n' : '') + '\\emph{' + toTex(sg.subgroup) + ':}\n');
+        out.push('\\begin{lonelist}');
+        for (const it of sg.items) {
+          const t = toTex(s.kind === 'publications' ? formatPubStyled(it, cv.person.citeName, o) : it.text);
+          out.push('\\item[] ' + bul + (lit(it) ? '\\hlbox{' + t + '}' : t));
+        }
+        out.push('\\end{lonelist}');
+      });
+    });
+    if (o.heads === 'margin') out.push('\\');
     return out.join('\n');
   }
   if (s.kind === 'talks') {

@@ -4,10 +4,10 @@
 // put headings above their entries. Highlighted entries are shaded cyan; the footer is
 // "Lande CV (date), page N of M", a page number, or nothing. Word, Pages and Google Docs open it.
 
-import { parseInline, fullUrl } from './text.js?v=2026-12-14.08';
-import { grouped, visibleSections, today, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex, secTitle } from './model.js?v=2026-12-14.08';
-import { resolveStyle, metrics, fitHeads, formatPubStyled, refMark, aosSections, showNote, runningOf, slotParts, fieldText, sectionOf, withSection, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-14.08';
-import { zip } from './zip.js?v=2026-12-14.08';
+import { parseInline, fullUrl } from './text.js?v=2026-12-14.09';
+import { grouped, visibleSections, today, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex, secTitle } from './model.js?v=2026-12-14.09';
+import { resolveStyle, metrics, fitHeads, formatPubStyled, refMark, aosSections, showNote, runningOf, slotParts, fieldText, sectionOf, withSection, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-14.09';
+import { zip } from './zip.js?v=2026-12-14.09';
 
 const LINK = '00004D';
 let HL = '9FF0F0';   // the highlight colour, set from the CV in toDocx
@@ -171,10 +171,14 @@ export function toDocx(cv, opts = {}) {
       // (Margin's v2, flush: the first line at the main column, the rest one em in unless set.)
       const flush = o.indent === 'flush', first = margin && !flush ? 360 : 0, hang = m.hangSet ? tw(m.hang) : margin ? (flush ? pt : 360) : 432;
       const bul = s.kind === 'list' && m.bullet !== 'none' ? (m.bullet === 'dash' ? '–' : '•') + '\u00a0\u00a0' : '';
-      for (const it of s.items) {
+      // (Publications in groups: a heading over each run, as in render.js.)
+      let pg = null, ps = null;
+      s.items.forEach((it, k) => {
+        if (s.kind === 'publications' && (it.group || '') !== pg) { if (it.group) out.push(para(runs(it.group, { b: true }), { keepNext: true, before: k ? D.rg * TW : 0, after: 3 * TW })); pg = it.group || ''; ps = null; }
+        if (s.kind === 'publications' && (it.subgroup || '') !== ps) { if (it.subgroup) out.push(para(runs(it.subgroup + ':', { i: true }), { keepNext: true, before: k ? D.rg * TW : 0 })); ps = it.subgroup || ''; }
         const md = s.kind === 'publications' ? formatPubStyled(it, p.citeName, o) : it.text;
         out.push(para((bul ? text(bul) : '') + runs(md), { left: first + hang, hanging: hang, after: D.rg * TW, keepLines: true, shd: lit(it, s.kind) }));
-      }
+      });
       return out.join('');
     }
     if (s.kind === 'talks') {

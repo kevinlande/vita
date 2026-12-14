@@ -1,32 +1,33 @@
 // Vita: open the CV (Drive, or ?local for a test copy in this browser), edit it,
 // preview it, save it, and export it.
-import { renderCv, printCss } from './render.js?v=2026-12-14.08';
-import { layPages, clearPages } from './pages.js?v=2026-12-14.08';
-import { toTexFile } from './tex.js?v=2026-12-14.08';
-import { importTex } from './importtex.js?v=2026-12-14.08';
-import { today, upgrade, rangePresets, isLit, HL_COLORS, hlHex } from './model.js?v=2026-12-14.08';
-import { makeAuth, makeDrive, store } from './google.js?v=2026-12-14.08';
-import { makeDriveStorage, makeLocalStorage, decode, FIRST_TITLE } from './storage.js?v=2026-12-14.08';
-import { toDocx } from './docx.js?v=2026-12-14.08';
-import { defaultStyle } from './importtex.js?v=2026-12-14.08';
-import { makeEditor } from './editor.js?v=2026-12-14.08';
-import { makeStylePanel } from './stylepanel.js?v=2026-12-14.08';
-import { resolveStyle, metrics, styleUpdate, updateStyle } from './cvstyle.js?v=2026-12-14.08';
-import { ensureVersions, syncIn, currentVersion, isFirst, addVersion, removeVersion, setMode, forSave, exportName, versionFromSnapshot, snapshotOf } from './versions.js?v=2026-12-14.08';
-import { icon } from './icons.js?v=2026-12-14.08';
-import { docxLines } from './importdocx.js?v=2026-12-14.08';
-import { pdfLines } from './importpdf.js?v=2026-12-14.08';
-import { checkOrcid, suggestOrcid, orcidOk } from './orcid.js?v=2026-12-14.08';
-import { makeOrcidSheet } from './orcidsheet.js?v=2026-12-14.08';
-import { makeHelp } from './tour.js?v=2026-12-14.08';
-import { makeRail } from './rail.js?v=2026-12-14.08';
-import { makeSettings } from './settings.js?v=2026-12-14.08';
-import { makeSplash, remember, recent } from './splash.js?v=2026-12-14.08';
-import { texLines, isVitaTex } from './importtexlines.js?v=2026-12-14.08';
-import { makeReview } from './importreview.js?v=2026-12-14.08';
-import { mergeInto } from './importfind.js?v=2026-12-14.08';
-import { publishVersion, cvCss, isPublished, pagesUrl, driveLink } from './publish.js?v=2026-12-14.08';
-import { makePublishSheet, ghToken } from './publishsheet.js?v=2026-12-14.08';
+import { renderCv, printCss } from './render.js?v=2026-12-14.09';
+import { layPages, clearPages } from './pages.js?v=2026-12-14.09';
+import { toTexFile } from './tex.js?v=2026-12-14.09';
+import { importTex } from './importtex.js?v=2026-12-14.09';
+import { today, upgrade, rangePresets, isLit, HL_COLORS, hlHex } from './model.js?v=2026-12-14.09';
+import { makeAuth, makeDrive, store } from './google.js?v=2026-12-14.09';
+import { makeDriveStorage, makeLocalStorage, decode, FIRST_TITLE } from './storage.js?v=2026-12-14.09';
+import { toDocx } from './docx.js?v=2026-12-14.09';
+import { defaultStyle } from './importtex.js?v=2026-12-14.09';
+import { makeEditor } from './editor.js?v=2026-12-14.09';
+import { makeStylePanel } from './stylepanel.js?v=2026-12-14.09';
+import { resolveStyle, metrics, styleUpdate, updateStyle } from './cvstyle.js?v=2026-12-14.09';
+import { ensureVersions, syncIn, currentVersion, isFirst, addVersion, removeVersion, setMode, forSave, exportName, versionFromSnapshot, snapshotOf } from './versions.js?v=2026-12-14.09';
+import { icon } from './icons.js?v=2026-12-14.09';
+import { docxLines } from './importdocx.js?v=2026-12-14.09';
+import { pdfLines } from './importpdf.js?v=2026-12-14.09';
+import { checkOrcid, suggestOrcid, orcidOk } from './orcid.js?v=2026-12-14.09';
+import { makeOrcidSheet } from './orcidsheet.js?v=2026-12-14.09';
+import { makeHelp } from './tour.js?v=2026-12-14.09';
+import { makeRail } from './rail.js?v=2026-12-14.09';
+import { makeSettings } from './settings.js?v=2026-12-14.09';
+import { makeSplash, remember, recent } from './splash.js?v=2026-12-14.09';
+import { texLines, isVitaTex } from './importtexlines.js?v=2026-12-14.09';
+import { makeReview } from './importreview.js?v=2026-12-14.09';
+import { mergeInto } from './importfind.js?v=2026-12-14.09';
+import { publishVersion, cvCss, isPublished, pagesUrl, driveLink } from './publish.js?v=2026-12-14.09';
+import { makePublishSheet, ghToken } from './publishsheet.js?v=2026-12-14.09';
+import { askConflict } from './conflict.js?v=2026-12-14.09';
 
 const $ = (id) => document.getElementById(id);
 // ?local: a test copy in this browser; ?sample: the made-up sample CV, kept in this browser apart from it.
@@ -193,11 +194,17 @@ async function save(force) {
     dirty = false; status('Saved', 'ok'); publishSoon();
   } catch (e) {
     if (e.conflict) {
+      // Changed elsewhere: say what differs, and let them choose (finding 24).
       status('Not saved', 'bad');
-      if (confirm(e.message + '\n\nOK: keep your version here (overwrite that one).\nCancel: reload the version in Drive (your recent changes here are lost).')) {
-        saving = false; return save(true);
+      let theirs = null; try { theirs = await storage.readCv(e.fileId); } catch { /* compared without it */ }
+      const mine = forSave(cv), c = await askConflict($('conflict'), { when: e.when, mine, theirs });
+      if (c === 'mine') { saving = false; return save(true); }
+      if (c === 'both') {
+        const title = titleOf() + ' (kept from ' + today() + ')';
+        try { const r = await storage.createCv(title, { ...mine, title }); toast('Yours is kept as “' + r.title + '”, in your CVs.', 7000); }
+        catch (err) { status('Not saved', 'bad'); toast('Couldn’t keep yours as a CV of its own: ' + err.message, 9000); saving = false; return; }
       }
-      saving = false; dirty = false; return start();
+      saving = false; dirty = false; await start(); loadCvs(); return;
     }
     status('Not saved: ' + e.message, 'bad');
   }
@@ -222,7 +229,7 @@ const editor = makeEditor($('ws'), { getCv: () => cv, change, announce, onSelect
 // Features and the tour (app/tour.js), from the foot of the sidebar.
 const help = makeHelp($('feats'), { getView: () => $('ws').dataset.view, setView, closePops: () => { closePops(); if (styling()) closeStyle(); } });
 // Publish online: the sheet, publishing a version, and again a few seconds after each save.
-const publishSheet = makePublishSheet($('publish'), { getCv: () => cv, change, announce, toast: (t, ms) => toast(t, ms),
+const publishSheet = makePublishSheet($('publish'), { getCv: () => cv, change: () => { change(); renderTabs(); }, announce, toast: (t, ms) => toast(t, ms),
   getDrive: () => (storage && storage.publishPdf ? storage : null), publishNow: (vid, force) => publishOne(vid, force),
   forget: (vid) => localStorage.removeItem(pubKey(vid)) });
 let pubTimer = null, publishing = false;
@@ -236,7 +243,7 @@ async function publishOne(vid, force) {
   if (out.pageUrl) v.publish.gh.live = true;   // (so it can be taken down)
   v.publish.last = Date.now();
   scheduleSave();   // (the PDF's file and the time, kept with the version; no undo step)
-  publishSheet.refresh();
+  publishSheet.refresh(); renderTabs();
   return out;
 }
 // Share… (the device's share sheet): a PDF of the open version, made by Google Drive (a few
@@ -518,16 +525,19 @@ $('styleBtn').onclick = () => (styling() ? closeStyle() : openStyle());
 const escH = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 const CHEV = '<svg class="ic" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
 let renaming = false;
+const GLOBE = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.5-3.8-9S9.5 5.5 12 3z"/></svg>';
 function renderTabs() {
   const el = $('vtablist');
   if (!cv) { el.innerHTML = ''; $('vtabs').hidden = true; return; }
   $('vtabs').hidden = false;
   // (One version: no tab on a wide screen, only "+ Version"; a phone keeps it, for its menu.)
-  $('vtabs').classList.toggle('single', cv.versions.length < 2);
+  $('vtabs').classList.toggle('single', cv.versions.length < 2 && !isPublished(cv.versions[0]));   // (shown when published, for its globe)
   el.innerHTML = cv.versions.map((v) => {
     const on = v.id === cv.current;
     if (on && renaming) return '<span class="vt on edit"><input type="text" id="vrename" value="' + escH(v.name) + '" aria-label="Name of this version"></span>';
-    return '<span class="vt' + (on ? ' on' : '') + '"><button type="button" class="vtb" data-vgo="' + escH(v.id) + '" aria-pressed="' + on + '">' + escH(v.name) + '</button>' +
+    // (Published online: a small globe after the name, and said with it.)
+    const pub = isPublished(v) ? '<span class="vpub" title="Published online">' + GLOBE + '</span><span class="sr-only">, published online</span>' : '';
+    return '<span class="vt' + (on ? ' on' : '') + '"><button type="button" class="vtb" data-vgo="' + escH(v.id) + '" aria-pressed="' + on + '">' + escH(v.name) + pub + '</button>' +
       (on ? '<button type="button" class="vmore" id="vmoreBtn" aria-label="Menu for ' + escH(v.name) + '" aria-expanded="false" aria-controls="vmenu">' + CHEV + '</button>' : '') + '</span>';
   }).join('');
 }

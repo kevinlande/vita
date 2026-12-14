@@ -13,8 +13,8 @@
 // as: name | contact | title | heading | dated | entry | ref | talk | group | joined |
 //     unplaced | dropped
 
-import { newId, slug, upgrade, splitVenue } from './model.js?v=2026-12-14.08';
-import { parsePub } from './importtex.js?v=2026-12-14.08';
+import { newId, slug, upgrade, splitVenue } from './model.js?v=2026-12-14.09';
+import { parsePub } from './importtex.js?v=2026-12-14.09';
 
 const plain = (md) => String(md || '').replace(/\\([*\[\]\\])/g, '$1').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/\*+/g, '').replace(/\s+/g, ' ').trim();
 const unbold = (md) => String(md || '').replace(/^\*\*([\s\S]*)\*\*$/, '$1').replace(/\*\*/g, '').trim();
@@ -63,7 +63,7 @@ const SMALL = new Set(['of', 'and', 'the', 'in', 'on', 'for', 'to', 'a', 'an', '
 export function titleCase(t) {
   if (/[a-z]/.test(t) || !/[A-Z]{2}/.test(t)) return t;
   return t.toLowerCase().replace(/[\p{L}'’]+/gu, (w, at) => (at && SMALL.has(w) ? w : w[0].toUpperCase() + w.slice(1)))
-    .replace(/\b(Aos|Aoc|Phd|Ba|Ma|Usa|Uk)\b/g, (w) => w.toUpperCase());
+    .replace(/\b(Aos|Aoc|Phd|Ba|Ma|Usa|Uk|Cuny|Suny|Nyu|Ucla|Ucsd|Ucsb|Mit|Ubc|Ucl|Lse|Anu|Unc|Apa|Neh|Nsf|Nih|Sshrc|Nserc|Erc|Ai|Lgbtq?)\b/g, (w) => w.toUpperCase());   // (initialisms as written)
 }
 
 // "KRISTIN ALEXANDRA ANDREWS" -> "Kristin Alexandra Andrews" (mixed case is kept as written).
@@ -80,7 +80,8 @@ const LETTERED = /^\(?[a-z]\)\s+(?=\S)/;
 
 // ---- dates ---------------------------------------------------------------------------
 const MON = String.raw`(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?|Spring|Summer|Fall|Autumn|Winter)\.?`;
-const ONE = String.raw`(?:(?:\d{1,2}\s+)?${MON}\s+(?:\d{1,2},?\s+)?)?(?:19|20)\d\d|\d{1,2}\/(?:19|20)\d\d`;
+// (Months to months in one year, "September–December 2021", first: else only its last month is the date.)
+const ONE = String.raw`${MON}\s*[–—-]\s*${MON}\s+(?:19|20)\d\d|(?:(?:\d{1,2}\s+)?${MON}\s+(?:\d{1,2},?\s+)?)?(?:19|20)\d\d|\d{1,2}\/(?:19|20)\d\d`;
 const END = String.raw`(?:${ONE}|\d{1,2}(?!\d)|present|current|now|ongoing|today|date)`;
 const RANGE = String.raw`(?:${ONE})(?:\s*(?:–|—|-|to|until)\s*(?:${END})?)?`;
 const WORDY = String.raw`forthcoming|in press|in progress|in preparation|under review|accepted`;
@@ -362,6 +363,8 @@ export function findCv(lines, fix = {}) {
     if (contactSec === sec.key && F.head[i] == null) { header.push(i); return; }
     // "(* = refereed)" right under a heading: the section's note.
     if (!sec.lines.length && !sec.note && /^\(.{2,80}\)$/.test(l.p) && F.head[i] == null) { sec.note = l.p.slice(1, -1); info[i].as = 'heading'; info[i].sec = sec.key; return; }
+    // A key right under it, "† = recipient of an award", "* = refereed": its note too.
+    if (!sec.lines.length && !sec.note && /^[†‡*§]+\s*(=|:)\s*\S.{2,90}$/.test(l.p) && F.head[i] == null) { sec.note = l.p.replace(/\s+/g, ' '); info[i].as = 'heading'; info[i].sec = sec.key; return; }
     // The lines of one Word paragraph (broken with ⇧↵) are one entry; its date may be on any of them.
     const prev = sec.lines[sec.lines.length - 1];
     if (prev && l.para && prev.l.para === l.para && F.join[i] !== false && !(prev.i === sec.key && sec.lead)) {
@@ -381,6 +384,7 @@ export function findCv(lines, fix = {}) {
 
   // ---- the header ----
   const unplaced = [];
+  let fromTop = 0;   // (areas from the header go first, in the order they're written)
   for (const i of header) {
     const l = L[i];
     if (/^(curriculum vitae|cv|résumé|resume)$/i.test(l.p)) { info[i].as = 'title'; continue; }
@@ -388,7 +392,7 @@ export function findCv(lines, fix = {}) {
       (l.cols && l.cols.length === 2 && /^(AOS|AOC|Areas? of (?:Specialization|Specialisation|Competence)|Research interests|Specialization|Competence)$/i.exec(plain(l.cols[0])) ? [null, plain(l.cols[0]), l.cols[1]] : null);
     if (aos) {
       const title = /aoc|competence/i.test(aos[1]) ? 'Areas of Competence' : /interests/i.test(aos[1]) ? 'Research Interests' : 'Areas of Specialization';
-      secs.unshift({ key: 'h' + i, title, lines: [{ i, l: { ...l, text: aos[2], cols: undefined } }], fromHeader: true });
+      secs.splice(fromTop++, 0, { key: 'h' + i, title, lines: [{ i, l: { ...l, text: aos[2], cols: undefined } }], fromHeader: true });
       info[i].as = 'heading'; info[i].sec = 'h' + i; continue;
     }
     let any = false;
@@ -469,6 +473,10 @@ function guessKind(lines) {
   return 'list';
 }
 
+// A publications subheading even when not bold ("Journal Articles", "Books"): only these names, as a
+// short title ("How To Study Animal Minds") looks the same.
+const PUB_GROUP = /^(?:\([a-z]\)\s*|[a-z][.)]\s*)?(?:selected\s+|other\s+|recent\s+)?(?:(?:peer[- ]reviewed|refereed|non[- ]refereed|invited|edited|scholarly|academic)\s+)*(?:books?|monographs?|journal\s+articles?|articles?(?:\s+in\s+(?:journals?|edited\s+(?:volumes?|collections?)))?|(?:book\s+)?chapters?(?:\s+in\s+(?:books?|edited\s+(?:volumes?|collections?)))?|edited\s+(?:volumes?|collections?|books?)|(?:book\s+)?reviews?|encyclopedia\s+(?:entries|articles?)|commentaries|proceedings|conference\s+proceedings|special\s+issues?|translations?|textbooks?|preprints?|works?\s+in\s+progress|papers?\s+under\s+review|under\s+review|in\s+preparation|public\s+writing|other\s+publications|publications)\s*:?$/i;
+
 // A section's lines -> items of its kind.
 function build(s, kind, info, F) {
   const items = [];
@@ -490,7 +498,8 @@ function build(s, kind, info, F) {
     const startsLow = /^[a-z(]/.test(p) && !/^(c\.|ca\.|in |forthcoming|with )/i.test(p) && !isDate(p) && !AT_START.test(p) && !LETTERED.test(p);   // ("august 2014–…" starts an entry)
     const samePara = lastLine && l.para && l.para === lastLine.para && !l.cols;
     const auto = !!last && (startsLow || samePara || !!l.join);
-    if ((!asHeadLine || l.join) && last && (F.join[i] ?? auto)) {
+    // (Dates after the text: a wrapped line belongs to the entry still waiting for its date, below.)
+    if ((!asHeadLine || l.join) && last && !(dateAfter && pending.length && F.join[i] !== true) && (F.join[i] ?? auto)) {
       const add = l.cols ? l.cols.join(' ') : l.text;
       if (raws.has(last)) {
         // A reference wrapped over lines: read it again, whole.
@@ -513,7 +522,7 @@ function build(s, kind, info, F) {
       items.push(last = { text: l.cols ? l.cols.join(' ') : l.text }); if (!asHeadLine) mark(i, 'entry'); lastLine = l; continue;
     }
     if (kind === 'publications') {
-      if (l.bold && !l.cols && p.length < 60 && !parseRef(l.text)) { group = unbold(l.text).replace(LETTERED, ''); subgroup = ''; mark(i, 'group'); last = null; lastLine = l; continue; }
+      if (((l.bold && p.length < 60) || PUB_GROUP.test(p)) && !l.cols && !parseRef(l.text)) { group = unbold(l.text).replace(LETTERED, '').replace(/:$/, ''); subgroup = ''; mark(i, 'group'); last = null; lastLine = l; continue; }
       const text = (l.cols ? l.cols.join(' ') : l.text).replace(/^\s*(\d{1,3}[.)]|[•◦▪–-])\s+/, '');
       // The lines under a year-first title ("2026 [Title](…)" then "Coauthored with X. *Noûs* 60"):
       // its venue and notes, until the next year.

@@ -1216,3 +1216,12 @@ body.splashing { overflow: hidden; }
 .pubdown .b.danger { color: var(--danger); }
 .shs { width: min(440px, 100%); }
 .shs .sbody { display: flex; flex-direction: column; gap: 12px; }
+.vtb .vpub { display: inline-flex; margin-left: 5px; color: var(--accent); vertical-align: -1px; }
+/* The save conflict (changed elsewhere) */
+.cfs { width: min(520px, 100%); }
+.cfs .sbody { display: flex; flex-direction: column; gap: 10px; }
+.cfs p { margin: 0; }
+.cfl { margin: 0; padding-left: 20px; color: var(--muted); font-size: 13px; display: flex; flex-direction: column; gap: 3px; }
+.cfch { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+.cfb { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; height: auto; min-height: 44px; padding: 9px 12px; text-align: left; white-space: normal; }
+.cfb span { font-weight: 400; font-size: 12.5px; color: var(--muted); }
