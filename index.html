@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="vita-version" content="2026-12-14.06">
+<meta name="vita-version" content="2026-12-14.07">
 <title>Vita</title>
 <meta name="description" content="Your CV as data: edit it, print it, export LaTeX.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Vita">
 <link rel="icon" href="app/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="app/icon-180.png">
-<link rel="stylesheet" href="app/style.css?v=2026-12-14.06">
-<script src="app/theme.js?v=2026-12-14.06"></script>
+<link rel="stylesheet" href="app/style.css?v=2026-12-14.07">
+<script src="app/theme.js?v=2026-12-14.07"></script>
 <style id="printcss"></style>
 <script src="config.js"></script>
 <script src="https://accounts.google.com/gsi/client" async></script>
@@ -37,7 +37,7 @@
   window.vitaLoadFail = fail;
 })();
 </script>
-<script type="module" src="app/main.js?v=2026-12-14.06" onerror="vitaLoadFail()"></script>
+<script type="module" src="app/main.js?v=2026-12-14.07" onerror="vitaLoadFail()"></script>
 </head>
 <body>
 <a class="skip" href="#list">Skip to entries</a>
@@ -109,7 +109,10 @@
       <hr>
       <p class="mh" aria-hidden="true">Keep</p>
       <button type="button" data-do="snap"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Save a snapshot…</span></button>
+      <hr>
+      <p class="mh" aria-hidden="true">Share</p>
       <button type="button" data-do="publish"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.5-3.8-9S9.5 5.5 12 3z"/></svg>Publish online…</button>
+      <button type="button" data-do="share" id="shareItem" hidden><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4"/><path d="M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7"/></svg>Share…</button>
     </div>
   </div>
   <button type="button" id="inspBtn" class="b tb icon" aria-pressed="true" aria-controls="insp" aria-label="Details column" title="Show or hide the details column (⌥⌘D)"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg></button>

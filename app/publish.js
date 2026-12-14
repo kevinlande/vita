@@ -6,8 +6,8 @@
 // In the file, on the version: v.publish = { pdf: { on, id }, gh: { on, repo, folder, withPdf }, auto }.
 // Publishing again only happens when the page would change (a hash kept in this browser).
 
-import { renderCv } from './render.js?v=2026-12-14.06';
-import { syncIn, forSave, ensureVersions } from './versions.js?v=2026-12-14.06';
+import { renderCv } from './render.js?v=2026-12-14.07';
+import { syncIn, forSave, ensureVersions } from './versions.js?v=2026-12-14.07';
 
 const clone = (x) => JSON.parse(JSON.stringify(x));
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -94,6 +94,24 @@ function ghError(status) {
     : status === 403 || status === 404 ? 'GitHub said no: check the repository’s name, and that the token can write its contents.'
     : 'GitHub answered ' + status + '.');
 }
+// Remove one file from the repository (if it's there). -> 'gone' | 'removed'
+export async function ghDelete(token, repo, path, message, fetchFn = fetch) {
+  const url = GH + repo.trim() + '/contents/' + path.split('/').map(encodeURIComponent).join('/');
+  const head = { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' };
+  const got = await fetchFn(url, { headers: head, cache: 'no-store' });
+  if (got.status === 404) return 'gone';
+  if (!got.ok) throw ghError(got.status);
+  const del = await fetchFn(url, { method: 'DELETE', headers: { ...head, 'Content-Type': 'application/json' }, body: JSON.stringify({ message, sha: (await got.json()).sha }) });
+  if (!del.ok) throw ghError(del.status);
+  return 'removed';
+}
+// Take a published page down: its index.html and cv.pdf (the rest of the site is left alone).
+export async function takeDownPage(gh, token, fetchFn = fetch) {
+  if (!token) throw new Error('Add the GitHub token first: Vita needs it to remove the page.');
+  const f = cleanFolder(gh.folder), at = (n) => (f ? f + '/' : '') + n;
+  for (const n of ['index.html', 'cv.pdf']) await ghDelete(token, gh.repo, at(n), 'Vita: take the CV ' + (n === 'cv.pdf' ? 'PDF' : 'page') + ' down', fetchFn);
+}
+
 // The site's address if GitHub knows it (a custom domain), else null.
 export async function ghSite(token, repo, fetchFn = fetch) {
   try {
@@ -111,7 +129,8 @@ export async function publishVersion(cv, vid, deps) {
   const wantPdf = (p.pdf && p.pdf.on) || (p.gh && p.gh.on && p.gh.withPdf);
   const pdfUrl = p.pdf && p.pdf.on && p.pdf.id ? driveLink(p.pdf.id) : null;
   const html = pageHtml(c, { css: deps.css, date: deps.date, pdf: p.gh && p.gh.withPdf ? 'cv.pdf' : pdfUrl });
-  const { last, ...pk } = p;   // (when it was last published isn't part of what's published)
+  const { last, ...pk } = p;   // (when it was last published isn't part of what's published, nor whether it's live)
+  if (pk.gh) pk.gh = { ...pk.gh, live: undefined };
   const key = hashOf(html + JSON.stringify(pk));
   if (!deps.force && deps.lastHash === key) return { ...out, same: true, key };
   let pdf = null;
