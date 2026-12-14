@@ -1196,3 +1196,9 @@ body.splashing { overflow: hidden; }
 #refreshBtn.spin .ic { animation: vspin .8s linear infinite; }
 @keyframes vspin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { #refreshBtn.spin .ic { animation: none; } }
+
+/* A folded section in the editor: its header only (the page still prints it). */
+.lhead > .sfold { margin: 0 -2px 0 -8px; color: var(--muted); }
+.lsec.folded > :not(.lhead) { display: none; }
+.lsec.folded:last-of-type { min-height: 0; }
+.lsec.folded + .lsec { margin-top: 6px; }

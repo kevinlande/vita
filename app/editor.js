@@ -5,14 +5,14 @@
 //   inspector - the fields of whatever is selected, or a form (add a presentation, settings)
 // The same selection drives click-to-edit on the page view (main.js).
 
-import { dashDate, KINDS, formatPub, blankItem, newId, slug, sortNewestFirst, isLit, lastKey, today, inlineSep, splitInlineSection, secTitle } from './model.js?v=2026-12-14.02';
-import { toPlain, toHtml } from './text.js?v=2026-12-14.02';
-import { parsePub } from './importtex.js?v=2026-12-14.02';
-import { cleanOrcid, crossrefWork, toRef, normDoi } from './orcid.js?v=2026-12-14.02';
-import { knownKind } from './importfind.js?v=2026-12-14.02';
-import { icon, KIND_ICON } from './icons.js?v=2026-12-14.02';
-import { currentVersion, inVersion, setIn, talkIn, counts, isFirst } from './versions.js?v=2026-12-14.02';
-import { runAt, places, moveTo, stepItem, stepRun, drop } from './groups.js?v=2026-12-14.02';
+import { dashDate, KINDS, formatPub, blankItem, newId, slug, sortNewestFirst, isLit, lastKey, today, inlineSep, splitInlineSection, secTitle } from './model.js?v=2026-12-14.03';
+import { toPlain, toHtml } from './text.js?v=2026-12-14.03';
+import { parsePub } from './importtex.js?v=2026-12-14.03';
+import { cleanOrcid, crossrefWork, toRef, normDoi } from './orcid.js?v=2026-12-14.03';
+import { knownKind } from './importfind.js?v=2026-12-14.03';
+import { icon, KIND_ICON } from './icons.js?v=2026-12-14.03';
+import { currentVersion, inVersion, setIn, talkIn, counts, isFirst } from './versions.js?v=2026-12-14.03';
+import { runAt, places, moveTo, stepItem, stepRun, drop } from './groups.js?v=2026-12-14.03';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const LABELS = {
@@ -93,6 +93,9 @@ const btn = (act, label, ic, cls = '', extra = '') => '<button type="button" cla
 export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, sideTop, hlStart, orcid }) {
   const side = ws.querySelector('#side'), list = ws.querySelector('#list'), insp = ws.querySelector('#insp');
   const expanded = new Set();
+  // Sections folded in the editor (only there: the page and the files print them whole). Kept in this browser.
+  const folded = new Set((() => { try { return JSON.parse(localStorage.getItem('vita.folded')) || []; } catch { return []; } })());
+  const keepFolded = () => localStorage.setItem('vita.folded', JSON.stringify([...folded]));
   let cur = null;   // the section picked in the sidebar (the list shows them all)
   let sel = null;   // { t: 'person' | 'item' | 'talk' | 'event' | 'add' | 'settings', sec, id, title }
   let filter = '', newSec = false, refocus = null, listTimer = null, findTimer = null;
@@ -132,7 +135,7 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
       r.s.items.splice(r.s.items.indexOf(r.item), 1); change(); announce('Removed the empty entry.');
     }
     sel = next;
-    if (next && next.sec) cur = next.sec;
+    if (next && next.sec) { cur = next.sec; if (folded.delete(next.sec)) keepFolded(); }   // (a folded section opens to show what's picked)
     if (next && next.t === 'event') { const r2 = resolve(); if (r2.talk) expanded.add(r2.talk.id); }
     if (next) ws.dataset.pane = 'insp'; else if (ws.dataset.pane === 'insp') ws.dataset.pane = 'main';
     if (onSelect) onSelect(next && ['item', 'talk', 'event'].includes(next.t) ? next.id : null, next);
@@ -213,8 +216,11 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
   function listSection(cv, s, f) {
     const lit = litCount(s, cv), talks = s.kind === 'talks', hid = 'lt-' + esc(s.id);
     // (A section's header is grabbed by its grip, or held, to move the whole section, as in the sidebar.)
-    let h = '<section class="lsec' + (s.hidden ? ' hid' : '') + '" id="ls-' + esc(s.id) + '" data-sec="' + esc(s.id) + '" data-key="' + esc(s.id) + '" aria-labelledby="' + hid + '"><div class="lhead" data-sec="' + esc(s.id) + '" data-key="lh-' + esc(s.id) + '">' +
-      grip('the section ' + toPlain(secTitle(s)), !f) + '<h2 class="ltitle" id="' + hid + '">' + esc(toPlain(secTitle(s))) + '</h2>' + hidTag(s.hidden) +
+    const fold = folded.has(s.id) && !f, ttl = esc(toPlain(secTitle(s)));
+    let h = '<section class="lsec' + (s.hidden ? ' hid' : '') + (fold ? ' folded' : '') + '" id="ls-' + esc(s.id) + '" data-sec="' + esc(s.id) + '" data-key="' + esc(s.id) + '" aria-labelledby="' + hid + '"><div class="lhead" data-sec="' + esc(s.id) + '" data-key="lh-' + esc(s.id) + '">' +
+      grip('the section ' + toPlain(secTitle(s)), !f) +
+      (f ? '' : '<button type="button" class="chev sfold" data-act="fold" aria-expanded="' + !fold + '" aria-label="' + (fold ? 'Open ' : 'Fold ') + ttl + '" title="' + (fold ? 'Open' : 'Fold') + ' (⌥-click: every section)">' + icon(fold ? 'chevR' : 'chevD') + '</button>') +
+      '<h2 class="ltitle" id="' + hid + '">' + esc(toPlain(secTitle(s))) + '</h2>' + hidTag(s.hidden) +
       '<span class="cnt">' + countOf(s) + (lit ? ' · ' + hlDot(lit) + ' ' + lit + ' highlighted' : '') + '</span><span class="sp"></span>';
     if (talks) {
       h += '<span class="seg" role="group" aria-label="Print talks">' +
@@ -776,7 +782,7 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
     }
     const s = secOf(b); if (!s) return;
     if (act === 'pick') {
-      cur = s.id;
+      cur = s.id; if (folded.delete(s.id)) keepFolded();
       if (sel && sel.t === 'person') setSel(null);
       ws.dataset.pane = 'main'; render();
       spyOff = true; scrollToSec(s.id); requestAnimationFrame(() => { spyOff = false; });
@@ -811,6 +817,14 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
     }
     switch (act) {
       case 'select': { setSel(selFromRow(b, s)); render(); focusInsp(); return; }   // (Enter too: straight to the fields; Esc goes back)
+      // Fold a section, or with ⌥ (Alt) every section: all folded unless all already are.
+      case 'fold': {
+        if (e.altKey) { const all = cv.sections.every((x) => folded.has(x.id)); for (const x of cv.sections) { if (all) folded.delete(x.id); else folded.add(x.id); } }
+        else if (folded.has(s.id)) folded.delete(s.id); else folded.add(s.id);
+        keepFolded(); refocus = '#list [data-key="lh-' + CSS.escape(s.id) + '"] [data-act="fold"]'; render();
+        announce(e.altKey ? (folded.size ? 'Every section folded' : 'Every section open') : (folded.has(s.id) ? 'Folded ' : 'Opened ') + toPlain(secTitle(s)));
+        return;
+      }
       case 'expand': { const id = b.closest('[data-talk]').dataset.talk; if (expanded.has(id)) expanded.delete(id); else expanded.add(id); render(); return; }
       case 'settings': setSel(sel && sel.t === 'settings' && sel.sec === s.id ? null : { t: 'settings', sec: s.id }); render(); return;
       case 'add': addEntryAt(s, 0, s.items[0]); return;
