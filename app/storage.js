@@ -18,7 +18,7 @@
 // beside it (last 30 kept).
 // Local (?local): this browser only, seeded from data/cv.json, for trying things out.
 
-import { today } from './model.js?v=2026-12-14.03';
+import { today } from './model.js?v=2026-12-14.04';
 
 export const FILE = 'cv.json';
 export const APP_FOLDER = 'Vita';
@@ -130,6 +130,21 @@ export function makeDriveStorage(drive, memo) {
     seen = r.modifiedTime;
   }
 
+  // A version published as a PDF anyone with the link can see: made from its Word file, kept in
+  // Vita's own folder; id: the file from last time, written over so the link stays the same.
+  async function publishPdf(name, docx, id) {
+    const o = await ownFolder();
+    const pdf = await drive.docxToPdf(docx, o.id);
+    if (id) {
+      try { await drive.update(id, pdf, 'application/pdf'); await drive.shareLink(id, true); return { id, pdf }; }
+      catch (e) { if (e.status !== 404 && e.status !== 403) throw e; }   // (gone: a new one)
+    }
+    const f = await drive.create(name, o.id, pdf, 'application/pdf');
+    await drive.shareLink(f.id, true);
+    return { id: f.id, pdf };
+  }
+  const unpublishPdf = (id) => drive.shareLink(id, false);
+
   // Beside cv.json; if Vita can't write there, in its own Vita folder.
   async function saveOut(name, body, type) {
     if (folderId) {
@@ -207,7 +222,7 @@ export function makeDriveStorage(drive, memo) {
     return { name: doc.name, bytes: await drive.readBytes(doc.id) };
   }
 
-  return { open, setup, save, saveOut, readPicked, snapshots, saveSnapshot, readSnapshot, trashSnapshot,
+  return { open, setup, save, saveOut, publishPdf, unpublishPdf, readPicked, snapshots, saveSnapshot, readSnapshot, trashSnapshot,
     cvs, openCv, readCv, createCv, renameCv, trashCv, untrashCv, currentId: () => fileId, pick: (what) => drive.pick(what), kind: 'drive' };
 }
 

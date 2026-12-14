@@ -1202,3 +1202,13 @@ body.splashing { overflow: hidden; }
 .lsec.folded > :not(.lhead) { display: none; }
 .lsec.folded:last-of-type { min-height: 0; }
 .lsec.folded + .lsec { margin-top: 6px; }
+
+/* Publish online */
+.pubs .sbody { display: flex; flex-direction: column; gap: 10px; }
+.pubopt { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
+.pubopt .hint { margin: 0 0 0 26px; }
+.publink, .pubgh { margin-left: 26px; display: flex; gap: 8px; }
+.pubgh { flex-direction: column; gap: 8px; }
+.publink input { flex: 1; min-width: 0; font-size: 13px; }
+.pubgh .hint { margin-left: 0; }
+.pubstat { margin: 0; }

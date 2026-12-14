@@ -1,30 +1,32 @@
 // Vita: open the CV (Drive, or ?local for a test copy in this browser), edit it,
 // preview it, save it, and export it.
-import { renderCv, printCss } from './render.js?v=2026-12-14.03';
-import { layPages, clearPages } from './pages.js?v=2026-12-14.03';
-import { toTexFile } from './tex.js?v=2026-12-14.03';
-import { importTex } from './importtex.js?v=2026-12-14.03';
-import { today, upgrade, rangePresets, isLit, HL_COLORS, hlHex } from './model.js?v=2026-12-14.03';
-import { makeAuth, makeDrive, store } from './google.js?v=2026-12-14.03';
-import { makeDriveStorage, makeLocalStorage, decode, FIRST_TITLE } from './storage.js?v=2026-12-14.03';
-import { toDocx } from './docx.js?v=2026-12-14.03';
-import { defaultStyle } from './importtex.js?v=2026-12-14.03';
-import { makeEditor } from './editor.js?v=2026-12-14.03';
-import { makeStylePanel } from './stylepanel.js?v=2026-12-14.03';
-import { resolveStyle, metrics, styleUpdate, updateStyle } from './cvstyle.js?v=2026-12-14.03';
-import { ensureVersions, syncIn, currentVersion, isFirst, addVersion, removeVersion, setMode, forSave, exportName, versionFromSnapshot, snapshotOf } from './versions.js?v=2026-12-14.03';
-import { icon } from './icons.js?v=2026-12-14.03';
-import { docxLines } from './importdocx.js?v=2026-12-14.03';
-import { pdfLines } from './importpdf.js?v=2026-12-14.03';
-import { checkOrcid, suggestOrcid, orcidOk } from './orcid.js?v=2026-12-14.03';
-import { makeOrcidSheet } from './orcidsheet.js?v=2026-12-14.03';
-import { makeHelp } from './tour.js?v=2026-12-14.03';
-import { makeRail } from './rail.js?v=2026-12-14.03';
-import { makeSettings } from './settings.js?v=2026-12-14.03';
-import { makeSplash, remember, recent } from './splash.js?v=2026-12-14.03';
-import { texLines, isVitaTex } from './importtexlines.js?v=2026-12-14.03';
-import { makeReview } from './importreview.js?v=2026-12-14.03';
-import { mergeInto } from './importfind.js?v=2026-12-14.03';
+import { renderCv, printCss } from './render.js?v=2026-12-14.04';
+import { layPages, clearPages } from './pages.js?v=2026-12-14.04';
+import { toTexFile } from './tex.js?v=2026-12-14.04';
+import { importTex } from './importtex.js?v=2026-12-14.04';
+import { today, upgrade, rangePresets, isLit, HL_COLORS, hlHex } from './model.js?v=2026-12-14.04';
+import { makeAuth, makeDrive, store } from './google.js?v=2026-12-14.04';
+import { makeDriveStorage, makeLocalStorage, decode, FIRST_TITLE } from './storage.js?v=2026-12-14.04';
+import { toDocx } from './docx.js?v=2026-12-14.04';
+import { defaultStyle } from './importtex.js?v=2026-12-14.04';
+import { makeEditor } from './editor.js?v=2026-12-14.04';
+import { makeStylePanel } from './stylepanel.js?v=2026-12-14.04';
+import { resolveStyle, metrics, styleUpdate, updateStyle } from './cvstyle.js?v=2026-12-14.04';
+import { ensureVersions, syncIn, currentVersion, isFirst, addVersion, removeVersion, setMode, forSave, exportName, versionFromSnapshot, snapshotOf } from './versions.js?v=2026-12-14.04';
+import { icon } from './icons.js?v=2026-12-14.04';
+import { docxLines } from './importdocx.js?v=2026-12-14.04';
+import { pdfLines } from './importpdf.js?v=2026-12-14.04';
+import { checkOrcid, suggestOrcid, orcidOk } from './orcid.js?v=2026-12-14.04';
+import { makeOrcidSheet } from './orcidsheet.js?v=2026-12-14.04';
+import { makeHelp } from './tour.js?v=2026-12-14.04';
+import { makeRail } from './rail.js?v=2026-12-14.04';
+import { makeSettings } from './settings.js?v=2026-12-14.04';
+import { makeSplash, remember, recent } from './splash.js?v=2026-12-14.04';
+import { texLines, isVitaTex } from './importtexlines.js?v=2026-12-14.04';
+import { makeReview } from './importreview.js?v=2026-12-14.04';
+import { mergeInto } from './importfind.js?v=2026-12-14.04';
+import { publishVersion, cvCss, isPublished } from './publish.js?v=2026-12-14.04';
+import { makePublishSheet, ghToken } from './publishsheet.js?v=2026-12-14.04';
 
 const $ = (id) => document.getElementById(id);
 // ?local: a test copy in this browser; ?sample: the made-up sample CV, kept in this browser apart from it.
@@ -188,7 +190,7 @@ async function save(force) {
   saving = true; again = false; status('Saving…');
   try {
     await storage.save(forSave(cv), force === true);
-    dirty = false; status('Saved', 'ok');
+    dirty = false; status('Saved', 'ok'); publishSoon();
   } catch (e) {
     if (e.conflict) {
       status('Not saved', 'bad');
@@ -219,6 +221,33 @@ const editor = makeEditor($('ws'), { getCv: () => cv, change, announce, onSelect
   orcid: { check: (from) => orcidSheet.open({ from }), find: () => suggestOrcid(cv) } });
 // Features and the tour (app/tour.js), from the foot of the sidebar.
 const help = makeHelp($('feats'), { getView: () => $('ws').dataset.view, setView, closePops: () => { closePops(); if (styling()) closeStyle(); } });
+// Publish online: the sheet, publishing a version, and again a few seconds after each save.
+const publishSheet = makePublishSheet($('publish'), { getCv: () => cv, change, announce, toast: (t, ms) => toast(t, ms),
+  get drive() { return storage && storage.publishPdf ? storage : null; }, publishNow: (vid, force) => publishOne(vid, force) });
+let pubTimer = null, publishing = false;
+const pubKey = (vid) => 'vita.pub.' + (cvId || 'local') + '.' + vid;
+async function publishOne(vid, force) {
+  const out = await publishVersion(cv, vid, { storage, toDocx, css: cvCss(), date: today(), token: ghToken(), force, lastHash: localStorage.getItem(pubKey(vid)) });
+  if (out.same) return out;
+  localStorage.setItem(pubKey(vid), out.key);
+  const v = cv.versions.find((x) => x.id === vid);
+  if (out.pdfId) v.publish.pdf.id = out.pdfId;
+  v.publish.last = Date.now();
+  scheduleSave();   // (the PDF's file and the time, kept with the version; no undo step)
+  publishSheet.refresh();
+  return out;
+}
+const autoVersions = () => (cv && !viewing ? cv.versions.filter((v) => isPublished(v) && v.publish.auto !== false) : []);
+function publishSoon() { if (autoVersions().length) { clearTimeout(pubTimer); pubTimer = setTimeout(publishAuto, 8000); } }
+async function publishAuto() {
+  if (publishing || dirty || saving) { publishSoon(); return; }
+  publishing = true;
+  for (const v of autoVersions()) {
+    try { const r = await publishOne(v.id); if (!r.same) toast('Published “' + v.name + '” online.', 3000); }
+    catch (e) { toast('Couldn’t publish “' + v.name + '”: ' + e.message, 8000); }
+  }
+  publishing = false;
+}
 const orcidSheet = makeOrcidSheet($('orcid'), { getCv: () => cv, change, announce, render: () => editor.render(), toDetails: () => { setView('list'); editor.details('#pOrcid'); } });
 // Once a day per CV (on this device), quietly: if ORCID has something new, say so.
 // (now: from Refresh, whatever the day; says so when there's nothing new.)
@@ -769,6 +798,7 @@ $('more').addEventListener('click', async (e) => {
   switch (b.dataset.do) {
     case 'redo': closePops(); $('redo').click(); return;
     case 'refresh': closePops(); refresh(); return;
+    case 'publish': closePops(); publishSheet.open($('moreBtn')); return;
     case 'style': closePops(); $('styleBtn').click(); return;
     case 'hl': togglePop($('hlpop'), $('moreBtn')); $('hlpop').querySelector('select, input, button')?.focus(); return;
     case 'print': {

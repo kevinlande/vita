@@ -146,6 +146,20 @@ export function makeDrive(auth) {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, parents: [parent], ...(props ? { appProperties: props } : {}) }),
     })).json();
   }
+  // A Word file as a PDF, by way of a Google Doc made for the moment in parent (deleted after).
+  async function docxToPdf(bytes, parent) {
+    const form = new FormData();
+    form.append('metadata', new Blob([JSON.stringify({ name: 'Vita (making a PDF)', parents: [parent], mimeType: 'application/vnd.google-apps.document' })], { type: 'application/json' }));
+    form.append('file', new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }));
+    const d = await (await call(UPLOAD + 'files?uploadType=multipart&fields=id', { method: 'POST', body: form })).json();
+    try { return new Uint8Array(await (await call(DRIVE + 'files/' + d.id + '/export?mimeType=application%2Fpdf')).arrayBuffer()); }
+    finally { try { await call(DRIVE + 'files/' + d.id, { method: 'DELETE' }); } catch { /* left in Drive: harmless */ } }
+  }
+  // Anyone with the link can view (a published PDF); and back to private.
+  async function shareLink(id, on) {
+    if (on) await call(DRIVE + 'files/' + id + '/permissions?fields=id', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ role: 'reader', type: 'anyone' }) });
+    else { try { await call(DRIVE + 'files/' + id + '/permissions/anyoneWithLink', { method: 'DELETE' }); } catch (e) { if (e.status !== 404) throw e; } }
+  }
   async function rename(id, name) {
     await call(DRIVE + 'files/' + id + '?fields=id', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }) });
   }
@@ -208,5 +222,5 @@ export function makeDrive(auth) {
         .build().setVisible(true);
     });
   }
-  return { find, findMarked, mark, folder, meta, readText, readBytes, exportDocx, update, create, copy, rename, list, trash, untrash, settle, pick };
+  return { find, findMarked, mark, folder, meta, readText, readBytes, exportDocx, update, create, copy, rename, list, trash, untrash, settle, pick, docxToPdf, shareLink };
 }

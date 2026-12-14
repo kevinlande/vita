@@ -1,0 +1,138 @@
+// Publish online: a version of the CV kept up to date somewhere others can see it.
+//   PDF link: a PDF in Drive that anyone with the link can see; written over each time, so the
+//             link stays the same (made from the version's Word file by Google Drive).
+//   GitHub Pages: a web page (index.html, and cv.pdf if wanted) in a folder of your site's
+//             repository, written with a token kept only in this browser.
+// In the file, on the version: v.publish = { pdf: { on, id }, gh: { on, repo, folder, withPdf }, auto }.
+// Publishing again only happens when the page would change (a hash kept in this browser).
+
+import { renderCv } from './render.js?v=2026-12-14.04';
+import { syncIn, forSave, ensureVersions } from './versions.js?v=2026-12-14.04';
+
+const clone = (x) => JSON.parse(JSON.stringify(x));
+const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+// The CV as version vid shows it (the open CV untouched).
+export function versionCv(cv, vid) {
+  const c = ensureVersions(clone(forSave(cv)));
+  return vid && vid !== c.current ? syncIn(c, vid, true) : c;
+}
+
+// The CV's own CSS from the page's style sheet: the rules for .cv, the fonts (at Vita's address,
+// so the page can load them from anywhere), and media rules holding either.
+export function cvCss(sheets = document.styleSheets) {
+  const out = [];
+  const keep = (r) => r.selectorText && /\.cv\b/.test(r.selectorText);
+  const font = (r) => r.cssText.replace(/url\((["']?)([^"')]+)\1\)/g, (m, q, u) => 'url("' + new URL(u, r.parentStyleSheet.href || location.href).href + '")');
+  for (const sh of sheets) {
+    let rules; try { rules = sh.cssRules; } catch { continue; }
+    for (const r of rules) {
+      if (r.type === 5) out.push(font(r));   // @font-face
+      else if (keep(r)) out.push(r.cssText);
+      else if (r.media && r.cssRules) {
+        const inner = [...r.cssRules].filter(keep).map((x) => x.cssText);
+        if (inner.length) out.push('@media ' + r.media.mediaText + ' { ' + inner.join(' ') + ' }');
+      }
+    }
+  }
+  return out.join('\n');
+}
+
+// A page of its own: the CV on a sheet, as in Vita's page view, and narrow screens get the
+// sheet's full width. pdf: a link to the PDF beside it.
+export function pageHtml(c, { css, date, pdf, title }) {
+  const name = c.person && c.person.name ? c.person.name : 'Curriculum Vitae';
+  return '<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
+    '<title>' + esc(title || name + ' – CV') + '</title><meta name="generator" content="Vita">' +
+    '<style>\n' + css + '\n' +
+    'html { background: #f3f1f6; } body { margin: 0; font: 14px/1.45 -apple-system, "Segoe UI", system-ui, sans-serif; color: #2a2433; --link: #33456e; }\n' +
+    '.paper { background: #fff; color: #000; max-width: 8.5in; margin: 32px auto 24px; padding: 0.9in; box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 10px 30px rgba(40,30,60,.08); border-radius: 3px; box-sizing: border-box; }\n' +
+    '.meta { max-width: 8.5in; margin: 0 auto 40px; padding: 0 8px; display: flex; gap: 16px; justify-content: space-between; color: #6b6478; font-size: 12.5px; }\n' +
+    '.meta a { color: #4b3e60; }\n' +
+    '@media (max-width: 700px) { .paper { margin: 0; padding: 24px 18px; border-radius: 0; box-shadow: none; } .meta { padding: 12px 18px; } }\n' +
+    '@media print { html { background: none; } .paper { margin: 0; padding: 0; box-shadow: none; max-width: none; } .meta { display: none; } }\n' +
+    '</style></head><body>\n<main class="paper">' + renderCv(c, { date }) + '</main>\n' +
+    '<p class="meta"><span>Updated ' + esc(date) + '</span>' + (pdf ? '<a href="' + esc(pdf) + '">PDF</a>' : '') + '</p>\n</body></html>\n';
+}
+
+// A short hash of a string, to know whether a page changed since it was last published.
+export function hashOf(s) {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return (h >>> 0).toString(36) + ':' + s.length;
+}
+
+/* ---------------------------------------------------------------- GitHub */
+const GH = 'https://api.github.com/repos/';
+export const repoOk = (r) => /^[\w.-]+\/[\w.-]+$/.test(String(r || '').trim());
+const cleanFolder = (f) => String(f ?? 'cv').trim().replace(/^\/+|\/+$/g, '');
+const b64 = (bytes) => { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(s); };
+export const utf8 = (s) => new TextEncoder().encode(s);
+
+// Where GitHub Pages shows a folder: owner.github.io/folder/ for the site's own repository,
+// owner.github.io/repo/folder/ otherwise (a custom domain shows up once GitHub says so).
+export function pagesUrl(repo, folder, base) {
+  const [o, r] = String(repo).trim().split('/'), f = cleanFolder(folder);
+  const root = base ? base.replace(/\/?$/, '/') : 'https://' + o.toLowerCase() + '.github.io/' + (r.toLowerCase() === o.toLowerCase() + '.github.io' ? '' : r + '/');
+  return root + (f ? f + '/' : '');
+}
+
+// Write one file (bytes) to the repository, unless it's already the same. -> 'same' | 'written'
+export async function ghPut(token, repo, path, bytes, message, fetchFn = fetch) {
+  const url = GH + repo.trim() + '/contents/' + path.split('/').map(encodeURIComponent).join('/');
+  const head = { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' };
+  const got = await fetchFn(url, { headers: head, cache: 'no-store' });
+  let sha;
+  if (got.ok) { const j = await got.json(); sha = j.sha; if (j.content && j.content.replace(/\s/g, '') === b64(bytes)) return 'same'; }
+  else if (got.status !== 404) throw ghError(got.status);
+  const put = await fetchFn(url, { method: 'PUT', headers: { ...head, 'Content-Type': 'application/json' }, body: JSON.stringify({ message, content: b64(bytes), ...(sha ? { sha } : {}) }) });
+  if (!put.ok) throw ghError(put.status);
+  return 'written';
+}
+function ghError(status) {
+  return new Error(status === 401 ? 'GitHub didn’t accept the token (it may have expired).'
+    : status === 403 || status === 404 ? 'GitHub said no: check the repository’s name, and that the token can write its contents.'
+    : 'GitHub answered ' + status + '.');
+}
+// The site's address if GitHub knows it (a custom domain), else null.
+export async function ghSite(token, repo, fetchFn = fetch) {
+  try {
+    const r = await fetchFn(GH + repo.trim() + '/pages', { headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json' } });
+    return r.ok ? (await r.json()).html_url || null : null;
+  } catch { return null; }
+}
+
+/* ---------------------------------------------------------------- publishing */
+// Publish version vid. deps: { storage, toDocx, css, date, token, fetchFn, force }.
+// -> { did: [...], pdfUrl, pageUrl, pdfId, same } ; pdfId: a new Drive file to remember.
+export async function publishVersion(cv, vid, deps) {
+  const v = cv.versions.find((x) => x.id === vid), p = (v && v.publish) || {};
+  const c = versionCv(cv, vid), out = { did: [] };
+  const wantPdf = (p.pdf && p.pdf.on) || (p.gh && p.gh.on && p.gh.withPdf);
+  const pdfUrl = p.pdf && p.pdf.on && p.pdf.id ? driveLink(p.pdf.id) : null;
+  const html = pageHtml(c, { css: deps.css, date: deps.date, pdf: p.gh && p.gh.withPdf ? 'cv.pdf' : pdfUrl });
+  const { last, ...pk } = p;   // (when it was last published isn't part of what's published)
+  const key = hashOf(html + JSON.stringify(pk));
+  if (!deps.force && deps.lastHash === key) return { ...out, same: true, key };
+  let pdf = null;
+  if (wantPdf) {
+    if (!deps.storage.publishPdf) throw new Error('A PDF needs Google Drive: sign in with Google.');
+    const name = (c.person.name || 'CV') + ' – CV (' + v.name + ', published by Vita).pdf';
+    const r = await deps.storage.publishPdf(name, deps.toDocx(c), p.pdf && p.pdf.id);
+    pdf = r.pdf;
+    if (!(p.pdf && p.pdf.id === r.id)) out.pdfId = r.id;
+    if (p.pdf && p.pdf.on) { out.pdfUrl = driveLink(r.id); out.did.push('the PDF link'); }
+  }
+  if (p.gh && p.gh.on) {
+    if (!deps.token) throw new Error('Add a GitHub token in Publish online (it’s kept in each browser).');
+    const f = cleanFolder(p.gh.folder), at = (n) => (f ? f + '/' : '') + n;
+    await ghPut(deps.token, p.gh.repo, at('index.html'), utf8(html), 'Vita: update the CV page', deps.fetchFn);
+    if (p.gh.withPdf && pdf) await ghPut(deps.token, p.gh.repo, at('cv.pdf'), pdf, 'Vita: update the CV PDF', deps.fetchFn);
+    out.pageUrl = pagesUrl(p.gh.repo, f, p.gh.site);
+    out.did.push('the web page');
+  }
+  out.key = hashOf(html + JSON.stringify({ ...pk, pdf: out.pdfId ? { ...p.pdf, id: out.pdfId } : p.pdf }));
+  return out;
+}
+export const driveLink = (id) => 'https://drive.google.com/file/d/' + id + '/view';
+export const isPublished = (v) => !!(v.publish && ((v.publish.pdf && v.publish.pdf.on) || (v.publish.gh && v.publish.gh.on)));
