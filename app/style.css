@@ -804,7 +804,7 @@ body.moving, body.moving * { -webkit-user-select: none !important; user-select: 
 }
 @media (max-width: 599px) {
   /* Style and Highlight move into the ⋯ menu so the bar fits */
-  #styleBtn, #hlBtn, #redo { display: none; }
+  #styleBtn, #hlBtn, #redo, #refreshBtn { display: none; }
   .mmenu > button.ph { display: flex; } .mmenu > hr.ph, #moreBtn .ic.ph { display: block; }
   #moreBtn .ic.nph { display: none; }
   .hlpop { position: fixed; top: 56px; left: 8px !important; right: 8px !important; width: auto; min-width: 0; max-height: calc(100dvh - 72px); overflow-y: auto; }
@@ -1028,6 +1028,14 @@ body.splashing { overflow: hidden; }
 .sfile.pdf .sext { background: #a4462c; } .sfile.docx .sext { background: #2f5597; } .sfile.tex .sext { background: #2e7d32; }
 .sfile b { font-size: 13px; color: var(--text); }
 .sfile small { font-size: 11.5px; color: var(--muted); }
+/* The stem version: no ruled lines; the SVG draws the stem and leaves. */
+.sstem { margin-top: 0; }
+.sstem::before, .sstem .sfrow::before, .sstem .sfile::before { content: none; }
+.sstem svg { display: block; width: 100%; height: auto; overflow: visible; }
+.sstem .st { fill: none; stroke: #9c88c4; stroke-width: 3; stroke-linecap: round; }
+.sstem .lf.l1 { fill: #6a5a82; } .sstem .lf.l2 { fill: #8a77ad; } .sstem .lf.l3 { fill: #b9a9db; }
+.sstem .sfrow { padding-top: 4px; }
+.sstem .sfcap { margin-top: 10px; font-weight: 500; }
 /* someone coming back */
 .sback-page { display: grid; grid-template-rows: auto 1fr auto; min-height: 100%; }
 .sback-page .stop { display: flex; align-items: center; gap: 10px; padding: 12px 20px; border-bottom: 1px solid var(--line); background: var(--panel); }
@@ -1168,14 +1176,23 @@ body.splashing { overflow: hidden; }
 /* Both, folded: the details sheet and its grip span the edit pane from the rail's edge */
 @media (min-width: 1400px) { .ws.rail[data-view="both"] > .insp, .ws.rail[data-view="both"].has-sel > .sheetgrip { left: 48px; } }
 /* Folded, the Vita block over the rail folds with it: the logo alone, 48px like the rail; the save
-   state as a dot on the logo's corner (filled when saved, a ring while saving), "Not saved" in words. */
-.brand { transition: width .16s ease, padding .16s ease; }
+   state as a dot on the logo's corner (filled when saved, a ring while saving), "Not saved" in words.
+   When the rail peeks open, the block opens with it, over the version tabs: its margin gives back
+   what its width takes, so the tabs stay where they are. */
+.brand { transition: width .16s ease, padding .16s ease, margin .16s ease, box-shadow .16s ease; }
 @media (min-width: 900px) {
-  body:has(.ws.rail:not(.setting-up):not(.styling)) .brand { width: 48px; padding: 0 14px; gap: 0; }
-  body:has(.ws.rail:not(.setting-up):not(.styling)) .brand h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  body:has(.ws.rail:not(.setting-up):not(.styling)) .brand .status { position: absolute; left: 30px; top: calc(50% - 13px); width: 8px; height: 8px; padding: 0; font-size: 0; border-radius: 50%; border: 1.5px solid var(--muted); background: var(--side); }
-  body:has(.ws.rail:not(.setting-up):not(.styling)) .brand .status.ok { background: var(--ok); border-color: var(--ok); }
-  body:has(.ws.rail:not(.setting-up):not(.styling)) .brand:has(.status.bad) { width: auto; }
-  body:has(.ws.rail:not(.setting-up):not(.styling)) .brand .status.bad { position: static; width: auto; height: auto; margin-left: 6px; border: 0; border-radius: 0; background: none; font-size: 12px; font-weight: 600; }
+  body:has(.ws.rail:not(.setting-up):not(.styling)) .brand { overflow: hidden; white-space: nowrap; z-index: 9; }
+  body:has(.ws.rail:not(.setting-up):not(.styling):not(.peek)) .brand { width: 48px; padding: 0 14px; gap: 0; }
+  body:has(.ws.rail:not(.setting-up):not(.styling):not(.peek)) .brand h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  body:has(.ws.rail:not(.setting-up):not(.styling):not(.peek)) .brand .status { position: absolute; left: 30px; top: calc(50% - 13px); width: 8px; height: 8px; padding: 0; font-size: 0; border-radius: 50%; border: 1.5px solid var(--muted); background: var(--side); }
+  body:has(.ws.rail:not(.setting-up):not(.styling):not(.peek)) .brand .status.ok { background: var(--ok); border-color: var(--ok); }
+  body:has(.ws.rail:not(.setting-up):not(.styling):not(.peek)) .brand:has(.status.bad) { width: auto; }
+  body:has(.ws.rail:not(.setting-up):not(.styling):not(.peek)) .brand .status.bad { position: static; width: auto; height: auto; margin-left: 6px; border: 0; border-radius: 0; background: none; font-size: 12px; font-weight: 600; }
+  body:has(.ws.rail.peek:not(.setting-up):not(.styling)) .brand { margin-right: calc(56px - var(--sidew, 248px)); box-shadow: var(--shadow); clip-path: inset(0 -30px 0 0); }
 }
 @media (prefers-reduced-motion: reduce) { .brand { transition: none; } }
+
+/* Refresh turns while it works. */
+#refreshBtn.spin .ic { animation: vspin .8s linear infinite; }
+@keyframes vspin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { #refreshBtn.spin .ic { animation: none; } }

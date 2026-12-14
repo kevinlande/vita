@@ -3,7 +3,7 @@
 // "Welcome back" with the CVs this device remembers (recent(), cleared on Sign out).
 // Only its buttons sign in: the page is [data-quiet] to google.js's tap-to-sign-in.
 
-import { store } from './google.js?v=2026-12-14.01';
+import { store } from './google.js?v=2026-12-14.02';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const svg = (d) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
@@ -16,7 +16,7 @@ export function remember(list) { store.set('recent', list && list.length ? list.
 
 const fmt = (d) => { const [y, m, dd] = String(d).split('-'); const t = new Date(+y, +m - 1, +dd); return isNaN(t) ? '' : t.toLocaleDateString(undefined, { day: 'numeric', month: 'short', ...(+y === new Date().getFullYear() ? {} : { year: 'numeric' }) }); };
 
-// The made-up page, and below it what Vita makes from it: a line from the page branching to three files.
+// The made-up page, and below it what Vita makes from it: a stem from the page branching to three versions.
 const SAMPLE_PAGE = '<div class="spstack"><div class="sppaper sback" aria-hidden="true"><div class="nm">Alex Person</div><div class="ct">Department of Philosophy · University of Somewhere</div><div class="ssec"><h3>Grants</h3><div><div class="row"><span>Insight Grant</span><span>2025–28</span></div></div></div></div>' +
   '<div class="sppaper" role="img" aria-label="A made-up CV page, with this year’s work shaded">' +
   '<div class="nm">Alex Person</div><div class="ct">Department of Philosophy · University of Somewhere</div>' +
@@ -27,10 +27,18 @@ const SAMPLE_PAGE = '<div class="spstack"><div class="sppaper sback" aria-hidden
   '<div class="ref"><b>Person, A.</b> (2019). Old problems, new models. <i>Philosophical Studies</i>, 176, 1–22.</div></div></div>' +
   '<div class="ssec"><h3>Talks</h3><div><div class="row hl"><span>“Seeing shapes,” Pacific APA</span><span>Mar 2025</span></div><div class="row"><span>“Colour without content,” Colloquium</span><span>Oct 2024</span></div></div></div></div>' +
   '</div>' +
-  '<div class="sfiles" aria-hidden="true"><p class="sfcap">One CV, three files</p><div class="sfrow">' +
-  [['pdf', 'PDF', 'to print or send'], ['docx', 'Word', 'to edit in Word'], ['tex', 'LaTeX', 'to compile']].map(([k, name, what]) =>
-    '<div class="sfile ' + k + '"><span class="sdoc"><span class="sext">.' + k + '</span></span><b>' + name + '</b><small>' + what + '</small></div>').join('') +
-  '</div></div>';
+  // A stem from the page, branching into a leaf for each version (the logo's sprig).
+  '<div class="sfiles sstem" aria-hidden="true"><svg viewBox="0 0 400 150" width="400" height="150">' +
+  '<path class="st" d="M200 0V92M200 38C200 70 118 62 74 96M200 38C200 70 282 62 326 96"/>' +
+  '<path class="lf l2" transform="translate(74 96) rotate(165)" d="M0 0C12-15 36-17 52 0C36 17 12 15 0 0Z"/>' +
+  '<path class="lf l1" transform="translate(200 92) rotate(90)" d="M0 0C12-15 36-17 52 0C36 17 12 15 0 0Z"/>' +
+  '<path class="lf l2" transform="translate(326 96) rotate(15)" d="M0 0C12-15 36-17 52 0C36 17 12 15 0 0Z"/>' +
+  '<path class="lf l3" transform="translate(200 20) rotate(-25) scale(.55)" d="M0 0C12-15 36-17 52 0C36 17 12 15 0 0Z"/>' +
+  '<path class="lf l3" transform="translate(200 26) rotate(205) scale(.45)" d="M0 0C12-15 36-17 52 0C36 17 12 15 0 0Z"/>' +
+  '</svg><div class="sfrow">' +
+  [['Full', 'for tenure'], ['Grant', '2 pages'], ['Job market', 'for applications']].map(([name, what]) =>
+    '<div class="sfile"><b>' + name + '</b><small>' + what + '</small></div>').join('') +
+  '</div><p class="sfcap">Three versions, one set of entries</p></div>';
 
 // root: the #splash element; back: whether to greet someone coming back (auth.email or recent()).
 export function makeSplash(root, { returning, onSignIn, onAnother, sampleUrl = '?sample' }) {
@@ -51,13 +59,15 @@ export function makeSplash(root, { returning, onSignIn, onAnother, sampleUrl = '
     }
     return '<div class="ssplit"><div class="sl">' +
       '<div class="sbrand"><img src="app/favicon.svg" alt="" width="44" height="44"><span class="sword">Vita</span></div>' +
-      '<h1>Keep your CV once. Print it for every occasion.</h1>' +
-      '<p class="ssub">Each entry is written once. Vita lays it out as a PDF, a Word file or LaTeX, in the style you choose.</p>' +
+      '<h1>One life, told many ways</h1>' +
+      '<p class="ssub">A centralized CV, from which you can spin off different versions for different purposes.</p>' +
       '<ul class="spts">' +
-      '<li><i>' + svg('<path d="M12 3v11M7 9l5 5 5-5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/>') + '</i><span><b>Start from the CV you have.</b> Bring in a Word file, a PDF or LaTeX, and check how it was read before anything is saved.</span></li>' +
-      '<li><i>' + svg('<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>') + '</i><span><b>A version for each use.</b> Two pages for a grant, the full one for tenure; an edit shows in all of them.</span></li>' +
-      '<li><i>' + svg('<path d="M14.5 3.5l6 6-7 7-6-6z"/><path d="M7.5 10.5L5 16l3 3 5.5-2.5"/><path d="M5 16l-2.5 2.5L4 20h3"/><path d="M14 21h7"/>') + '</i><span><b>Show what’s new.</b> Shade the work since your last review.</span></li>' +
-      '<li><i>' + svg('<path d="M20 11a8 8 0 0 0-14.7-4.3L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.7 4.3L20 16"/><path d="M20 20v-4h-4"/>') + '</i><span><b>Up to date with ORCID.</b> New publications are offered once a day.</span></li></ul>' +
+      '<li><i>' + svg('<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>') + '</i><span><b>Versions share entries.</b> All versions draw from the same CV, but show only what you need for the task at hand.</span></li>' +
+      '<li><i>' + svg('<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7l1.5-3h5L16 7"/><circle cx="12" cy="13.5" r="3.5"/>') + '</i><span><b>Save snapshots.</b> Keep a record of what you sent in for a job or grant.</span></li>' +
+      '<li><i>' + svg('<path d="M14.5 3.5l6 6-7 7-6-6z"/><path d="M7.5 10.5L5 16l3 3 5.5-2.5"/><path d="M5 16l-2.5 2.5L4 20h3"/><path d="M14 21h7"/>') + '</i><span><b>Shade recent work.</b> Highlight new work, within a date range, for annual reviews.</span></li>' +
+      '<li><i>' + svg('<path d="M4 6h16M4 12h10M4 18h16"/><path d="M18 10l2 2-2 2"/>') + '</i><span><b>Consistent formatting.</b> Choose a style and Vita applies it everywhere.</span></li>' +
+      '<li><i>' + svg('<path d="M20 11a8 8 0 0 0-14.7-4.3L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.7 4.3L20 16"/><path d="M20 20v-4h-4"/>') + '</i><span><b>Keep publications up to date.</b> Vita finds them on ORCID and Crossref and updates them.</span></li>' +
+      '<li><i>' + svg('<path d="M12 3v11M7 9l5 5 5-5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/>') + '</i><span><b>Start from your current CV.</b> Import it from Word, PDF or LaTeX.</span></li></ul>' +
       '<div class="sacts"><button type="button" class="gbtn" data-signin>' + G + 'Sign in with Google</button><a class="slnk" href="' + esc(sampleUrl) + '">Try a sample CV</a></div>' +
       '<p class="sstatus" role="status"></p>' +
       '<p class="spriv">' + LOCK + 'Your CV is kept in your Google Drive. Vita sees only the files it makes and the ones you choose.</p></div>' +
