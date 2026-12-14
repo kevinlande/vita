@@ -1214,3 +1214,5 @@ body.splashing { overflow: hidden; }
 .pubstat { margin: 0; }
 .pubdown { margin-left: 26px; display: flex; gap: 8px; flex-wrap: wrap; }
 .pubdown .b.danger { color: var(--danger); }
+.shs { width: min(440px, 100%); }
+.shs .sbody { display: flex; flex-direction: column; gap: 12px; }

@@ -1,32 +1,32 @@
 // Vita: open the CV (Drive, or ?local for a test copy in this browser), edit it,
 // preview it, save it, and export it.
-import { renderCv, printCss } from './render.js?v=2026-12-14.07';
-import { layPages, clearPages } from './pages.js?v=2026-12-14.07';
-import { toTexFile } from './tex.js?v=2026-12-14.07';
-import { importTex } from './importtex.js?v=2026-12-14.07';
-import { today, upgrade, rangePresets, isLit, HL_COLORS, hlHex } from './model.js?v=2026-12-14.07';
-import { makeAuth, makeDrive, store } from './google.js?v=2026-12-14.07';
-import { makeDriveStorage, makeLocalStorage, decode, FIRST_TITLE } from './storage.js?v=2026-12-14.07';
-import { toDocx } from './docx.js?v=2026-12-14.07';
-import { defaultStyle } from './importtex.js?v=2026-12-14.07';
-import { makeEditor } from './editor.js?v=2026-12-14.07';
-import { makeStylePanel } from './stylepanel.js?v=2026-12-14.07';
-import { resolveStyle, metrics, styleUpdate, updateStyle } from './cvstyle.js?v=2026-12-14.07';
-import { ensureVersions, syncIn, currentVersion, isFirst, addVersion, removeVersion, setMode, forSave, exportName, versionFromSnapshot, snapshotOf } from './versions.js?v=2026-12-14.07';
-import { icon } from './icons.js?v=2026-12-14.07';
-import { docxLines } from './importdocx.js?v=2026-12-14.07';
-import { pdfLines } from './importpdf.js?v=2026-12-14.07';
-import { checkOrcid, suggestOrcid, orcidOk } from './orcid.js?v=2026-12-14.07';
-import { makeOrcidSheet } from './orcidsheet.js?v=2026-12-14.07';
-import { makeHelp } from './tour.js?v=2026-12-14.07';
-import { makeRail } from './rail.js?v=2026-12-14.07';
-import { makeSettings } from './settings.js?v=2026-12-14.07';
-import { makeSplash, remember, recent } from './splash.js?v=2026-12-14.07';
-import { texLines, isVitaTex } from './importtexlines.js?v=2026-12-14.07';
-import { makeReview } from './importreview.js?v=2026-12-14.07';
-import { mergeInto } from './importfind.js?v=2026-12-14.07';
-import { publishVersion, cvCss, isPublished, pagesUrl, driveLink } from './publish.js?v=2026-12-14.07';
-import { makePublishSheet, ghToken } from './publishsheet.js?v=2026-12-14.07';
+import { renderCv, printCss } from './render.js?v=2026-12-14.08';
+import { layPages, clearPages } from './pages.js?v=2026-12-14.08';
+import { toTexFile } from './tex.js?v=2026-12-14.08';
+import { importTex } from './importtex.js?v=2026-12-14.08';
+import { today, upgrade, rangePresets, isLit, HL_COLORS, hlHex } from './model.js?v=2026-12-14.08';
+import { makeAuth, makeDrive, store } from './google.js?v=2026-12-14.08';
+import { makeDriveStorage, makeLocalStorage, decode, FIRST_TITLE } from './storage.js?v=2026-12-14.08';
+import { toDocx } from './docx.js?v=2026-12-14.08';
+import { defaultStyle } from './importtex.js?v=2026-12-14.08';
+import { makeEditor } from './editor.js?v=2026-12-14.08';
+import { makeStylePanel } from './stylepanel.js?v=2026-12-14.08';
+import { resolveStyle, metrics, styleUpdate, updateStyle } from './cvstyle.js?v=2026-12-14.08';
+import { ensureVersions, syncIn, currentVersion, isFirst, addVersion, removeVersion, setMode, forSave, exportName, versionFromSnapshot, snapshotOf } from './versions.js?v=2026-12-14.08';
+import { icon } from './icons.js?v=2026-12-14.08';
+import { docxLines } from './importdocx.js?v=2026-12-14.08';
+import { pdfLines } from './importpdf.js?v=2026-12-14.08';
+import { checkOrcid, suggestOrcid, orcidOk } from './orcid.js?v=2026-12-14.08';
+import { makeOrcidSheet } from './orcidsheet.js?v=2026-12-14.08';
+import { makeHelp } from './tour.js?v=2026-12-14.08';
+import { makeRail } from './rail.js?v=2026-12-14.08';
+import { makeSettings } from './settings.js?v=2026-12-14.08';
+import { makeSplash, remember, recent } from './splash.js?v=2026-12-14.08';
+import { texLines, isVitaTex } from './importtexlines.js?v=2026-12-14.08';
+import { makeReview } from './importreview.js?v=2026-12-14.08';
+import { mergeInto } from './importfind.js?v=2026-12-14.08';
+import { publishVersion, cvCss, isPublished, pagesUrl, driveLink } from './publish.js?v=2026-12-14.08';
+import { makePublishSheet, ghToken } from './publishsheet.js?v=2026-12-14.08';
 
 const $ = (id) => document.getElementById(id);
 // ?local: a test copy in this browser; ?sample: the made-up sample CV, kept in this browser apart from it.
@@ -239,16 +239,40 @@ async function publishOne(vid, force) {
   publishSheet.refresh();
   return out;
 }
-// Share… (the device's share sheet): the version's link if it's published online, else its Word file.
-// (Called straight from the click: the share sheet needs it.)
+// Share… (the device's share sheet): a PDF of the open version, made by Google Drive (a few
+// seconds), then Share PDF opens the sheet (it has to come straight from a click); its online link
+// too if it's published. Without Drive (a copy in this browser), its Word file.
 if (navigator.share) $('shareItem').hidden = false;
+let shareFile = null, shareRun = 0;
 function shareNow() {
-  const v = currentVersion(cv), p = (v && v.publish) || {}, title = shownName();
+  const v = currentVersion(cv), p = (v && v.publish) || {}, title = shownName(), el = $('share');
   const url = p.gh && p.gh.on && p.gh.live && p.gh.repo ? pagesUrl(p.gh.repo, p.gh.folder ?? 'cv', p.gh.site)
     : p.pdf && p.pdf.on && p.pdf.id ? driveLink(p.pdf.id) : null;
-  let data = url ? { title, url } : { title, files: [new File([toDocx(shownCv())], title + '.docx', { type: DOCX })] };
-  if (!url && !(navigator.canShare && navigator.canShare(data))) { toast('This browser can’t share files. Publish online for a link to share, or use Export.', 7000); return; }
-  navigator.share(data).catch((e) => { if (e.name !== 'AbortError') toast('Couldn’t share: ' + e.message, 6000); });
+  const pdf = storage.pdfOf ? true : false, back = document.activeElement;
+  shareFile = pdf ? null : new File([toDocx(shownCv())], title + '.docx', { type: DOCX });
+  const close = () => { el.hidden = true; el.innerHTML = ''; shareFile = null; shareRun++; if (back && back.isConnected) back.focus(); };
+  el.innerHTML = '<div class="sheet shs" role="dialog" aria-modal="true" aria-labelledby="shH"><div class="shd">' +
+    '<button type="button" class="b icon ghost" data-s="close" aria-label="Close">' + icon('x') + '</button><h2 id="shH">Share “' + escH(title) + '”</h2></div>' +
+    '<div class="sbody"><p class="hint" id="shStat" role="status">' + (pdf ? 'Making the PDF…' : 'A PDF needs Google sign-in: this shares the Word file.') + '</p>' +
+    '<div class="acts end">' + (url ? '<button type="button" class="b ghost" data-s="link">Share the link</button>' : '') +
+    '<button type="button" class="b pri" data-s="file"' + (pdf ? ' disabled' : '') + '>' + (pdf ? 'Share PDF' : 'Share Word file') + '</button></div></div></div>';
+  el.hidden = false; el.querySelector(pdf ? '[data-s="close"]' : '[data-s="file"]').focus();
+  el.onclick = (e) => {
+    const b = e.target.closest('[data-s]'); if (!b && e.target !== el) return;
+    if (!b || b.dataset.s === 'close') { close(); return; }
+    const data = b.dataset.s === 'link' ? { title, url } : { title, files: [shareFile] };
+    if (data.files && !(navigator.canShare && navigator.canShare(data))) { toast('This browser can’t share files. Use Export › Print or save as PDF.', 7000); return; }
+    navigator.share(data).then(close, (err) => { if (err.name !== 'AbortError') toast('Couldn’t share: ' + err.message, 6000); });
+  };
+  el.onkeydown = (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
+  if (!pdf) return;
+  const run = ++shareRun;   // (closed, or opened again, meanwhile: this PDF is for nothing)
+  storage.pdfOf(toDocx(shownCv())).then((bytes) => {
+    if (el.hidden || run !== shareRun) return;
+    shareFile = new File([bytes], title + '.pdf', { type: 'application/pdf' });
+    $('shStat').textContent = 'The PDF is ready.';
+    const b = el.querySelector('[data-s="file"]'); b.disabled = false; b.focus();
+  }, (err) => { if (!el.hidden) $('shStat').textContent = 'Couldn’t make the PDF: ' + err.message; });
 }
 const autoVersions = () => (cv && !viewing ? cv.versions.filter((v) => isPublished(v) && v.publish.auto !== false) : []);
 function publishSoon() { if (autoVersions().length) { clearTimeout(pubTimer); pubTimer = setTimeout(publishAuto, 8000); } }

@@ -18,7 +18,7 @@
 // beside it (last 30 kept).
 // Local (?local): this browser only, seeded from data/cv.json, for trying things out.
 
-import { today } from './model.js?v=2026-12-14.07';
+import { today } from './model.js?v=2026-12-14.08';
 
 export const FILE = 'cv.json';
 export const APP_FOLDER = 'Vita';
@@ -144,7 +144,9 @@ export function makeDriveStorage(drive, memo) {
     return { id: f.id, pdf };
   }
   const unpublishPdf = (id) => drive.shareLink(id, false);
-  const deletePdf = (id) => drive.trash(id);   // (to Drive's trash, where it can still be brought back)
+  const deletePdf = (id) => drive.trash(id);
+  // A PDF of a Word file, made by Drive (nothing kept), to share.
+  const pdfOf = async (docx) => drive.docxToPdf(docx, (await ownFolder()).id);   // (to Drive's trash, where it can still be brought back)
 
   // Beside cv.json; if Vita can't write there, in its own Vita folder.
   async function saveOut(name, body, type) {
@@ -223,7 +225,7 @@ export function makeDriveStorage(drive, memo) {
     return { name: doc.name, bytes: await drive.readBytes(doc.id) };
   }
 
-  return { open, setup, save, saveOut, publishPdf, unpublishPdf, deletePdf, readPicked, snapshots, saveSnapshot, readSnapshot, trashSnapshot,
+  return { open, setup, save, saveOut, publishPdf, unpublishPdf, deletePdf, pdfOf, readPicked, snapshots, saveSnapshot, readSnapshot, trashSnapshot,
     cvs, openCv, readCv, createCv, renameCv, trashCv, untrashCv, currentId: () => fileId, pick: (what) => drive.pick(what), kind: 'drive' };
 }
 
