@@ -371,6 +371,8 @@ body.moving, body.moving * { -webkit-user-select: none !important; user-select: 
   /* (Saved or not, as a dot: filled when saved, a ring while edited or saving; "Not saved" in words.) */
   .brand .status { flex: none; width: 10px; height: 10px; margin-left: 6px; padding: 0; font-size: 0; border-radius: 50%; border: 1.5px solid var(--muted); }
   .brand .status.ok { background: var(--ok); border-color: var(--ok); }
+  .brand .status.busy { border-right-color: transparent; animation: vspin .8s linear infinite; }
+  .brand .status.busy::before, .brand .status.done::before { content: none; }
   .brand .status.bad { width: auto; height: auto; max-width: 110px; border: 0; border-radius: 0; font-size: 12px; font-weight: 600; }
   #hlBtn span { display: none; }
   .lhead { padding-left: 8px; }
@@ -1186,6 +1188,8 @@ body.splashing { overflow: hidden; }
   body:has(.ws.rail:not(.setting-up):not(.styling):not(.peek)) .brand h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   body:has(.ws.rail:not(.setting-up):not(.styling):not(.peek)) .brand .status { position: absolute; left: 30px; top: calc(50% - 13px); width: 8px; height: 8px; padding: 0; font-size: 0; border-radius: 50%; border: 1.5px solid var(--muted); background: var(--side); }
   body:has(.ws.rail:not(.setting-up):not(.styling):not(.peek)) .brand .status.ok { background: var(--ok); border-color: var(--ok); }
+  body:has(.ws.rail:not(.setting-up):not(.styling):not(.peek)) .brand .status.busy { border-right-color: transparent; animation: vspin .8s linear infinite; }
+  body:has(.ws.rail:not(.setting-up):not(.styling):not(.peek)) .brand .status.busy::before, body:has(.ws.rail:not(.setting-up):not(.styling):not(.peek)) .brand .status.done::before { content: none; }
   body:has(.ws.rail:not(.setting-up):not(.styling):not(.peek)) .brand:has(.status.bad) { width: auto; }
   body:has(.ws.rail:not(.setting-up):not(.styling):not(.peek)) .brand .status.bad { position: static; width: auto; height: auto; margin-left: 6px; border: 0; border-radius: 0; background: none; font-size: 12px; font-weight: 600; }
   body:has(.ws.rail.peek:not(.setting-up):not(.styling)) .brand { margin-right: calc(56px - var(--sidew, 248px)); box-shadow: var(--shadow); clip-path: inset(0 -30px 0 0); }
@@ -1194,6 +1198,13 @@ body.splashing { overflow: hidden; }
 
 /* Refresh turns while it works. */
 #refreshBtn.spin .ic { animation: vspin .8s linear infinite; }
+/* Work under way: a small spinner before the words (the status by the brand, a button doing its
+   work, a hint like "Making the PDF…"); done: a tick for a few seconds. */
+.status.busy::before, .b[aria-busy="true"]::before, .hint.busy::before { content: ''; display: inline-block; flex: none; width: 9px; height: 9px; margin-right: 6px; vertical-align: -1px; border: 1.5px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: vspin .8s linear infinite; }
+.b[aria-busy="true"]:disabled { opacity: .85; cursor: progress; }
+.b[aria-busy="true"]::before { margin-right: 0; }
+.status.done::before { content: '✓'; margin-right: 4px; font-weight: 700; }
+@media (prefers-reduced-motion: reduce) { .status.busy::before, .b[aria-busy="true"]::before, .hint.busy::before { animation: none; border-style: dotted; border-right-color: currentColor; } }
 @keyframes vspin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { #refreshBtn.spin .ic { animation: none; } }
 

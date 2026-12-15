@@ -1,33 +1,33 @@
 // Vita: open the CV (Drive, or ?local for a test copy in this browser), edit it,
 // preview it, save it, and export it.
-import { renderCv, printCss } from './render.js?v=2026-12-15.01';
-import { layPages, clearPages } from './pages.js?v=2026-12-15.01';
-import { toTexFile } from './tex.js?v=2026-12-15.01';
-import { importTex } from './importtex.js?v=2026-12-15.01';
-import { today, upgrade, rangePresets, isLit, HL_COLORS, hlHex } from './model.js?v=2026-12-15.01';
-import { makeAuth, makeDrive, store } from './google.js?v=2026-12-15.01';
-import { makeDriveStorage, makeLocalStorage, decode, FIRST_TITLE } from './storage.js?v=2026-12-15.01';
-import { toDocx } from './docx.js?v=2026-12-15.01';
-import { defaultStyle } from './importtex.js?v=2026-12-15.01';
-import { makeEditor } from './editor.js?v=2026-12-15.01';
-import { makeStylePanel } from './stylepanel.js?v=2026-12-15.01';
-import { resolveStyle, metrics, styleUpdate, updateStyle } from './cvstyle.js?v=2026-12-15.01';
-import { ensureVersions, syncIn, currentVersion, isFirst, addVersion, removeVersion, setMode, forSave, exportName, versionFromSnapshot, snapshotOf } from './versions.js?v=2026-12-15.01';
-import { icon } from './icons.js?v=2026-12-15.01';
-import { docxLines } from './importdocx.js?v=2026-12-15.01';
-import { pdfLines } from './importpdf.js?v=2026-12-15.01';
-import { checkOrcid, suggestOrcid, orcidOk } from './orcid.js?v=2026-12-15.01';
-import { makeOrcidSheet } from './orcidsheet.js?v=2026-12-15.01';
-import { makeHelp } from './tour.js?v=2026-12-15.01';
-import { makeRail } from './rail.js?v=2026-12-15.01';
-import { makeSettings } from './settings.js?v=2026-12-15.01';
-import { makeSplash, remember, recent } from './splash.js?v=2026-12-15.01';
-import { texLines, isVitaTex } from './importtexlines.js?v=2026-12-15.01';
-import { makeReview } from './importreview.js?v=2026-12-15.01';
-import { mergeInto } from './importfind.js?v=2026-12-15.01';
-import { publishVersion, cvCss, isPublished, isLive, contentKey, pageAddress, driveLink } from './publish.js?v=2026-12-15.01';
-import { makePublishSheet, ghToken } from './publishsheet.js?v=2026-12-15.01';
-import { askConflict } from './conflict.js?v=2026-12-15.01';
+import { renderCv, printCss } from './render.js?v=2026-12-15.02';
+import { layPages, clearPages } from './pages.js?v=2026-12-15.02';
+import { toTexFile } from './tex.js?v=2026-12-15.02';
+import { importTex } from './importtex.js?v=2026-12-15.02';
+import { today, upgrade, rangePresets, isLit, HL_COLORS, hlHex } from './model.js?v=2026-12-15.02';
+import { makeAuth, makeDrive, store } from './google.js?v=2026-12-15.02';
+import { makeDriveStorage, makeLocalStorage, decode, FIRST_TITLE } from './storage.js?v=2026-12-15.02';
+import { toDocx } from './docx.js?v=2026-12-15.02';
+import { defaultStyle } from './importtex.js?v=2026-12-15.02';
+import { makeEditor } from './editor.js?v=2026-12-15.02';
+import { makeStylePanel } from './stylepanel.js?v=2026-12-15.02';
+import { resolveStyle, metrics, styleUpdate, updateStyle } from './cvstyle.js?v=2026-12-15.02';
+import { ensureVersions, syncIn, currentVersion, isFirst, addVersion, removeVersion, setMode, forSave, exportName, versionFromSnapshot, snapshotOf } from './versions.js?v=2026-12-15.02';
+import { icon } from './icons.js?v=2026-12-15.02';
+import { docxLines } from './importdocx.js?v=2026-12-15.02';
+import { pdfLines } from './importpdf.js?v=2026-12-15.02';
+import { checkOrcid, suggestOrcid, orcidOk } from './orcid.js?v=2026-12-15.02';
+import { makeOrcidSheet } from './orcidsheet.js?v=2026-12-15.02';
+import { makeHelp } from './tour.js?v=2026-12-15.02';
+import { makeRail } from './rail.js?v=2026-12-15.02';
+import { makeSettings } from './settings.js?v=2026-12-15.02';
+import { makeSplash, remember, recent } from './splash.js?v=2026-12-15.02';
+import { texLines, isVitaTex } from './importtexlines.js?v=2026-12-15.02';
+import { makeReview } from './importreview.js?v=2026-12-15.02';
+import { mergeInto } from './importfind.js?v=2026-12-15.02';
+import { publishVersion, cvCss, isPublished, isLive, contentKey, pageAddress, driveLink } from './publish.js?v=2026-12-15.02';
+import { makePublishSheet, ghToken } from './publishsheet.js?v=2026-12-15.02';
+import { askConflict } from './conflict.js?v=2026-12-15.02';
 
 const $ = (id) => document.getElementById(id);
 // ?local: a test copy in this browser; ?sample: the made-up sample CV, kept in this browser apart from it.
@@ -50,7 +50,13 @@ $('toastUndo').onclick = () => {
   step(undo, redo); ($('undo').disabled ? $('redo') : $('undo')).focus();
 };
 // The status line isn't read aloud on every save; only failures are announced.
-function status(t, cls = '') { const el = $('status'); el.textContent = t; el.title = t; el.className = 'status ' + cls; if (cls === 'bad') announce(t); }
+let statusRun = 0;
+function status(t, cls = '') { statusRun++; const el = $('status'); el.textContent = t; el.title = t; el.className = 'status ' + cls; if (cls === 'bad') announce(t); }
+// Work under way (a spinner by the words), then done (a tick for a few seconds), then back to
+// whether the CV is saved. (quiet: a toast says it already.)
+const restStatus = () => status(dirty ? 'Edited' : (local ? LOCAL_NAME : 'Saved'), dirty || local ? '' : 'ok');
+const working = (t) => status(t, 'busy');
+function finished(t, quiet) { status(t, 'ok done'); if (!quiet) announce(t); const run = statusRun; setTimeout(() => { if (run === statusRun) restStatus(); }, 3500); }
 
 /* ---------------------------------------------------------------- undo */
 const undo = [], redo = [];
@@ -180,18 +186,19 @@ $('ptools').addEventListener('click', (e) => {
 window.addEventListener('resize', () => markSel());
 
 /* ---------------------------------------------------------------- saving */
-let saveTimer = null, saving = false, again = false, dirty = false;
-function scheduleSave() {
-  dirty = true; status('Edited');
+let saveTimer = null, saving = false, again = false, dirty = false, loud = false;
+// (quiet: bookkeeping, like what was published, saved without "Edited" and "Saving…" over what's shown)
+function scheduleSave(quiet) {
+  dirty = true; if (!quiet) { loud = true; status('Edited'); }
   clearTimeout(saveTimer); saveTimer = setTimeout(save, 1500);
 }
 async function save(force) {
   clearTimeout(saveTimer);
   if (saving) { again = true; return; }
-  saving = true; again = false; status('Saving…');
+  saving = true; again = false; const show = loud; loud = false; if (show) working('Saving…');
   try {
     await storage.save(forSave(cv), force === true);
-    dirty = false; status('Saved', 'ok'); checkStale(); publishSoon();
+    dirty = false; if (show) status('Saved', 'ok'); checkStale(); publishSoon();
   } catch (e) {
     if (e.conflict) {
       // Changed elsewhere: say what differs, and let them choose (finding 24).
@@ -230,19 +237,26 @@ const editor = makeEditor($('ws'), { getCv: () => cv, change, announce, onSelect
 const help = makeHelp($('feats'), { getView: () => $('ws').dataset.view, setView, closePops: () => { closePops(); if (styling()) closeStyle(); } });
 // Publish online: the sheet, publishing a version, and again a few seconds after each save.
 const publishSheet = makePublishSheet($('publish'), { getCv: () => cv, change: () => { change(); renderTabs(); }, announce, toast: (t, ms) => toast(t, ms),
-  getDrive: () => (storage && storage.publishPdf ? storage : null), publishNow: (vid, force) => publishOne(vid, force),
+  getDrive: () => (storage && storage.publishPdf ? storage : null), publishNow: (vid, force) => publishOne(vid, force), working, finished, restStatus,
   forget: (vid) => localStorage.removeItem(pubKey(vid)) });
 let pubTimer = null, publishing = false;
 const pubKey = (vid) => 'vita.pub.' + (cvId || 'local') + '.' + vid;
-async function publishOne(vid, force) {
-  const out = await publishVersion(cv, vid, { storage, toDocx, css: cvCss(), date: today(), token: ghToken(), force, lastHash: localStorage.getItem(pubKey(vid)) });
-  if (out.same) { const v = cv.versions.find((x) => x.id === vid); if (v.publish.key !== contentKey(cv, vid)) { v.publish.key = contentKey(cv, vid); scheduleSave(); } checkStale(); return out; }
+// (auto: after a save; nothing said when there's nothing new.)
+async function publishOne(vid, force, auto) {
+  const name = (cv.versions.find((x) => x.id === vid) || {}).name || '';
+  working('Publishing “' + name + '”…');
+  let out;
+  try { out = await publishVersion(cv, vid, { storage, toDocx, css: cvCss(), date: today(), token: ghToken(), force, lastHash: localStorage.getItem(pubKey(vid)) }); }
+  catch (e) { status('Not published', 'bad'); throw e; }
+  if (out.same) { if (auto) restStatus(); else finished('“' + name + '” is up to date online'); }
+  else finished('Published “' + name + '”', auto);
+  if (out.same) { const v = cv.versions.find((x) => x.id === vid); if (v.publish.key !== contentKey(cv, vid)) { v.publish.key = contentKey(cv, vid); scheduleSave(true); } checkStale(); return out; }
   localStorage.setItem(pubKey(vid), out.key);
   const v = cv.versions.find((x) => x.id === vid);
   if (out.pdfId) v.publish.pdf.id = out.pdfId;
   if (out.pageUrl) v.publish.gh.live = true;   // (so it can be taken down)
   v.publish.last = Date.now(); v.publish.key = contentKey(cv, vid);
-  scheduleSave();   // (the PDF's file, the time and what went up, kept with the version; no undo step)
+  scheduleSave(true);   // (the PDF's file, the time and what went up, kept with the version; no undo step)
   publishSheet.refresh(); checkStale();
   return out;
 }
@@ -260,7 +274,7 @@ function shareNow() {
   const close = () => { el.hidden = true; el.innerHTML = ''; shareFile = null; shareRun++; if (back && back.isConnected) back.focus(); };
   el.innerHTML = '<div class="sheet shs" role="dialog" aria-modal="true" aria-labelledby="shH"><div class="shd">' +
     '<button type="button" class="b icon ghost" data-s="close" aria-label="Close">' + icon('x') + '</button><h2 id="shH">Share “' + escH(title) + '”</h2></div>' +
-    '<div class="sbody"><p class="hint" id="shStat" role="status">' + (pdf ? 'Making the PDF…' : 'A PDF needs Google sign-in: this shares the Word file.') + '</p>' +
+    '<div class="sbody"><p class="hint' + (pdf ? ' busy' : '') + '" id="shStat" role="status">' + (pdf ? 'Making the PDF…' : 'A PDF needs Google sign-in: this shares the Word file.') + '</p>' +
     '<div class="acts end">' + (url ? '<button type="button" class="b ghost" data-s="link">Share the link</button>' : '') +
     '<button type="button" class="b pri" data-s="file"' + (pdf ? ' disabled' : '') + '>' + (pdf ? 'Share PDF' : 'Share Word file') + '</button></div></div></div>';
   el.hidden = false; el.querySelector(pdf ? '[data-s="close"]' : '[data-s="file"]').focus();
@@ -277,9 +291,9 @@ function shareNow() {
   storage.pdfOf(toDocx(shownCv())).then((bytes) => {
     if (el.hidden || run !== shareRun) return;
     shareFile = new File([bytes], title + '.pdf', { type: 'application/pdf' });
-    $('shStat').textContent = 'The PDF is ready.';
+    $('shStat').textContent = 'The PDF is ready.'; $('shStat').classList.remove('busy');
     const b = el.querySelector('[data-s="file"]'); b.disabled = false; b.focus();
-  }, (err) => { if (!el.hidden) $('shStat').textContent = 'Couldn’t make the PDF: ' + err.message; });
+  }, (err) => { if (!el.hidden) { $('shStat').textContent = 'Couldn’t make the PDF: ' + err.message; $('shStat').classList.remove('busy'); } });
 }
 // Published versions with changes not yet online: a dot on the tab's globe, and Publish changes
 // in the toolbar while one is open. (Worked out after saves, publishing and opening a CV.)
@@ -291,9 +305,10 @@ function checkStale() {
 $('pubBtn').addEventListener('click', async () => {
   const b = $('pubBtn'), v = currentVersion(cv); if (publishing || !v) return;
   publishing = true; b.disabled = true; b.querySelector('span').textContent = 'Publishing…';
-  try { await publishOne(v.id); toast('Published the changes to “' + v.name + '”.', 3000); }
+  b.setAttribute('aria-busy', 'true');
+  try { await publishOne(v.id); }
   catch (e) { toast('Couldn’t publish “' + v.name + '”: ' + e.message, 8000); }
-  publishing = false; b.disabled = false; b.querySelector('span').textContent = 'Publish changes'; checkStale();
+  publishing = false; b.disabled = false; b.removeAttribute('aria-busy'); b.querySelector('span').textContent = 'Publish changes'; checkStale();
 });
 // (Publishing again after each save: only when asked for, in the sheet.)
 const autoVersions = () => (cv && !viewing ? cv.versions.filter((v) => isPublished(v) && v.publish.auto === true) : []);
@@ -302,7 +317,7 @@ async function publishAuto() {
   if (publishing || dirty || saving) { publishSoon(); return; }
   publishing = true;
   for (const v of autoVersions()) {
-    try { const r = await publishOne(v.id); if (!r.same) toast('Published “' + v.name + '” online.', 3000); }
+    try { const r = await publishOne(v.id, false, true); if (!r.same) toast('Published “' + v.name + '” online.', 3000); }
     catch (e) { toast('Couldn’t publish “' + v.name + '”: ' + e.message, 8000); }
   }
   publishing = false;
@@ -663,13 +678,13 @@ async function saveSnap() {
   const name = $('snName').value.trim();
   if (!name) { $('snName').focus(); announce('Type a name for the snapshot first.'); return; }
   closePops();
-  status('Saving the snapshot…');
+  working('Saving the snapshot…');
   try {
     const r = await storage.saveSnapshot(name, today(), snapshotOf(cv, name, today()));
     snaps = [{ id: r.id, name: r.name, date: r.date }, ...snaps];
     editor.render(); toast('Snapshot “' + name + '” saved' + (r.where ? ' (' + r.where + ')' : '') + '.', 6000);
-  } catch (e) { toast('Couldn’t save the snapshot: ' + e.message, 7000); }
-  status(dirty ? 'Edited' : (local ? LOCAL_NAME : 'Saved'), dirty || local ? '' : 'ok');
+    finished('Snapshot saved', true);
+  } catch (e) { toast('Couldn’t save the snapshot: ' + e.message, 7000); restStatus(); }
   if (snapFrom) snapFrom.focus();
 }
 $('snSave').onclick = saveSnap;
@@ -678,7 +693,7 @@ $('snName').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.prev
 
 async function openSnap(id) {
   const meta = snaps.find((x) => x.id === id); if (!meta) return;
-  status('Opening the snapshot…');
+  working('Opening the snapshot…');
   let body;
   try { body = await storage.readSnapshot(id); } catch (e) { toast('Couldn’t open it: ' + e.message, 7000); status('Couldn’t open it', 'bad'); return; }
   status(dirty ? 'Edited' : (local ? LOCAL_NAME : 'Saved'), dirty || local ? '' : 'ok');
@@ -878,10 +893,9 @@ $('more').addEventListener('click', async (e) => {
     case 'snap': snapFrom = $('moreBtn'); setTimeout(() => togglePop($('snapnew'), snapFrom), 0); break;
     case 'texDrive': case 'docxDrive': {
       const tex = b.dataset.do === 'texDrive';
-      status('Saving to Drive…');
-      try { toast('Saved to ' + await storage.saveOut(driveName(tex ? 'tex' : 'docx'), tex ? toTexFile(shownCv()) : toDocx(shownCv()), tex ? 'application/x-tex' : DOCX), 5000); }
-      catch (err) { toast(err.message, 6000); }
-      status(dirty ? 'Edited' : 'Saved', dirty ? '' : 'ok');
+      working('Saving to Drive…');
+      try { toast('Saved to ' + await storage.saveOut(driveName(tex ? 'tex' : 'docx'), tex ? toTexFile(shownCv()) : toDocx(shownCv()), tex ? 'application/x-tex' : DOCX), 5000); finished('Saved to Drive', true); }
+      catch (err) { toast(err.message, 6000); restStatus(); }
       break;
     }
   }
@@ -918,7 +932,7 @@ async function readFile(name, bytes) {
     }
     if (/\.pdf$/i.test(name)) {
       const el = $('status'), was = [el.textContent, el.className];
-      status('Reading ' + name + '…');
+      working('Reading ' + name + '…');
       try { return { lines: await pdfLines(bytes) }; }
       catch (err) { if (!err.scan) throw err; toast(err.message, 10000); return null; }
       finally { [el.textContent, el.className] = was; }
@@ -934,7 +948,7 @@ async function fromDrive() {
   try {
     const doc = await storage.pick('cv'); if (!doc) return null;
     if (!IMPORTABLE.test(doc.name) && doc.mimeType !== 'application/vnd.google-apps.document') { await readFile(doc.name, null); return null; }
-    status('Reading ' + doc.name + '…');
+    working('Reading ' + doc.name + '…');
     const got = await storage.readPicked(doc);
     if (cv) status(dirty ? 'Edited' : 'Saved', dirty ? '' : 'ok'); else status('Not set up yet');
     return got;
@@ -1004,13 +1018,13 @@ async function refresh() {
   if (dirty) await save();
   if (dirty) return;     // not saved: keep what's here
   const btn = $('refreshBtn'); btn.classList.add('spin'); btn.disabled = true;
-  status('Refreshing…');
+  working('Refreshing…');
   try {
     // (a copy in this browser opens as at the start: its first CV may still be the sample, not saved yet)
     const r = cvId && storage.kind !== 'local' ? await storage.openCv(cvId) : await storage.open();
     // (the daily check is marked done, so it doesn't run again on top of this one)
-    if (r.cv) { localStorage.setItem('vita.orcid.' + (storage.currentId ? storage.currentId() || 'local' : 'local'), today()); show(r.cv, r.where); announce('Refreshed'); }
-    status(local ? LOCAL_NAME : 'Saved', local ? '' : 'ok');
+    if (r.cv) { localStorage.setItem('vita.orcid.' + (storage.currentId ? storage.currentId() || 'local' : 'local'), today()); show(r.cv, r.where); }
+    finished('Refreshed');
     await orcidDaily(true);
   } catch (e) { status('Couldn’t refresh: ' + e.message, 'bad'); }
   btn.classList.remove('spin'); btn.disabled = false;
@@ -1022,7 +1036,7 @@ async function switchCv(id, quiet) {
   if (dirty) return;     // not saved: stay
   if (styling()) closeStyle();
   closePops(); editor.deselect();
-  status('Opening…');
+  working('Opening…');
   try {
     const r = await storage.openCv(id);
     show(r.cv, r.where);
@@ -1202,7 +1216,7 @@ async function createNewCv() {
 // Save next as a new CV called title and open it. -> true when made.
 async function makeCv(title, next) {
   next.title = title;
-  status('Making the CV…');
+  working('Making the CV…');
   try {
     if (dirty) await save();
     const r = await storage.createCv(title, forSave(ensureVersions(upgrade(next))));
@@ -1272,7 +1286,7 @@ function showSetup() {
 }
 function stPrev(t) { return TEMPLATES[t].length ? TEMPLATES[t].map((x) => x[0]).join(' · ') : 'Add your own sections.'; }
 async function firstCv(next, from) {
-  status('Setting up…');
+  working('Setting up…');
   try {
     const where = await storage.setup(setupFolder, forSave(ensureVersions(upgrade(next))));
     show(next, where); status(local ? LOCAL_NAME : 'Saved', local ? '' : 'ok');

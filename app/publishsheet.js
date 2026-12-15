@@ -1,15 +1,17 @@
 // The Publish online sheet, for the open version: a PDF link, a GitHub Pages page, publishing
 // again after each save, and Publish now. The work is in publish.js; main.js publishes after saves.
 
-import { driveLink, pagesUrl, pageAddress, repoOk, ghSite, takeDownPage } from './publish.js?v=2026-12-15.01';
-import { currentVersion } from './versions.js?v=2026-12-15.01';
+import { driveLink, pagesUrl, pageAddress, repoOk, ghSite, takeDownPage } from './publish.js?v=2026-12-15.02';
+import { currentVersion } from './versions.js?v=2026-12-15.02';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const TOKEN = 'vita.ghToken';
 export const ghToken = () => localStorage.getItem(TOKEN) || '';
 
-export function makePublishSheet(root, { getCv, change, announce, toast, getDrive, publishNow, forget }) {
-  let back = null, busy = false;
+export function makePublishSheet(root, { getCv, change, announce, toast, getDrive, publishNow, forget, working, finished, restStatus }) {
+  let back = null, doing = '';   // (doing: the button whose work is under way)
+  // A button doing its work: a spinner, its words for what's happening, and not pressable again.
+  const btn = (k, cls, label, now) => '<button type="button" class="b ' + cls + '" data-p="' + k + '"' + (doing === k ? ' aria-busy="true" disabled' : doing ? ' disabled' : '') + '>' + (doing === k ? now : label) + '</button>';
   const v = () => currentVersion(getCv());
   const pub = () => { const x = v(); x.publish = x.publish || {}; return x.publish; };
 
@@ -29,8 +31,8 @@ export function makePublishSheet(root, { getCv, change, announce, toast, getDriv
       (pdf.on && pdf.id ? '<div class="publink"><input type="text" readonly value="' + esc(driveLink(pdf.id)) + '" aria-label="Link to the PDF"><button type="button" class="b" data-p="copy" data-url="' + esc(driveLink(pdf.id)) + '">Copy</button></div>' : '') +
       (pdf.on && !pdf.id ? '<p class="hint">The link appears once it’s published.</p>' : '') +
       (!pdf.on && pdf.id ? '<p class="hint">Private: the PDF is still in your Drive, but its link no longer opens it.</p>' : '') +
-      (pdf.id && drive ? '<div class="pubdown">' + (pdf.on ? '<button type="button" class="b ghost" data-p="private">Make private</button>' : '') +
-        '<button type="button" class="b ghost danger" data-p="delpdf">Delete the PDF</button></div>' : '') + '</div>' +
+      (pdf.id && drive ? '<div class="pubdown">' + (pdf.on ? btn('private', 'ghost', 'Make private', 'Making it private…') : '') +
+        btn('delpdf', 'ghost danger', 'Delete the PDF', 'Deleting…') + '</div>' : '') + '</div>' +
       // GitHub Pages
       '<div class="pubopt"><label class="chk"><input type="checkbox" data-p="gh"' + (gh.on ? ' checked' : '') + '> <b>A page on a site kept on GitHub</b></label>' +
       '<p class="hint">If your site’s files are in a GitHub repository (GitHub Pages, say): Vita writes a web page into a folder of it each time.</p>' +
@@ -44,16 +46,20 @@ export function makePublishSheet(root, { getCv, change, announce, toast, getDriv
         '<p class="hint">For a site built from the repository, or copied from it to another host: where visitors will find the page.</p>' +
         (repoOk(gh.repo) ? '<p class="hint">The page: <a href="' + esc(pageAddress(gh)) + '" target="_blank" rel="noopener">' + esc(pageAddress(gh)) + '</a></p>' : '') +
         '</div>' : '') +
-      (gh.live && repoOk(gh.repo) ? '<div class="pubdown"><button type="button" class="b ghost danger" data-p="takedown">Take the page down</button></div>' : '') + '</div>' +
+      (gh.live && repoOk(gh.repo) ? '<div class="pubdown">' + btn('takedown', 'ghost danger', 'Take the page down', 'Taking it down…') + '</div>' : '') + '</div>' +
       '<label class="chk pubauto"><input type="checkbox" data-p="auto"' + (p.auto === true ? ' checked' : '') + '> Update online automatically</label>' +
       '<p class="hint">Otherwise, click Publish changes when you’re ready.</p>' +
       '<p class="hint pubstat" role="status">' + (last ? 'Last published ' + esc(new Date(last).toLocaleString()) + '.' : 'Not published yet.') + '</p>' +
-      '<div class="acts end"><button type="button" class="b ghost" data-p="close">Done</button><button type="button" class="b pri" data-p="now"' + ((pdf.on || gh.on) && !busy ? '' : ' disabled') + '>' + (busy ? 'Publishing…' : 'Publish now') + '</button></div>' +
+      '<div class="acts end"><button type="button" class="b ghost" data-p="close">Done</button><button type="button" class="b pri" data-p="now"' + (doing === 'now' ? ' aria-busy="true" disabled' : (pdf.on || gh.on) && !doing ? '' : ' disabled') + '>' + (doing === 'now' ? 'Publishing…' : 'Publish now') + '</button></div>' +
       '</div></div>';
   }
+  // (Drawn again after each change: it stays where it was scrolled to.)
   function draw(focus) {
+    const was = root.hidden ? 0 : (root.querySelector('.sbody') || {}).scrollTop || 0;
     root.innerHTML = html(); root.hidden = false;
-    const el = focus && root.querySelector(focus); (el || root.querySelector('[data-p="close"]')).focus();
+    const body = root.querySelector('.sbody'); if (body) body.scrollTop = was;
+    const el = focus && root.querySelector(focus); (el || root.querySelector('[data-p="close"]')).focus({ preventScroll: true });
+    if (el && body) { const r = el.getBoundingClientRect(), b = body.getBoundingClientRect(); if (r.top < b.top || r.bottom > b.bottom) el.scrollIntoView({ block: 'nearest' }); }
   }
 
   root.addEventListener('click', async (e) => {
@@ -66,26 +72,28 @@ export function makePublishSheet(root, { getCv, change, announce, toast, getDriv
     if (k === 'private' || k === 'delpdf') {
       const p = pub(), id = p.pdf.id;
       if (k === 'delpdf' && !confirm('Delete the published PDF? It goes to your Google Drive’s trash, and its link stops working.')) return;
+      doing = k; draw('[data-p="' + k + '"]'); working(k === 'private' ? 'Making the PDF private…' : 'Deleting the PDF…');
       try {
         if (k === 'private') await getDrive().unpublishPdf(id); else await getDrive().deletePdf(id);
         p.pdf = { on: false, ...(k === 'private' ? { id } : {}) };
         forget(v().id); change();
         toast(k === 'private' ? 'The PDF is private again (it stays in your Drive).' : 'The PDF is in your Drive’s trash.', 5000);
-      } catch (err) { toast(err.message, 7000); }
-      draw(k === 'private' ? '[data-p="delpdf"]' : '[data-p="pdf"]'); return;
+        finished(k === 'private' ? 'The PDF is private' : 'The PDF is deleted', true);
+      } catch (err) { toast(err.message, 7000); restStatus(); }
+      doing = ''; draw(k === 'private' ? '[data-p="delpdf"]' : '[data-p="pdf"]'); return;
     }
     if (k === 'takedown') {
       const p = pub();
       if (!confirm('Take the page down? Vita removes index.html and cv.pdf from ' + p.gh.repo + (p.gh.folder ? '/' + p.gh.folder : '') + ' (GitHub keeps them in the repository’s history).')) return;
-      busy = true; draw();
-      try { await takeDownPage(p.gh, ghToken()); p.gh = { ...p.gh, on: false, live: false }; forget(v().id); change(); toast('The page is down.', 5000); }
-      catch (err) { toast(err.message, 8000); }
-      busy = false; draw('[data-p="gh"]'); return;
+      doing = k; draw('[data-p="takedown"]'); working('Taking the page down…');
+      try { await takeDownPage(p.gh, ghToken()); p.gh = { ...p.gh, on: false, live: false }; forget(v().id); change(); finished('The page is down'); }
+      catch (err) { toast(err.message, 8000); restStatus(); }
+      doing = ''; draw('[data-p="gh"]'); return;
     }
     if (k === 'now') {
-      busy = true; draw('[data-p="now"]');
-      try { await publishNow(v().id, true); announce('Published'); } catch (err) { toast(err.message, 8000); }
-      busy = false; draw('[data-p="now"]');
+      doing = 'now'; draw('[data-p="now"]');
+      try { await publishNow(v().id, true); } catch (err) { toast(err.message, 8000); }
+      doing = ''; draw('[data-p="now"]');
     }
   });
   root.addEventListener('change', async (e) => {
