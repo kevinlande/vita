@@ -1217,6 +1217,10 @@ body.splashing { overflow: hidden; }
 .shs { width: min(440px, 100%); }
 .shs .sbody { display: flex; flex-direction: column; gap: 12px; }
 .vtb .vpub { display: inline-flex; margin-left: 5px; color: var(--accent); vertical-align: -1px; }
+/* changes not yet online: a dot on the globe */
+.vtb .vpub.stale { position: relative; }
+.vtb .vpub.stale::after { content: ''; position: absolute; right: -3px; top: -2px; width: 6px; height: 6px; border-radius: 50%; background: var(--warn, #b45309); box-shadow: 0 0 0 1.5px var(--bg, #fff); }
+#pubBtn[hidden] { display: none; }
 /* The save conflict (changed elsewhere) */
 .cfs { width: min(520px, 100%); }
 .cfs .sbody { display: flex; flex-direction: column; gap: 10px; }

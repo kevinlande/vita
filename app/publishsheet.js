@@ -1,8 +1,8 @@
 // The Publish online sheet, for the open version: a PDF link, a GitHub Pages page, publishing
 // again after each save, and Publish now. The work is in publish.js; main.js publishes after saves.
 
-import { driveLink, pagesUrl, pageAddress, repoOk, ghSite, takeDownPage } from './publish.js?v=2026-12-14.10';
-import { currentVersion } from './versions.js?v=2026-12-14.10';
+import { driveLink, pagesUrl, pageAddress, repoOk, ghSite, takeDownPage } from './publish.js?v=2026-12-15.01';
+import { currentVersion } from './versions.js?v=2026-12-15.01';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const TOKEN = 'vita.ghToken';
@@ -45,7 +45,8 @@ export function makePublishSheet(root, { getCv, change, announce, toast, getDriv
         (repoOk(gh.repo) ? '<p class="hint">The page: <a href="' + esc(pageAddress(gh)) + '" target="_blank" rel="noopener">' + esc(pageAddress(gh)) + '</a></p>' : '') +
         '</div>' : '') +
       (gh.live && repoOk(gh.repo) ? '<div class="pubdown"><button type="button" class="b ghost danger" data-p="takedown">Take the page down</button></div>' : '') + '</div>' +
-      '<label class="chk pubauto"><input type="checkbox" data-p="auto"' + (p.auto !== false ? ' checked' : '') + '> Publish again after each save (when something changed)</label>' +
+      '<label class="chk pubauto"><input type="checkbox" data-p="auto"' + (p.auto === true ? ' checked' : '') + '> Update online automatically</label>' +
+      '<p class="hint">Otherwise, click Publish changes when you’re ready.</p>' +
       '<p class="hint pubstat" role="status">' + (last ? 'Last published ' + esc(new Date(last).toLocaleString()) + '.' : 'Not published yet.') + '</p>' +
       '<div class="acts end"><button type="button" class="b ghost" data-p="close">Done</button><button type="button" class="b pri" data-p="now"' + ((pdf.on || gh.on) && !busy ? '' : ' disabled') + '>' + (busy ? 'Publishing…' : 'Publish now') + '</button></div>' +
       '</div></div>';

@@ -6,8 +6,8 @@
 // In the file, on the version: v.publish = { pdf: { on, id }, gh: { on, repo, folder, withPdf }, auto }.
 // Publishing again only happens when the page would change (a hash kept in this browser).
 
-import { renderCv } from './render.js?v=2026-12-14.10';
-import { syncIn, forSave, ensureVersions } from './versions.js?v=2026-12-14.10';
+import { renderCv } from './render.js?v=2026-12-15.01';
+import { syncIn, forSave, ensureVersions } from './versions.js?v=2026-12-15.01';
 
 const clone = (x) => JSON.parse(JSON.stringify(x));
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -136,7 +136,7 @@ export async function publishVersion(cv, vid, deps) {
   const wantPdf = (p.pdf && p.pdf.on) || (p.gh && p.gh.on && p.gh.withPdf);
   const pdfUrl = p.pdf && p.pdf.on && p.pdf.id ? driveLink(p.pdf.id) : null;
   const html = pageHtml(c, { css: deps.css, date: deps.date, pdf: p.gh && p.gh.withPdf ? 'cv.pdf' : pdfUrl });
-  const { last, ...pk } = p;   // (when it was last published isn't part of what's published, nor whether it's live)
+  const { last, key: _k, ...pk } = p;   // (when it was last published isn't part of what's published, nor whether it's live)
   if (pk.gh) pk.gh = { ...pk.gh, live: undefined };
   const key = hashOf(html + JSON.stringify(pk));
   if (!deps.force && deps.lastHash === key) return { ...out, same: true, key };
@@ -159,6 +159,17 @@ export async function publishVersion(cv, vid, deps) {
   }
   out.key = hashOf(html + JSON.stringify({ ...pk, pdf: out.pdfId ? { ...p.pdf, id: out.pdfId } : p.pdf }));
   return out;
+}
+// What a version would publish, as a key, kept with the version when published (v.publish.key):
+// another key after a save means changes not yet online. (Leaves out the date and the app's own
+// styles, so a new day or a Vita update doesn't count as a change, and the settings that aren't output.)
+export function contentKey(cv, vid) {
+  const v = cv.versions.find((x) => x.id === vid), p = (v && v.publish) || {};
+  const pdfUrl = p.pdf && p.pdf.on && p.pdf.id ? driveLink(p.pdf.id) : null;
+  const html = pageHtml(versionCv(cv, vid), { css: '', date: '', pdf: p.gh && p.gh.withPdf ? 'cv.pdf' : pdfUrl });
+  const { last, key, auto, ...pk } = p;
+  if (pk.gh) pk.gh = { ...pk.gh, live: undefined };
+  return hashOf(html + JSON.stringify(pk));
 }
 export const driveLink = (id) => 'https://drive.google.com/file/d/' + id + '/view';
 // Set to publish (and so published again after saves)…
