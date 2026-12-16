@@ -1,33 +1,34 @@
 // Vita: open the CV (Drive, or ?local for a test copy in this browser), edit it,
 // preview it, save it, and export it.
-import { renderCv, printCss } from './render.js?v=2026-12-16.01';
-import { layPages, clearPages } from './pages.js?v=2026-12-16.01';
-import { toTexFile } from './tex.js?v=2026-12-16.01';
-import { importTex } from './importtex.js?v=2026-12-16.01';
-import { today, upgrade, rangePresets, isLit, HL_COLORS, hlHex } from './model.js?v=2026-12-16.01';
-import { makeAuth, makeDrive, store } from './google.js?v=2026-12-16.01';
-import { makeDriveStorage, makeLocalStorage, decode, FIRST_TITLE } from './storage.js?v=2026-12-16.01';
-import { toDocx } from './docx.js?v=2026-12-16.01';
-import { defaultStyle } from './importtex.js?v=2026-12-16.01';
-import { makeEditor } from './editor.js?v=2026-12-16.01';
-import { makeStylePanel } from './stylepanel.js?v=2026-12-16.01';
-import { resolveStyle, metrics, styleUpdate, updateStyle } from './cvstyle.js?v=2026-12-16.01';
-import { ensureVersions, syncIn, currentVersion, isFirst, addVersion, removeVersion, setMode, forSave, exportName, versionFromSnapshot, snapshotOf } from './versions.js?v=2026-12-16.01';
-import { icon } from './icons.js?v=2026-12-16.01';
-import { docxLines } from './importdocx.js?v=2026-12-16.01';
-import { pdfLines } from './importpdf.js?v=2026-12-16.01';
-import { checkOrcid, suggestOrcid, orcidOk } from './orcid.js?v=2026-12-16.01';
-import { makeOrcidSheet } from './orcidsheet.js?v=2026-12-16.01';
-import { makeHelp } from './tour.js?v=2026-12-16.01';
-import { makeRail } from './rail.js?v=2026-12-16.01';
-import { makeSettings } from './settings.js?v=2026-12-16.01';
-import { makeSplash, remember, recent } from './splash.js?v=2026-12-16.01';
-import { texLines, isVitaTex } from './importtexlines.js?v=2026-12-16.01';
-import { makeReview } from './importreview.js?v=2026-12-16.01';
-import { mergeInto } from './importfind.js?v=2026-12-16.01';
-import { publishVersion, cvCss, isPublished, isLive, contentKey, pageAddress, driveLink } from './publish.js?v=2026-12-16.01';
-import { makePublishSheet, ghToken } from './publishsheet.js?v=2026-12-16.01';
-import { askConflict } from './conflict.js?v=2026-12-16.01';
+import { renderCv, printCss } from './render.js?v=2026-12-16.02';
+import { layPages, clearPages } from './pages.js?v=2026-12-16.02';
+import { toTexFile } from './tex.js?v=2026-12-16.02';
+import { importTex } from './importtex.js?v=2026-12-16.02';
+import { today, upgrade, rangePresets, isLit, HL_COLORS, hlHex } from './model.js?v=2026-12-16.02';
+import { makeAuth, makeDrive, store } from './google.js?v=2026-12-16.02';
+import { makeDriveStorage, makeLocalStorage, decode, FIRST_TITLE } from './storage.js?v=2026-12-16.02';
+import { toDocx } from './docx.js?v=2026-12-16.02';
+import { defaultStyle } from './importtex.js?v=2026-12-16.02';
+import { makeEditor } from './editor.js?v=2026-12-16.02';
+import { makeStylePanel } from './stylepanel.js?v=2026-12-16.02';
+import { resolveStyle, metrics, styleUpdate, updateStyle } from './cvstyle.js?v=2026-12-16.02';
+import { ensureVersions, syncIn, currentVersion, isFirst, addVersion, removeVersion, setMode, forSave, exportName, versionFromSnapshot, snapshotOf } from './versions.js?v=2026-12-16.02';
+import { icon } from './icons.js?v=2026-12-16.02';
+import { docxLines } from './importdocx.js?v=2026-12-16.02';
+import { pdfLines } from './importpdf.js?v=2026-12-16.02';
+import { checkOrcid, suggestOrcid, orcidOk } from './orcid.js?v=2026-12-16.02';
+import { makeOrcidSheet } from './orcidsheet.js?v=2026-12-16.02';
+import { makeHelp } from './tour.js?v=2026-12-16.02';
+import { makeRail } from './rail.js?v=2026-12-16.02';
+import { makeSettings } from './settings.js?v=2026-12-16.02';
+import { makeSplash, remember, recent } from './splash.js?v=2026-12-16.02';
+import { texLines, isVitaTex } from './importtexlines.js?v=2026-12-16.02';
+import { makeReview } from './importreview.js?v=2026-12-16.02';
+import { mergeInto } from './importfind.js?v=2026-12-16.02';
+import { publishVersion, cvCss, isPublished, isLive, contentKey, pageAddress, driveLink } from './publish.js?v=2026-12-16.02';
+import { makePublishSheet, ghToken } from './publishsheet.js?v=2026-12-16.02';
+import { askConflict } from './conflict.js?v=2026-12-16.02';
+import { makeFitSheet, fitSummary } from './fitsheet.js?v=2026-12-16.02';
 
 const $ = (id) => document.getElementById(id);
 // ?local: a test copy in this browser; ?sample: the made-up sample CV, kept in this browser apart from it.
@@ -95,7 +96,8 @@ function preview() {
   $('paper').classList.toggle('a4', o.paper === 'a4');
   // The sheet on screen: the paper's width and the CV's margins, as it prints.
   pp.setProperty('--pw', m.page.w + 'pt'); pp.setProperty('--pad', m.margins.top + 'pt ' + m.margins.right + 'pt ' + m.margins.bottom + 'pt ' + m.margins.left + 'pt');
-  pageOf = { cv: shown, o, m, date };
+  const pv = shown.versions && currentVersion(shown);
+  pageOf = { cv: shown, o, m, date, limit: (pv && pv.pageLimit) || 0 };
   markPages(); markSel();
   if (styling()) stylePanel.render();
 }
@@ -105,8 +107,11 @@ function markPages() {
   fitPage();
   const n = layPages(paper, pageOf);
   count.hidden = !n; if (!n) return;
-  count.textContent = n + (n === 1 ? ' page' : ' pages') + (paper.classList.contains('a4') ? ', A4' : ', Letter');
-  count.title = 'About how many pages it will print on';
+  const size = paper.classList.contains('a4') ? ', A4' : ', Letter', lim = pageOf.limit;
+  // With a page limit: how it stands against it, in words and colour (amber when over).
+  count.textContent = n + (n === 1 ? ' page' : ' pages') + (lim ? ' (limit ' + lim + ')' : '') + size + (lim && n > lim ? ': ' + (n - lim) + ' over' : '');
+  count.classList.toggle('over', !!lim && n > lim);
+  count.title = lim ? 'About how many pages it will print on; this version should fit on ' + lim : 'About how many pages it will print on';
 }
 if (document.fonts) document.fonts.ready.then(() => { markPages(); markSel(); });
 // The window grown or shrunk past a phone's width: one long sheet or the pages again.
@@ -239,6 +244,8 @@ const help = makeHelp($('feats'), { getView: () => $('ws').dataset.view, setView
 const publishSheet = makePublishSheet($('publish'), { getCv: () => cv, change: () => { change(); renderTabs(); }, announce, toast: (t, ms) => toast(t, ms),
   getDrive: () => (storage && storage.publishPdf ? storage : null), publishNow: (vid, force) => publishOne(vid, force), working, finished, restStatus,
   forget: (vid) => localStorage.removeItem(pubKey(vid)) });
+// Fit to a form: the open version's date filter and page limit (app/fitsheet.js).
+const fitSheet = makeFitSheet($('fit'), { getCv: () => cv, change: (k) => { change(k); editor.render(); }, announce });
 let pubTimer = null, publishing = false;
 const pubKey = (vid) => 'vita.pub.' + (cvId || 'local') + '.' + vid;
 // (auto: after a save; nothing said when there's nothing new.)
@@ -587,6 +594,8 @@ function vmenuFill() {
     '<div class="vgo-list">' + cv.versions.map((x) => '<button type="button" class="vgo" data-vgo="' + escH(x.id) + '"' + (x.id === v.id ? ' aria-current="true"' : '') + '>' + escH(x.name) + '</button>').join('') + '<hr></div>' +
     '<button type="button" data-vdo="rename">Rename</button>' +
     '<button type="button" class="phonly" data-vdo="new">New version…</button><hr>' +
+    // (Recent work only, a page limit: for grant and job forms.)
+    '<button type="button" data-vdo="fit">Fit to a form…' + (fitSummary(cv) ? '<span class="vsum">' + escH(fitSummary(cv)) + '</span>' : '<span class="vsum">Recent work, page limit</span>') + '</button><hr>' +
     '<div class="mh" id="vmodeH">Entries you add later</div><div role="group" aria-labelledby="vmodeH">' +
     '<button type="button" class="vmode" data-vmode="all" aria-pressed="' + (v.mode !== 'picked') + '">Include</button>' +
     '<button type="button" class="vmode" data-vmode="picked" aria-pressed="' + (v.mode === 'picked') + '">Don’t include</button></div>' +
@@ -625,6 +634,7 @@ $('vtabs').addEventListener('click', (e) => {
   switch (d.dataset.vdo) {
     case 'rename': renaming = true; renderTabs(); { const i = $('vrename'); i.focus(); i.select(); } break;
     case 'new': togglePop($('vnew'), $('vaddBtn')); break;
+    case 'fit': fitSheet.open($('vmoreBtn')); break;
     case 'del': removeVersion(cv, v.id); change('Deleted the version “' + v.name + '”'); editor.render(); renderTabs(); if (styling()) stylePanel.render(true);
       $('vtablist').querySelector('[aria-pressed="true"]').focus(); break;
   }

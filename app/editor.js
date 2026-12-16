@@ -5,14 +5,14 @@
 //   inspector - the fields of whatever is selected, or a form (add a presentation, settings)
 // The same selection drives click-to-edit on the page view (main.js).
 
-import { dashDate, KINDS, formatPub, blankItem, newId, slug, sortNewestFirst, isLit, lastKey, today, inlineSep, splitInlineSection, secTitle } from './model.js?v=2026-12-16.01';
-import { toPlain, toHtml } from './text.js?v=2026-12-16.01';
-import { parsePub } from './importtex.js?v=2026-12-16.01';
-import { cleanOrcid, crossrefWork, toRef, normDoi } from './orcid.js?v=2026-12-16.01';
-import { knownKind } from './importfind.js?v=2026-12-16.01';
-import { icon, KIND_ICON } from './icons.js?v=2026-12-16.01';
-import { currentVersion, inVersion, setIn, talkIn, counts, isFirst } from './versions.js?v=2026-12-16.01';
-import { runAt, places, moveTo, stepItem, stepRun, drop } from './groups.js?v=2026-12-16.01';
+import { dashDate, KINDS, formatPub, blankItem, newId, slug, sortNewestFirst, sinceOut, isLit, lastKey, today, inlineSep, splitInlineSection, secTitle } from './model.js?v=2026-12-16.02';
+import { toPlain, toHtml } from './text.js?v=2026-12-16.02';
+import { parsePub } from './importtex.js?v=2026-12-16.02';
+import { cleanOrcid, crossrefWork, toRef, normDoi } from './orcid.js?v=2026-12-16.02';
+import { knownKind } from './importfind.js?v=2026-12-16.02';
+import { icon, KIND_ICON } from './icons.js?v=2026-12-16.02';
+import { currentVersion, inVersion, setIn, talkIn, counts, isFirst } from './versions.js?v=2026-12-16.02';
+import { runAt, places, moveTo, stepItem, stepRun, drop } from './groups.js?v=2026-12-16.02';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const LABELS = {
@@ -34,6 +34,8 @@ const short = (t, n = 60) => { t = String(t || ''); return t.length > n ? t.slic
 // Where the eye puts things: "print", or the open version when there are several.
 let where = null;
 const hidTag = (hidden) => hidden ? '<span class="bd hidtag">Left out</span>' : '';
+// Left out by the version's date filter (still in it, and back when the filter changes).
+const sinceTag = (out, cv) => out ? '<span class="bd hidtag" title="Left out of ' + esc(where || 'the CV') + ' by its date filter">Before ' + cv.since.from + '</span>' : '';
 // One wording everywhere: "Leave out of" / "Put back in" the open version, or "the CV" when there's one.
 const whereName = () => where || 'the CV';
 
@@ -177,27 +179,27 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
   function itemRow(it, s, cv, canDrag) {
     const on = sel && sel.t === 'item' && sel.id === it.id;
     const sm = summary(it, s.kind, cv);
-    const lit = hlOn() && isLit(it, s.kind, cv.highlight);
-    return '<li class="item' + (on ? ' sel' : '') + (it.hidden ? ' hid' : '') + '" data-key="' + it.id + '" data-item="' + it.id + '" data-id="' + it.id + '"><div class="line">' +
+    const lit = hlOn() && isLit(it, s.kind, cv.highlight), old = !it.hidden && sinceOut(cv, s, it);
+    return '<li class="item' + (on ? ' sel' : '') + (it.hidden || old ? ' hid' : '') + '" data-key="' + it.id + '" data-item="' + it.id + '" data-id="' + it.id + '"><div class="line">' +
       grip(short(sm.main, 40), canDrag) + '<button type="button" class="sum" data-act="select"' + (on ? ' aria-current="true"' : '') + '>' +
       (undated(s) ? '' : '<span class="d">' + esc(sm.date) + '</span>') + '<span class="m' + (s.kind === 'publications' ? ' serif' : '') + '">' + esc(sm.main) + '</span>' +
-      (lit ? hlDot(1) : '') + hidTag(it.hidden) + '</button>' + eyeBtn(it.hidden, short(sm.main)) + '</div></li>';
+      (lit ? hlDot(1) : '') + hidTag(it.hidden) + sinceTag(old, cv) + '</button>' + eyeBtn(it.hidden, short(sm.main)) + '</div></li>';
   }
-  function eventRow(ev, talk, cv) {
-    const on = sel && sel.t === 'event' && sel.id === ev.id;
+  function eventRow(ev, talk, cv, s) {
+    const on = sel && sel.t === 'event' && sel.id === ev.id, old = !ev.hidden && !!s && sinceOut(cv, s, ev);
     const lit = hlOn() && isLit(ev, 'talks', cv.highlight);
     const badges = (ev.refereed ? '<span class="bd ok">Refereed</span>' : '') + (ev.format ? '<span class="bd">' + esc(ev.format) + '</span>' : '') +
       (ev.title && ev.title !== talk.title ? '<span class="bd" title="' + esc(ev.title) + '">Other title</span>' : '');
-    return '<li class="item ev' + (on ? ' sel' : '') + (ev.hidden ? ' hid' : '') + '" data-ev="' + ev.id + '" data-id="' + ev.id + '"><div class="line"><span class="grip-sp"></span>' +
+    return '<li class="item ev' + (on ? ' sel' : '') + (ev.hidden || old ? ' hid' : '') + '" data-ev="' + ev.id + '" data-id="' + ev.id + '"><div class="line"><span class="grip-sp"></span>' +
       '<button type="button" class="sum" data-act="select"' + (on ? ' aria-current="true"' : '') + '><span class="d">' + esc(ev.date) + '</span><span class="m">' +
-      esc(toPlain(ev.venue) || '(no venue)') + '</span>' + badges + (lit ? hlDot(1) : '') + hidTag(ev.hidden) + '</button>' +
+      esc(toPlain(ev.venue) || '(no venue)') + '</span>' + badges + (lit ? hlDot(1) : '') + hidTag(ev.hidden) + sinceTag(old, cv) + '</button>' +
       eyeBtn(ev.hidden, 'the presentation at ' + short(toPlain(ev.venue) || ev.date || 'this event')) + '</div></li>';
   }
   function talkRow(t, s, cv, canDrag, f) {
     const evs = t.events || [];
     const open = expanded.has(t.id) || (!!f && !secHit(s, f));
     const on = sel && sel.t === 'talk' && sel.id === t.id;
-    const allHidden = evs.length > 0 && evs.every((e) => e.hidden);
+    const allHidden = evs.length > 0 && evs.every((e) => e.hidden || sinceOut(cv, s, e));
     const lit = hlOn() ? evs.filter((e) => isLit(e, 'talks', cv.highlight)).length : 0;
     const title = toPlain(t.title) || '(untitled)';
     return '<li class="item talkrow' + (on ? ' sel' : '') + (allHidden ? ' hid' : '') + '" data-key="' + t.id + '" data-talk="' + t.id + '" data-id="' + t.id + '"><div class="line">' +
@@ -205,7 +207,7 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
       '<button type="button" class="sum" data-act="select"' + (on ? ' aria-current="true"' : '') + '><span class="m tt serif">' + esc(title) + '</span>' +
       (lit ? hlDot(lit) : '') + hidTag(allHidden) + '<span class="cnt">' + evs.length + '</span></button>' +
       eyeBtn(allHidden, 'the talk “' + short(title) + '”') + '</div>' +
-      (open ? '<ul class="evs">' + sortNewestFirst(evs).map((e) => eventRow(e, t, cv)).join('') + '</ul>' : '') + '</li>';
+      (open ? '<ul class="evs">' + sortNewestFirst(evs).map((e) => eventRow(e, t, cv, s)).join('') + '</ul>' : '') + '</li>';
   }
   // The list: every section in the CV's order, each under its own (sticky) heading. Sections
   // left out (hidden) aren't in it, unless one was just picked in the sidebar.

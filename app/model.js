@@ -16,7 +16,7 @@
 // added (YYYY-MM-DD, when entered in Vita) and statusAt (YYYY-MM, when a reference's status changed).
 // cv.highlight = { on, from: 'YYYY-MM', to: 'YYYY-MM', mode: 'started'|'active'|'added'|'picked', saved: [{name, from, to, mode}] }
 // ('picked': no date range, only entries highlighted by hand.)
-import { upgradeStyle } from './cvstyle.js?v=2026-12-16.01';
+import { upgradeStyle } from './cvstyle.js?v=2026-12-16.02';
 
 export const KINDS = {
   text: { label: 'Paragraph', fields: ['text'] },
@@ -125,10 +125,24 @@ export function grouped(items) {
 // A section's title as printed: the open version's own, if it has one (see versions.js).
 export const secTitle = (s) => s.vtitle || s.title;
 
+// A version's date filter (cv.since while it's open: { from: 2020, secs: [section ids] }): in those
+// sections, entries whose dates end before the year are left out. Undated ones, ongoing ones
+// ("2015–present") and forthcoming ones stay.
+export function sinceOut(cv, s, x) {
+  const f = cv.since;
+  if (!f || !f.from || !(f.secs || []).includes(s.id)) return false;
+  const e = endYear(x.date || x.year || '');
+  return e != null && e < f.from;
+}
+// Sections that can be filtered by date, and the ones a new filter starts with: dated kinds,
+// but not posts and degrees (kept whole on most forms).
+export const datable = (s) => s.kind === 'entries' || s.kind === 'publications' || s.kind === 'talks';
+export const filterByDefault = (s) => datable(s) && !/employ|position|appointment|education|degree|career/i.test(s.title);
+
 export function visibleSections(cv) {
   return cv.sections.filter((s) => !s.hidden).map((s) => {
-    let items = s.items.filter((i) => !i.hidden);
-    if (s.kind === 'talks') items = items.map((t) => ({ ...t, events: (t.events || []).filter((e) => !e.hidden) })).filter((t) => t.events.length);
+    let items = s.items.filter((i) => !i.hidden && !sinceOut(cv, s, i));
+    if (s.kind === 'talks') items = items.map((t) => ({ ...t, events: (t.events || []).filter((e) => !e.hidden && !sinceOut(cv, s, e)) })).filter((t) => t.events.length);
     return { ...s, items };
   });
 }

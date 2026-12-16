@@ -6,8 +6,8 @@
 // In the file, on the version: v.publish = { pdf: { on, id }, gh: { on, repo, folder, withPdf }, auto }.
 // Publishing again only happens when the page would change (a hash kept in this browser).
 
-import { renderCv } from './render.js?v=2026-12-16.01';
-import { syncIn, forSave, ensureVersions } from './versions.js?v=2026-12-16.01';
+import { renderCv } from './render.js?v=2026-12-16.02';
+import { syncIn, forSave, ensureVersions } from './versions.js?v=2026-12-16.02';
 
 const clone = (x) => JSON.parse(JSON.stringify(x));
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');

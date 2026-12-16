@@ -4,6 +4,8 @@
 //
 // In the file:  cv.versions = [{ id, name, mode, hide | show, order, highlight, titles }],
 //               cv.current = the open version's id.
+//   since: { from: 2020, secs: [section ids] }, entries ending before the year left out there
+//   (while open: cv.since; see model.js sinceOut). pageLimit: pages it should fit on (a warning only).
 //   titles: { sectionId: 'Selected publications' }, a section's own title in this version
 //   (never in the first, whose titles are the sections' own). While open: s.vtitle.
 //   mode 'all':    everything is in it except the ids in hide (new entries come in);
@@ -15,7 +17,7 @@
 // syncIn() brings another version's in. The open version's own record may lag behind until
 // then: always read it through these functions.
 
-import { newId } from './model.js?v=2026-12-16.01';
+import { newId, sinceOut } from './model.js?v=2026-12-16.02';
 
 const clone = (x) => (x == null ? x : JSON.parse(JSON.stringify(x)));
 
@@ -61,6 +63,7 @@ export function syncOut(cv) {
   if (Object.keys(titles).length) v.titles = titles; else delete v.titles;
   const { saved, ...hl } = cv.highlight || {};
   v.highlight = cv.highlight ? hl : null;
+  if (cv.since && cv.since.from) v.since = clone(cv.since); else delete v.since;
   return cv;
 }
 
@@ -84,6 +87,7 @@ export function syncIn(cv, id, keepCurrent) {
     cv.sections.forEach((s, i) => { if (pos.has(s.id)) last = pos.get(s.id); key.set(s, pos.has(s.id) ? pos.get(s.id) : last + 0.001 * (i + 1)); });
     cv.sections = [...cv.sections].sort((a, b) => key.get(a) - key.get(b));
   }
+  if (v.since) cv.since = clone(v.since); else delete cv.since;
   const saved = cv.highlight && cv.highlight.saved;
   cv.highlight = v.highlight ? clone(v.highlight) : (saved && saved.length ? { on: false, from: cv.highlight.from, to: cv.highlight.to, mode: cv.highlight.mode } : null);
   if (cv.highlight && saved) cv.highlight.saved = saved;
@@ -155,8 +159,8 @@ export function counts(cv) {
     if (!s.hidden) secs++;
     for (const it of s.items) {
       const evs = it.events;
-      if (evs) for (const e of evs) { allEntries++; if (!s.hidden && !it.hidden && !e.hidden) entries++; }
-      else { allEntries++; if (!s.hidden && !it.hidden) entries++; }
+      if (evs) for (const e of evs) { allEntries++; if (!s.hidden && !it.hidden && !e.hidden && !sinceOut(cv, s, e)) entries++; }
+      else { allEntries++; if (!s.hidden && !it.hidden && !sinceOut(cv, s, it)) entries++; }
     }
   }
   return { secs, allSecs: cv.sections.length, entries, allEntries };

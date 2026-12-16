@@ -2,8 +2,8 @@
 // print check, test/print-check.html, runs the same code). Breaks are worked out from the page,
 // a spacer before the entry that starts each page makes the gap between sheets, and each sheet
 // carries the header and footer it prints with. Print CSS hides the sheets and spacers.
-import { runningSlots, slotText } from './render.js?v=2026-12-16.01';
-import { FONTS } from './cvstyle.js?v=2026-12-16.01';
+import { runningSlots, slotText } from './render.js?v=2026-12-16.02';
+import { FONTS } from './cvstyle.js?v=2026-12-16.02';
 
 // Where the pages will break when printed, worked out from the page (the margins metrics() gives the print
 // CSS sets): rows, references, talks and lists in columns aren't split, and a heading stays with what follows.
@@ -53,7 +53,7 @@ export function layPages(paper, at) {
   const cvEl = paper.querySelector('.cv');
   clearPages(paper);
   if (!cvEl || !at || paper.offsetWidth < 500) return 0;
-  const px = (pt) => pt * 96 / 72, { cv: shown, o, m, date } = at;
+  const px = (pt) => pt * 96 / 72, { cv: shown, o, m, date, limit } = at;   // (limit: the version's page limit, or none)
   const PH = px(m.page.h), MT = px(m.margins.top), pageH = px(m.textH);
   const breaks = pageBreaks(cvEl, pageH), n = breaks.length + 1;
   paper.classList.add('paged');
@@ -78,7 +78,9 @@ export function layPages(paper, at) {
   const size = m.run, font = size + 'pt/' + Math.round(size * 1.2 * 100) / 100 + 'pt ' + FONTS[o.font].css;
   for (const s of sheets) {
     const d = document.createElement('div');
-    d.className = 'psheet'; d.setAttribute('aria-hidden', 'true');
+    d.className = 'psheet' + (limit && s.page > limit ? ' over' : ''); d.setAttribute('aria-hidden', 'true');
+    // Past the version's page limit: the sheet is tinted and says so at its top.
+    if (limit && s.page > limit) { const t = document.createElement('div'); t.className = 'plimit'; t.textContent = 'Past the ' + limit + '-page limit'; d.append(t); }
     d.style.top = s.top + 'px'; d.style.height = s.h + 'px';
     d.style.setProperty('--ml', m.margins.left + 'pt'); d.style.setProperty('--mr', m.margins.right + 'pt');
     const band = (where, set, rule) => {
@@ -98,8 +100,8 @@ export function layPages(paper, at) {
     }
     for (const l of s.lines) {
       const x = document.createElement('div');
-      x.className = 'pbreak'; x.style.top = (l.y - s.top - 4) + 'px';
-      x.innerHTML = '<span>Page ' + l.page + '</span>';
+      x.className = 'pbreak' + (limit && l.page === limit + 1 ? ' limit' : ''); x.style.top = (l.y - s.top - 4) + 'px';
+      x.innerHTML = '<span>Page ' + l.page + (limit && l.page === limit + 1 ? ': past the ' + limit + '-page limit' : '') + '</span>';
       d.append(x);
     }
     paper.prepend(d);
