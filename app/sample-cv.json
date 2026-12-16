@@ -59,12 +59,14 @@
     {
      "id": "e1",
      "date": "2021–present",
-     "text": "Assistant Professor, University of Somewhere"
+     "text": "Assistant Professor, University of Somewhere",
+     "parts": {"role": "Assistant Professor", "org": "University of Somewhere", "from": "2021", "now": true}
     },
     {
      "id": "e2",
      "date": "2019–21",
-     "text": "Postdoctoral Fellow, Rotman Institute of Philosophy, Western University, with a long line that wraps onto a second line of the page"
+     "text": "Postdoctoral Fellow, Rotman Institute of Philosophy, Western University, with a long line that wraps onto a second line of the page",
+     "parts": {"role": "Postdoctoral Fellow", "org": "Rotman Institute of Philosophy, Western University", "more": "with a long line that wraps onto a second line of the page", "from": "2019", "to": "2021"}
     }
    ]
   },
@@ -77,12 +79,14 @@
      "id": "d1",
      "date": "2019",
      "text": "Ph.D., Philosophy, University of Elsewhere",
+     "parts": {"degree": "Ph.D.", "field": "Philosophy", "org": "University of Elsewhere", "from": "2019"},
      "group": "Degrees"
     },
     {
      "id": "d2",
      "date": "2013",
      "text": "B.A., Philosophy, Small College",
+     "parts": {"degree": "B.A.", "field": "Philosophy", "org": "Small College", "from": "2013"},
      "group": "Degrees"
     },
     {
@@ -188,7 +192,8 @@
     {
      "id": "g1",
      "date": "2023",
-     "text": "Insight Development Grant, $60,000"
+     "text": "Insight Development Grant, $60,000",
+     "parts": {"title": "Insight Development Grant", "amount": "$60,000", "from": "2023"}
     }
    ]
   },

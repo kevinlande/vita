@@ -5,14 +5,15 @@
 //   inspector - the fields of whatever is selected, or a form (add a presentation, settings)
 // The same selection drives click-to-edit on the page view (main.js).
 
-import { dashDate, KINDS, formatPub, blankItem, newId, slug, sortNewestFirst, sinceOut, isLit, lastKey, today, inlineSep, splitInlineSection, secTitle } from './model.js?v=2026-12-16.02';
-import { toPlain, toHtml } from './text.js?v=2026-12-16.02';
-import { parsePub } from './importtex.js?v=2026-12-16.02';
-import { cleanOrcid, crossrefWork, toRef, normDoi } from './orcid.js?v=2026-12-16.02';
-import { knownKind } from './importfind.js?v=2026-12-16.02';
-import { icon, KIND_ICON } from './icons.js?v=2026-12-16.02';
-import { currentVersion, inVersion, setIn, talkIn, counts, isFirst } from './versions.js?v=2026-12-16.02';
-import { runAt, places, moveTo, stepItem, stepRun, drop } from './groups.js?v=2026-12-16.02';
+import { dashDate, KINDS, formatPub, blankItem, newId, slug, sortNewestFirst, sinceOut, isLit, lastKey, today, inlineSep, splitInlineSection, secTitle } from './model.js?v=2026-12-16.03';
+import { toPlain, toHtml } from './text.js?v=2026-12-16.03';
+import { parsePub } from './importtex.js?v=2026-12-16.03';
+import { cleanOrcid, crossrefWork, toRef, normDoi } from './orcid.js?v=2026-12-16.03';
+import { knownKind } from './importfind.js?v=2026-12-16.03';
+import { icon, KIND_ICON } from './icons.js?v=2026-12-16.03';
+import { currentVersion, inVersion, setIn, talkIn, counts, isFirst } from './versions.js?v=2026-12-16.03';
+import { runAt, places, moveTo, stepItem, stepRun, drop } from './groups.js?v=2026-12-16.03';
+import { FIELDSETS, MORE, fieldsetOf, applyParts, splitEntry } from './parts.js?v=2026-12-16.03';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const LABELS = {
@@ -72,6 +73,27 @@ function field(name, value, label, kind) {
   const prev = PREVIEW.has(name) ? '<span class="hint mdprev" data-prev="' + name + '"' + (hasMd(value) ? '' : ' hidden') + '>Prints as: <span>' + (hasMd(value) ? mdPreview(value) : '') + '</span></span>' : '';
   const wc = name === 'text' ? '<span class="hint wc" data-words>' + words(value) + '</span>' : '';
   return '<label class="fld f-' + name + '"><span>' + (label || (name === 'text' && TEXT_LABEL[kind]) || LABELS[name] || name) + '</span>' + tag + (hint ? '<span class="hint" id="h-' + name + '">' + hint + '</span>' : '') + prev + wc + '</label>';
+}
+// An entry in parts (parts.js): dates from/to, the set's fields, "more"; what it prints as.
+function partsForm(it, set) {
+  const p = it.parts || {}, inp = (k, label, extra) => '<label class="fld f-pt-' + k + '"><span>' + label + '</span><input type="text" data-pt="' + k + '" value="' + esc(p[k] || '') + '"' + (extra || '') + '></label>';
+  return '<div class="two dates">' + inp('from', 'From', ' placeholder="2019 or Sep 2019"') +
+    inp('to', 'To', (p.now ? ' disabled' : '') + ' placeholder="' + (p.now ? 'present' : 'Leave empty for one date') + '"') + '</div>' +
+    '<label class="chk"><input type="checkbox" data-pt="now"' + (p.now ? ' checked' : '') + '> Ongoing (prints “present”)</label>' +
+    FIELDSETS[set].parts.map(([k, label]) => inp(k, label)).join('') +
+    '<label class="fld f-pt-more"><span>' + MORE[1] + '</span><textarea data-pt="more" rows="2" aria-describedby="h-ptmore">' + esc(p.more || '') + '</textarea><span class="hint" id="h-ptmore">Printed after the rest, such as “with a reduced teaching load”.</span></label>' +
+    '<p class="hint ptprev">Prints as: <span data-ptprev>' + (it.date ? esc(it.date) + ' · ' : '') + (mdPreview(it.text || '') || '…') + '</span></p>' +
+    '<div class="acts">' + btn('parts-off', 'Write it as one line instead', 'text', 'ghost') + '</div>';
+}
+// Section settings: which fields its entries have, and splitting the one-line ones.
+function fieldsSetting(s) {
+  const cur = fieldsetOf(s) || 'none', left = cur === 'none' ? 0 : s.items.filter((it) => !it.parts && String(it.text || '').trim()).length;
+  return '<div class="fld"><label for="f-fields-' + esc(s.id) + '">Entries are written</label><select id="f-fields-' + esc(s.id) + '" data-s="fields" aria-describedby="h-fields">' +
+    '<option value="none"' + (cur === 'none' ? ' selected' : '') + '>As one line</option>' +
+    Object.entries(FIELDSETS).map(([k, f]) => '<option value="' + k + '"' + (cur === k ? ' selected' : '') + '>In fields: ' + f.label.toLowerCase() + '</option>').join('') + '</select>' +
+    '<p class="hint" id="h-fields">' + (cur === 'none' ? 'Each entry is a date and a line of text.' : 'New entries have a field for each part, and dates from and to; they still print as one line.' +
+      (left ? ' ' + left + (left === 1 ? ' entry is' : ' entries are') + ' still one line.' : '')) + '</p>' +
+    (left ? '<div class="acts">' + btn('parts-split-all', 'Split ' + (left === 1 ? 'it' : 'them all') + ' into fields', 'sliders', 'ghost') + '</div>' : '') + '</div>';
 }
 function pasteBox() {
   return '<details class="paste"><summary>Paste a citation</summary><div class="fld"><label for="f-paste">A reference copied from anywhere, or just its DOI</label>' +
@@ -421,6 +443,7 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
       '<label class="fld"><span>Note under the title</span><input type="text" data-s="note" value="' + esc(s.note || '') + '"></label>' +
       '<div class="two"><label class="fld"><span>Kind</span><select data-s="kind"' + (s.kind === 'talks' ? ' disabled' : '') + '>' + kinds + '</select></label>' +
       (s.kind === 'entries' ? '<label class="fld"><span>Date column</span><select data-s="dateWidth"><option value="">Narrow</option><option value="60"' + (s.dateWidth === 60 ? ' selected' : '') + '>Wide, indented</option></select></label>' : '') + '</div>' +
+      (s.kind === 'entries' ? fieldsSetting(s) : '') +
       '<label class="chk"><input type="checkbox" data-s="columns"' + (s.columns ? ' checked' : '') + '> Two columns</label>' +
       // (Entries and publications can stay in date order: an entry moves to its place once its date is typed.)
       (s.kind === 'text' ? '' : '<div class="fld"><span>Order</span>' +
@@ -471,6 +494,13 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
     if (sel && s && sel.t === 'settings') return ihead('Section settings', toPlain(secTitle(s))) + settingsForm(s);
     if (r.item) {
       const it = r.item;
+      // Dated entries in a section of posts, degrees or grants: in parts, or one line that can be split.
+      const itemFields = (it, s) => {
+        const set = fieldsetOf(s);
+        if (set && (it.parts || (!String(it.text || '').trim() && !String(it.date || '').trim()))) return partsForm(it, set);
+        return KINDS[s.kind].fields.map((f) => field(f, it[f], null, s.kind)).join('') +
+          (set ? '<div class="acts">' + btn('parts-split', 'Split into fields', 'sliders', 'ghost') + '</div><p class="hint">' + esc(FIELDSETS[set].label.replace(/^./, (c) => c.toUpperCase())) + ', and dates from and to, each in its own field. Check what lands where.</p>' : '');
+      };
       // In: the group (and subgroup) it's under; choosing another moves it there.
       const pl = places(s.items), here = (it.group || '') + '\u0001' + (it.subgroup || '');
       const plName = (p) => (p.group ? toPlain(p.group) : 'No group') + (p.subgroup ? ' › ' + toPlain(p.subgroup) : '');
@@ -480,7 +510,7 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
         '</select><span class="hint" id="h-in">' + (pl.length ? 'Choose another to move the entry there. Add, rename or move groups in the list.' : 'Groups are headings over entries, such as Degrees: Add above the list makes one.') + '</span></label>';
       return ihead(toPlain(s.title), summary(it, s.kind, cv).main) +
         '<div class="iform" data-key="insp-' + it.id + '" data-sec="' + esc(s.id) + '" data-item="' + it.id + '">' +
-        (s.kind === 'publications' ? pasteBox() : '') + KINDS[s.kind].fields.map((f) => field(f, it[f], null, s.kind)).join('') + groupFields + hlSelect(it) + vchips(cv, it) +
+        (s.kind === 'publications' ? pasteBox() : '') + itemFields(it, s) + groupFields + hlSelect(it) + vchips(cv, it) +
         '<div class="acts sep">' + btn('dup', 'Duplicate', 'copy', 'ghost') + delActs(cv, !!it.hidden, 'del', 'Delete') + '</div></div>';
     }
     if (r.talk && sel.t === 'talk') {
@@ -645,6 +675,12 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
       if (t.value) ev[t.dataset.e] = t.value; else if (t.dataset.e !== 'date' && t.dataset.e !== 'venue') delete ev[t.dataset.e]; else ev[t.dataset.e] = '';
       change('typing'); renderSoon(); return;
     }
+    if (t.dataset.pt && t.type !== 'checkbox') {
+      const it = itemOf(t, s); if (!it) return;
+      it.parts = it.parts || {};
+      if (t.value.trim()) it.parts[t.dataset.pt] = t.value; else delete it.parts[t.dataset.pt];
+      applyParts(it, s); partsPreview(it, s, cv); change('typing'); renderSoon(); return;
+    }
     const it = itemOf(t, s); if (!it || !t.dataset.f || t.tagName === 'SELECT') return;
     const v = t.value, k = t.dataset.f;
     if (v === '' && ['group', 'subgroup', 'doi', 'note', 'status', 'journal'].includes(k)) delete it[k]; else it[k] = v;
@@ -656,6 +692,10 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
     change('typing'); renderSoon();
   });
 
+  function partsPreview(it, s, cv) {
+    const pv = insp.querySelector('[data-ptprev]'); if (pv) pv.innerHTML = (it.date ? esc(it.date) + ' · ' : '') + (mdPreview(it.text || '') || '…');
+    const h = insp.querySelector('.ititle'); if (h) h.textContent = summary(it, s.kind, cv).main;
+  }
   function addHint(input, s) {
     const form = input.closest('[data-addform]');
     const hint = form.querySelector('[data-a-hint]');
@@ -685,6 +725,22 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
     }
     if (t.dataset.s === 'kind') { convertKind(s, t.value); change(); render(); return; }
     if (t.dataset.s === 'dateWidth') { if (t.value) s.dateWidth = 60; else delete s.dateWidth; change(); return; }
+    if (t.dataset.s === 'fields') { s.fields = t.value; change(t.value === 'none' ? 'Entries as one line' : 'Entries in fields'); refocus = '#insp [data-s="fields"]'; render(); return; }
+    if (t.dataset.pt === 'now') {
+      const it = itemOf(t, s); if (!it) return;
+      it.parts = it.parts || {};
+      if (t.checked) it.parts.now = true; else delete it.parts.now;
+      applyParts(it, s); change(); refocus = '#insp [data-pt="now"]';
+      if (s.keepDate) s.items = sortNewestFirst(s.items);
+      render(); showRow(it.id); return;
+    }
+    // A start or end date changed, in a section kept in date order: the entry moves to its place.
+    if ((t.dataset.pt === 'from' || t.dataset.pt === 'to') && s.keepDate) {
+      const it = itemOf(t, s), was = s.items.map((x) => x.id).join();
+      s.items = sortNewestFirst(s.items);
+      if (it && s.items.map((x) => x.id).join() !== was) { change(); render(); showRow(it.id); announce('Moved to its place by date'); }
+      return;
+    }
     if (t.dataset.s === 'columns') { if (t.checked) s.columns = 2; else delete s.columns; change(); return; }
     if (t.dataset.s === 'keepDate') {
       if (t.checked) { s.keepDate = true; s.items = sortNewestFirst(s.items); } else delete s.keepDate;
@@ -926,6 +982,19 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
         const out = toggleHidden(r);
         refocus = '#insp [data-act="leave-out"]';
         change((out ? 'Left out of ' : 'Put back in ') + whereName()); render(); return;
+      }
+      case 'parts-split': {
+        const it = itemOf(b, s); if (!it || !splitEntry(it, s)) return;
+        change('Split into fields: check what landed where'); refocus = '#insp [data-pt="from"]'; render(); return;
+      }
+      case 'parts-off': {
+        const it = itemOf(b, s); if (!it) return;
+        delete it.parts; change('One line'); refocus = '#insp [data-f="text"]'; render(); return;
+      }
+      case 'parts-split-all': {
+        let n = 0;
+        for (const it of s.items) if (!it.parts && String(it.text || '').trim() && splitEntry(it, s)) n++;
+        change(n + (n === 1 ? ' entry' : ' entries') + ' split into fields: check them'); refocus = '#insp [data-s="fields"]'; render(); return;
       }
       case 'dup': {
         const it = itemOf(b, s); const c = { ...JSON.parse(JSON.stringify(it)), id: newId(), added: today() };

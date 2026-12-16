@@ -2,7 +2,7 @@
 // spotlight on one part of Vita at a time). Both open from the foot of the sidebar.
 // Keep FEATURES and TOUR_STEPS up to date as features come and go.
 
-import { icon } from './icons.js?v=2026-12-16.02';
+import { icon } from './icons.js?v=2026-12-16.03';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -18,6 +18,7 @@ export const FEATURES = [
   { area: 'Editing', items: [
     ['Sections', 'Your sections in the order they print: drag one by its grip, or press and hold it until it lifts, to move it (or use the arrow keys on the grip). In the list, a section’s header moves it the same way. Add a section of dated entries, publications, talks, a list or text. Its settings: title, note, kind, two columns.', 'The sidebar; the sliders by a section’s name', 'bullets', 'reorder add section kind settings'],
     ['Sidebar as a rail', 'Fold the sidebar to its icons with the sidebar icon at its top (or ⌘\\), to give the entries more room. Rest the pointer on the rail and it opens over the entries, to pick or reorder sections; it closes when you leave. Click the icon again to keep it open.', 'The icon at the top of the sidebar', 'rail', 'collapse fold hide sidebar icons peek dock'],
+    ['Entry fields', 'Posts, degrees and grants can be written in fields (position, institution, dates from and to…), still printed as one line. Older entries can be split into them.', 'An entry in Employment, Education or Grants; or a section’s settings', 'sliders', 'fields position institution degree grant funder amount start end dates split structured'],
     ['Fit to a form', 'For grant and job forms: a version can show only work from a chosen year on, and warn when it runs past a page limit.', 'The version’s menu › Fit to a form…', 'sliders', 'grant form recent last 5 years page limit since date filter'],
     ['Keep in date order', 'A section of dated entries or publications can stay newest first: an entry moves to its place once its date is filled in. On for new sections.', 'A section’s settings (the sliders by its name) › Order', 'sort', 'date order sort newest chronological'],
     ['Groups and subgroups', 'Headings over a section’s entries, such as Degrees and Other training under Education, with italic subgroups inside them. Add, by the section’s name, makes one, named where it will sit. Click a heading to rename it; drag or hold it to move it with its entries; its + adds to it. An entry’s In menu moves it to another group.', 'Add, by each section’s name; the headings in the list', 'group', 'group subgroup heading degrees category'],
