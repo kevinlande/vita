@@ -96,6 +96,9 @@ body:has(.ws.setting-up) .brand { width: auto; background: none; border-right: 0
 .mmenu > button .ic, .mmenu label.btn .ic { flex: none; color: var(--muted); }
 .vmenu [data-vdo="fit"] { flex-direction: column; align-items: flex-start; gap: 0; }
 .vmenu .vsum { display: block; font-size: 11.5px; color: var(--muted); font-weight: 400; margin-top: 1px; }
+.insp fieldset.stu { border: 0; margin: 0; padding: 0; min-width: 0; }
+.insp fieldset.stu legend { padding: 0; margin-bottom: 4px; font-size: 12px; font-weight: 500; color: var(--muted); }
+.insp .stu .chips { display: flex; flex-wrap: wrap; gap: 2px 14px; }
 .fits .sbody { display: flex; flex-direction: column; gap: 14px; }
 .fitopt { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; }
 .fitopt h3 { margin: 0; font-size: 14px; }

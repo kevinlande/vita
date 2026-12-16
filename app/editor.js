@@ -5,20 +5,21 @@
 //   inspector - the fields of whatever is selected, or a form (add a presentation, settings)
 // The same selection drives click-to-edit on the page view (main.js).
 
-import { dashDate, KINDS, formatPub, blankItem, newId, slug, sortNewestFirst, sinceOut, isLit, lastKey, today, inlineSep, splitInlineSection, secTitle } from './model.js?v=2026-12-16.03';
-import { toPlain, toHtml } from './text.js?v=2026-12-16.03';
-import { parsePub } from './importtex.js?v=2026-12-16.03';
-import { cleanOrcid, crossrefWork, toRef, normDoi } from './orcid.js?v=2026-12-16.03';
-import { knownKind } from './importfind.js?v=2026-12-16.03';
-import { icon, KIND_ICON } from './icons.js?v=2026-12-16.03';
-import { currentVersion, inVersion, setIn, talkIn, counts, isFirst } from './versions.js?v=2026-12-16.03';
-import { runAt, places, moveTo, stepItem, stepRun, drop } from './groups.js?v=2026-12-16.03';
-import { FIELDSETS, MORE, fieldsetOf, applyParts, splitEntry } from './parts.js?v=2026-12-16.03';
+import { dashDate, KINDS, formatPub, blankItem, newId, slug, sortNewestFirst, sinceOut, isLit, lastKey, today, inlineSep, splitInlineSection, secTitle } from './model.js?v=2026-12-16.04';
+import { toPlain, toHtml } from './text.js?v=2026-12-16.04';
+import { parsePub } from './importtex.js?v=2026-12-16.04';
+import { cleanOrcid, crossrefWork, toRef, normDoi, authorList } from './orcid.js?v=2026-12-16.04';
+import { knownKind } from './importfind.js?v=2026-12-16.04';
+import { icon, KIND_ICON } from './icons.js?v=2026-12-16.04';
+import { currentVersion, inVersion, setIn, talkIn, counts, isFirst } from './versions.js?v=2026-12-16.04';
+import { runAt, places, moveTo, stepItem, stepRun, drop } from './groups.js?v=2026-12-16.04';
+import { FIELDSETS, MORE, fieldsetOf, applyParts, splitEntry } from './parts.js?v=2026-12-16.04';
+import { PUB_TYPES, inBook, isBook, authorMatches, formatPubStyled } from './cvstyle.js?v=2026-12-16.04';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const LABELS = {
   date: 'Date', text: 'Text', authors: 'Authors', year: 'Year', title: 'Title', journal: 'Journal or book', venue: 'Volume, issue, pages',
-  doi: 'DOI', note: 'Note (printed in [brackets])', status: 'Status (e.g. Under review at *Mind*)',
+  doi: 'DOI', note: 'Note (printed in [brackets])', editors: 'Editors', book: 'Book title', pages: 'Pages', publisher: 'Publisher', status: 'Status (e.g. Under review at *Mind*)',
   group: 'Group (e.g. Degrees), printed bold', subgroup: 'Subgroup, printed italic',
 };
 // The text field named for what it holds in each kind.
@@ -41,7 +42,7 @@ const sinceTag = (out, cv) => out ? '<span class="bd hidtag" title="Left out of 
 const whereName = () => where || 'the CV';
 
 export function summary(it, kind, cv) {
-  const main = kind === 'publications' ? toPlain(formatPub(it, cv.person.citeName)) : toPlain(it.text);
+  const main = kind === 'publications' ? toPlain(formatPubStyled(it, cv.person.citeName, {})) : toPlain(it.text);
   return { date: toPlain(it.date || (kind === 'publications' ? it.year : '') || ''), main: main || '(empty)' };
 }
 
@@ -58,7 +59,9 @@ const countOf = (s) => s.kind === 'talks' ? s.items.reduce((a, t) => a + (t.even
 const HINTS = {
   authors: 'As “Last, F.M., & Last, F.”. Your name is bolded however it’s written.',
   journal: 'Printed in italics.',
-  venue: 'As “133(4), 1–20”. With no journal above, put the whole venue here, the journal in *asterisks*.',
+  venue: 'As “133(4), 1–20”.',
+  editors: 'As “B. Jones & C. Wu”.',
+  pages: 'As “12–34”.',
   status: '*Asterisks* make italics.',
 };
 function field(name, value, label, kind) {
@@ -94,6 +97,25 @@ function fieldsSetting(s) {
     '<p class="hint" id="h-fields">' + (cur === 'none' ? 'Each entry is a date and a line of text.' : 'New entries have a field for each part, and dates from and to; they still print as one line.' +
       (left ? ' ' + left + (left === 1 ? ' entry is' : ' entries are') + ' still one line.' : '')) + '</p>' +
     (left ? '<div class="acts">' + btn('parts-split-all', 'Split ' + (left === 1 ? 'it' : 'them all') + ' into fields', 'sliders', 'ghost') + '</div>' : '') + '</div>';
+}
+// A publication's fields follow its type (cvstyle.js PUB_TYPES): a chapter is in a book with
+// editors and pages, a book has a publisher. Then refereed, and which co-authors are students.
+function pubFields(it, cv) {
+  const t = it.type || '', f = (k, label) => field(k, it[k], label, 'publications');
+  const typeSel = '<label class="fld"><span>Type</span><select data-f="type">' + PUB_TYPES.map(([k, l]) => '<option value="' + k + '"' + (k === t ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label>';
+  let rest;
+  if (inBook(it)) rest = f('authors') + f('year') + f('title', 'Chapter title') + f('editors') + f('book', t === 'conference' ? 'Proceedings or book title' : 'Book title') + f('pages') + f('publisher');
+  else if (isBook(it)) rest = f('authors', t === 'edited' ? 'Editors' : 'Authors') + f('year') + f('title', 'Book title') + f('publisher');
+  else rest = f('authors') + f('year') + f('title') + f('journal', t === 'review' || t === 'other' ? 'Journal or venue' : 'Journal') + f('venue');
+  // Co-authors who are students: a † after the name, explained under the section.
+  const me = cv.person.citeName, all = authorMatches(it.authors);
+  const others = all.map((m, i) => ({ m, i })).filter(({ m }) => !(me && toPlain(m[0]).replace('†', '').startsWith(me.split(',')[0] + ',')));
+  const stu = !String(it.authors || '').trim() ? '' : others.length
+    ? '<fieldset class="fld stu"><legend>Student co-authors</legend><div class="chips">' + others.map(({ m, i }) => '<label class="chk"><input type="checkbox" data-stu="' + i + '"' + (m[3] ? ' checked' : '') + '> ' + esc(m[1] + ', ' + m[2].trim()) + '</label>').join('') +
+      '</div><span class="hint">Marked † on the CV, with a note under the section.</span></fieldset>'
+    : '<p class="hint">To mark a student co-author, put † after the name, as “Smith, A.†”.</p>';
+  return typeSel + rest + '<label class="chk"><input type="checkbox" data-f="refereed"' + (it.refereed ? ' checked' : '') + '> Refereed (peer-reviewed)</label>' + stu +
+    f('doi') + f('note') + f('status');
 }
 function pasteBox() {
   return '<details class="paste"><summary>Paste a citation</summary><div class="fld"><label for="f-paste">A reference copied from anywhere, or just its DOI</label>' +
@@ -496,6 +518,7 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
       const it = r.item;
       // Dated entries in a section of posts, degrees or grants: in parts, or one line that can be split.
       const itemFields = (it, s) => {
+        if (s.kind === 'publications') return pubFields(it, cv);
         const set = fieldsetOf(s);
         if (set && (it.parts || (!String(it.text || '').trim() && !String(it.date || '').trim()))) return partsForm(it, set);
         return KINDS[s.kind].fields.map((f) => field(f, it[f], null, s.kind)).join('') +
@@ -683,7 +706,8 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
     }
     const it = itemOf(t, s); if (!it || !t.dataset.f || t.tagName === 'SELECT') return;
     const v = t.value, k = t.dataset.f;
-    if (v === '' && ['group', 'subgroup', 'doi', 'note', 'status', 'journal'].includes(k)) delete it[k]; else it[k] = v;
+    if (t.type === 'checkbox') return;
+    if (v === '' && ['group', 'subgroup', 'doi', 'note', 'status', 'journal', 'editors', 'book', 'pages', 'publisher'].includes(k)) delete it[k]; else it[k] = v;
     const pv = t.closest('.fld') && t.closest('.fld').querySelector('[data-prev]');
     if (pv) { pv.hidden = !hasMd(v); pv.lastElementChild.innerHTML = hasMd(v) ? mdPreview(v) : ''; }
     const wc = k === 'text' && t.closest('.fld').querySelector('[data-words]'); if (wc) wc.textContent = words(v);
@@ -725,6 +749,27 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
     }
     if (t.dataset.s === 'kind') { convertKind(s, t.value); change(); render(); return; }
     if (t.dataset.s === 'dateWidth') { if (t.value) s.dateWidth = 60; else delete s.dateWidth; change(); return; }
+    // A publication's type, refereed, student co-authors.
+    if (t.dataset.f === 'type') {
+      const it = itemOf(t, s); if (!it) return;
+      if (t.value) it.type = t.value; else delete it.type;
+      if (inBook(it) && !it.book && it.journal) { it.book = it.journal; delete it.journal; }   // (the "journal" was the book)
+      if (!inBook(it) && !isBook(it) && !it.journal && it.book) { it.journal = it.book; delete it.book; }
+      change(PUB_TYPES.find(([k]) => k === (it.type || ''))[1]); refocus = '#insp [data-f="type"]'; render(); return;
+    }
+    if (t.dataset.f === 'refereed') {
+      const it = itemOf(t, s); if (!it) return;
+      if (t.checked) it.refereed = true; else delete it.refereed;
+      change(t.checked ? 'Refereed' : 'Not refereed'); return;
+    }
+    if (t.dataset.stu) {
+      const it = itemOf(t, s); if (!it) return;
+      const m = authorMatches(it.authors)[+t.dataset.stu]; if (!m) return;
+      const at = m.index + m[0].length;
+      it.authors = m[3] ? it.authors.slice(0, at - 1) + it.authors.slice(at) : it.authors.slice(0, at) + '†' + it.authors.slice(at);
+      const a = insp.querySelector('[data-f="authors"]'); if (a) a.value = it.authors;
+      change(t.checked ? 'Marked as a student' : 'Not marked as a student'); return;
+    }
     if (t.dataset.s === 'fields') { s.fields = t.value; change(t.value === 'none' ? 'Entries as one line' : 'Entries in fields'); refocus = '#insp [data-s="fields"]'; render(); return; }
     if (t.dataset.pt === 'now') {
       const it = itemOf(t, s); if (!it) return;
@@ -822,7 +867,17 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
         hint.textContent = 'Asking Crossref…';
         crossrefWork(doi).then((m) => {
           const ref = toRef({ doi, title: '', year: '' }, m), filled = [];
-          for (const k of ['authors', 'year', 'title', 'venue']) if (ref[k] && !String(it[k] || '').trim()) { it[k] = ref[k]; filled.push(LABELS[k].split(' (')[0].toLowerCase()); }
+          // A chapter, paper in proceedings or book (and no venue typed yet): its type and fields.
+          const kind = /chapter|book-part|reference-entry/.test(m.type) ? 'chapter' : m.type === 'proceedings-article' ? 'conference'
+            : /^(book|monograph)$/.test(m.type) ? 'book' : m.type === 'edited-book' ? 'edited' : '';
+          if (kind && (!it.type || it.type === kind) && !String(it.venue || '').trim() && !it.journal) {
+            if (!it.type) { it.type = kind; filled.push('type'); }
+            const eds = (m.editors || []).map((x) => (x.given ? x.given.split(/\s+/).map((w) => w[0] + '.').join(' ') + ' ' : '') + x.family);
+            const got = { editors: eds.length > 2 ? eds.slice(0, -1).join(', ') + ', & ' + eds[eds.length - 1] : eds.join(' & '), book: inBook(it) ? m.container : '', pages: String(m.page || '').replace(/(\d)\s*[-–—]\s*(\d)/g, '$1–$2'), publisher: m.publisher };
+            for (const k of inBook(it) ? ['editors', 'book', 'pages', 'publisher'] : ['publisher']) if (got[k] && !String(it[k] || '').trim()) { it[k] = got[k]; filled.push(LABELS[k].toLowerCase()); }
+            if (isBook(it) && m.editors && m.editors.length && !(m.authors || []).length && !String(it.authors || '').trim()) ref.authors = authorList(m.editors);
+          }
+          for (const k of it.type && it.type !== 'review' && it.type !== 'other' ? ['authors', 'year', 'title'] : ['authors', 'year', 'title', 'venue']) if (ref[k] && !String(it[k] || '').trim()) { it[k] = ref[k]; filled.push(LABELS[k].split(' (')[0].toLowerCase()); }
           it.doi = doi;
           if (!filled.length) { hint.textContent = 'Nothing to fill: those fields aren’t empty. (Crossref has: ' + toPlain(ref.venue || ref.title) + '.)'; return; }
           change('Filled ' + filled.join(', ') + ' from the DOI'); refocus = '#insp [data-act="doi-fill"]'; render();

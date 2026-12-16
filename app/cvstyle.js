@@ -1,4 +1,4 @@
-import { boldSelf, meFinder, pubVenue, visibleSections } from './model.js?v=2026-12-16.03';
+import { boldSelf, meFinder, pubVenue, visibleSections } from './model.js?v=2026-12-16.04';
 // CV styles: the presets, the options a style is made of, and the pieces of text that
 // change with them (references, refereed marks). Used by render.js (page and PDF),
 // docx.js (Word) and tex.js (.tex), and by the Style panel.
@@ -529,21 +529,26 @@ export function refMark(md, refereed, o) {
 // A section's note, unless it explains the * and refereed talks aren't starred. When refereed
 // entries are starred and the section has no note, one says what the * means.
 export function showNote(s, o) {
+  // (A † after an author: a student co-author, said under the section unless its note does.)
+  const dagger = s.kind === 'publications' && s.items.some((it) => !it.hidden && /†/.test(it.authors || '')) ? '† student co-author' : '';
   if (!s.note) {
     const starred = o.ref === 'star' && s.items.some((it) => !it.hidden && (it.refereed || (it.events || []).some((e) => e.refereed && !e.hidden)));
-    return starred ? '\\* refereed' : '';
+    return [starred ? '\\* refereed' : '', dagger].filter(Boolean).join('; ');
   }
-  return o.ref !== 'star' && /\*/.test(s.note.replace(/\*\*|\*[^*"“”]+\*/g, '')) ? '' : s.note;
+  const note = o.ref !== 'star' && /\*/.test(s.note.replace(/\*\*|\*[^*"“”]+\*/g, '')) ? '' : s.note;
+  return dagger && !/†/.test(note) ? [note, dagger].filter(Boolean).join('; ') : note;
 }
 
 /* ---------------------------------------------------------------- references */
 // Authors as stored: "Beck, J., & Lande, K.J." (APA). Split into [{ last, init }].
-const AUTH = /([\p{Lu}][\p{L}'’\-]+(?: (?:de |van |von |der |da |le )?[\p{Lu}][\p{L}'’\-]+)*), ((?:[\p{Lu}]\.[\s-]?)+)/gu;
+const AUTH = /([\p{Lu}][\p{L}'’\-]+(?: (?:de |van |von |der |da |le )?[\p{Lu}][\p{L}'’\-]+)*), ((?:[\p{Lu}]\.[\s-]?)+)(†)?/gu;
+// Each author as written in the field (for marking students), in order.
+export const authorMatches = (s) => [...String(s || '').matchAll(new RegExp(AUTH.source, 'gu'))];
 export function splitAuthors(s) {
   const plain = String(s || '').replace(/\*\*/g, '');
   const out = []; let m, rest = plain;
   AUTH.lastIndex = 0;
-  while ((m = AUTH.exec(plain))) { out.push({ last: m[1], init: m[2].trim() }); rest = rest.replace(m[0], ''); }
+  while ((m = AUTH.exec(plain))) { out.push({ last: m[1], init: m[2].trim(), mark: m[3] || '' }); rest = rest.replace(m[0], ''); }
   // Anything left but separators ("et al.", editors...) means it isn't a plain list: leave it as written.
   if (!out.length || /[\p{L}]/u.test(rest.replace(/\band\b/g, ''))) return null;
   return out;
@@ -567,11 +572,70 @@ function tail(p) {
   return s;
 }
 // A publication as one line of Markdown in the chosen style.
-export function formatPubStyled(p, citeName, o) {
+export function formatPubStyled(p, citeName, o) { return refPub(fmtPub(p, citeName, o), p, o); }
+// A refereed publication marked as refereed talks are (* before it, or "(refereed)" after).
+function refPub(md, p, o) {
+  if (!p.refereed || o.ref === 'none') return md;
+  return o.ref === 'star' ? '\\*' + md : md + ' (refereed)';
+}
+// Types (p.type; none is an article): chapters and conference papers are "In" a book, books and
+// edited volumes have their title in italics and a publisher instead of a journal.
+export const PUB_TYPES = [['', 'Journal article'], ['chapter', 'Book chapter'], ['conference', 'Conference paper'],
+  ['book', 'Book'], ['edited', 'Edited volume'], ['review', 'Review'], ['other', 'Other']];
+export const isBook = (p) => p.type === 'book' || p.type === 'edited';
+export const inBook = (p) => p.type === 'chapter' || p.type === 'conference';
+const clean = (x) => String(x || '').trim();
+const manyEds = (e) => /&| and |;|,.*,/.test(e);
+// What follows the title, in each citation style.
+function typedVenue(p, o) {
+  const pub = clean(p.publisher);
+  if (isBook(p)) return pub;
+  if (!inBook(p)) return pubVenue(p);
+  const eds = clean(p.editors), book = clean(p.book).replace(/^\*+|\*+$/g, ''), pages = clean(p.pages);
+  if (o.cite === 'chicago' || o.cite === 'title') {
+    let v = 'In ' + (book ? '*' + book + '*' : '');
+    if (eds) v += (book ? ', ' : '') + 'edited by ' + eds;
+    if (pages) v += ', ' + pages;
+    return v === 'In ' ? '' : v + (pub ? '. ' + pub : '');
+  }
+  let v = 'In ' + (eds ? eds + ' (' + (manyEds(eds) ? 'Eds.' : 'Ed.') + '), ' : '') + (book ? '*' + book + '*' : '') + (pages ? ' (pp. ' + pages + ')' : '');
+  return v === 'In ' ? pub : v + (pub ? '. ' + pub : '');
+}
+function fmtPub(p, citeName, o) {
   const list = splitAuthors(p.authors);
   const me = o.me !== 'plain';
+  const typed = !!p.type && p.type !== 'review' && p.type !== 'other';
+  if (typed) {
+    // Books: *Title*. Edited volumes: "(Ed.)" after the names.
+    const title = clean(p.title) ? (isBook(p) ? '*' + clean(p.title).replace(/^\*+|\*+$/g, '') + '*' : clean(p.title)) : '';
+    const venue = typedVenue(p, o), ed = p.type === 'edited' ? (manyEds(p.authors || '') ? 'Eds.' : 'Ed.') : '';
+    if (o.cite === 'chicago' && list) {
+      const names = list.map((a, i) => bold(i === 0 ? a.last + ', ' + a.init : a.init + ' ' + a.last, me && isMe(a, citeName)) + a.mark);
+      let s = endDot((names.length < 3 ? names.join(' and ') : names.slice(0, -1).join(', ') + ', and ' + names[names.length - 1]) + (ed ? ', ' + ed.toLowerCase() : ''));
+      if (p.year) s += ' ' + p.year + '.';
+      if (title) s += ' ' + (isBook(p) ? endDot(title) : '“' + endDot(p.title) + '”');
+      if (venue) s += ' ' + endDot(venue);
+      return (s + tail(p)).trim();
+    }
+    if (o.cite === 'title' && list) {
+      const others = list.filter((a) => !isMe(a, citeName)).map((a) => a.init + ' ' + a.last + a.mark);
+      let s = title ? (isBook(p) ? title + (ed ? ' (' + ed.toLowerCase() + ')' : '') : '“' + endDot(p.title) + '”') : '';
+      if (venue) s += (isBook(p) ? ' (' + venue + (p.year ? ', ' + p.year : '') + ')' : ' ' + venue.replace(/\.$/, ''));
+      if (p.year && !(isBook(p) && venue)) s += ' (' + p.year + ')';
+      if (others.length && others.length < list.length) s += ' (with ' + (others.length < 3 ? others.join(' and ') : others.slice(0, -1).join(', ') + ', and ' + others[others.length - 1]) + ')';
+      else if (others.length) s = endDot(list.map((a) => a.init + ' ' + a.last + a.mark).join(', ')) + ' ' + s;
+      return (endDot(s) + tail(p)).trim();
+    }
+    let s = me ? boldSelf(p.authors, citeName) : String(p.authors || '').replace(/\*\*/g, '');
+    if (ed) s += ' (' + ed + ').';
+    if (p.year) s += ' (' + p.year + ').';
+    else if (s && !ed) s = endDot(s);
+    if (title) s += ' ' + endDot(title);
+    if (venue) s += ' ' + endDot(venue);
+    return (s + tail(p)).trim();
+  }
   if (o.cite === 'chicago' && list) {
-    const names = list.map((a, i) => bold(i === 0 ? a.last + ', ' + a.init : a.init + ' ' + a.last, me && isMe(a, citeName)));
+    const names = list.map((a, i) => bold(i === 0 ? a.last + ', ' + a.init : a.init + ' ' + a.last, me && isMe(a, citeName)) + a.mark);
     const au = names.length < 3 ? names.join(' and ') : names.slice(0, -1).join(', ') + ', and ' + names[names.length - 1];
     let s = endDot(au);
     if (p.year) s += ' ' + p.year + '.';
@@ -580,13 +644,13 @@ export function formatPubStyled(p, citeName, o) {
     return (s + tail(p)).trim();
   }
   if (o.cite === 'title' && list) {
-    const others = list.filter((a) => !isMe(a, citeName)).map((a) => a.init + ' ' + a.last);
+    const others = list.filter((a) => !isMe(a, citeName)).map((a) => a.init + ' ' + a.last + a.mark);
     let s = p.title ? '“' + endDot(p.title) + '”' : '';
     const venue = chicagoVenue(pubVenue(p)).replace(/ \(([^)]+)\):/, '($1):');
     if (venue) s += ' ' + venue.replace(/\.$/, '');
     if (p.year) s += ' (' + p.year + ')';
     if (others.length && others.length < list.length) s += ' (with ' + (others.length < 3 ? others.join(' and ') : others.slice(0, -1).join(', ') + ', and ' + others[others.length - 1]) + ')';
-    else if (others.length) s = endDot(list.map((a) => a.init + ' ' + a.last).join(', ')) + ' ' + s;
+    else if (others.length) s = endDot(list.map((a) => a.init + ' ' + a.last + a.mark).join(', ')) + ' ' + s;
     return (endDot(s) + tail(p)).trim();
   }
   // APA (as stored)
