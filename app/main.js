@@ -1,33 +1,33 @@
 // Vita: open the CV (Drive, or ?local for a test copy in this browser), edit it,
 // preview it, save it, and export it.
-import { renderCv, printCss } from './render.js?v=2026-12-15.02';
-import { layPages, clearPages } from './pages.js?v=2026-12-15.02';
-import { toTexFile } from './tex.js?v=2026-12-15.02';
-import { importTex } from './importtex.js?v=2026-12-15.02';
-import { today, upgrade, rangePresets, isLit, HL_COLORS, hlHex } from './model.js?v=2026-12-15.02';
-import { makeAuth, makeDrive, store } from './google.js?v=2026-12-15.02';
-import { makeDriveStorage, makeLocalStorage, decode, FIRST_TITLE } from './storage.js?v=2026-12-15.02';
-import { toDocx } from './docx.js?v=2026-12-15.02';
-import { defaultStyle } from './importtex.js?v=2026-12-15.02';
-import { makeEditor } from './editor.js?v=2026-12-15.02';
-import { makeStylePanel } from './stylepanel.js?v=2026-12-15.02';
-import { resolveStyle, metrics, styleUpdate, updateStyle } from './cvstyle.js?v=2026-12-15.02';
-import { ensureVersions, syncIn, currentVersion, isFirst, addVersion, removeVersion, setMode, forSave, exportName, versionFromSnapshot, snapshotOf } from './versions.js?v=2026-12-15.02';
-import { icon } from './icons.js?v=2026-12-15.02';
-import { docxLines } from './importdocx.js?v=2026-12-15.02';
-import { pdfLines } from './importpdf.js?v=2026-12-15.02';
-import { checkOrcid, suggestOrcid, orcidOk } from './orcid.js?v=2026-12-15.02';
-import { makeOrcidSheet } from './orcidsheet.js?v=2026-12-15.02';
-import { makeHelp } from './tour.js?v=2026-12-15.02';
-import { makeRail } from './rail.js?v=2026-12-15.02';
-import { makeSettings } from './settings.js?v=2026-12-15.02';
-import { makeSplash, remember, recent } from './splash.js?v=2026-12-15.02';
-import { texLines, isVitaTex } from './importtexlines.js?v=2026-12-15.02';
-import { makeReview } from './importreview.js?v=2026-12-15.02';
-import { mergeInto } from './importfind.js?v=2026-12-15.02';
-import { publishVersion, cvCss, isPublished, isLive, contentKey, pageAddress, driveLink } from './publish.js?v=2026-12-15.02';
-import { makePublishSheet, ghToken } from './publishsheet.js?v=2026-12-15.02';
-import { askConflict } from './conflict.js?v=2026-12-15.02';
+import { renderCv, printCss } from './render.js?v=2026-12-16.01';
+import { layPages, clearPages } from './pages.js?v=2026-12-16.01';
+import { toTexFile } from './tex.js?v=2026-12-16.01';
+import { importTex } from './importtex.js?v=2026-12-16.01';
+import { today, upgrade, rangePresets, isLit, HL_COLORS, hlHex } from './model.js?v=2026-12-16.01';
+import { makeAuth, makeDrive, store } from './google.js?v=2026-12-16.01';
+import { makeDriveStorage, makeLocalStorage, decode, FIRST_TITLE } from './storage.js?v=2026-12-16.01';
+import { toDocx } from './docx.js?v=2026-12-16.01';
+import { defaultStyle } from './importtex.js?v=2026-12-16.01';
+import { makeEditor } from './editor.js?v=2026-12-16.01';
+import { makeStylePanel } from './stylepanel.js?v=2026-12-16.01';
+import { resolveStyle, metrics, styleUpdate, updateStyle } from './cvstyle.js?v=2026-12-16.01';
+import { ensureVersions, syncIn, currentVersion, isFirst, addVersion, removeVersion, setMode, forSave, exportName, versionFromSnapshot, snapshotOf } from './versions.js?v=2026-12-16.01';
+import { icon } from './icons.js?v=2026-12-16.01';
+import { docxLines } from './importdocx.js?v=2026-12-16.01';
+import { pdfLines } from './importpdf.js?v=2026-12-16.01';
+import { checkOrcid, suggestOrcid, orcidOk } from './orcid.js?v=2026-12-16.01';
+import { makeOrcidSheet } from './orcidsheet.js?v=2026-12-16.01';
+import { makeHelp } from './tour.js?v=2026-12-16.01';
+import { makeRail } from './rail.js?v=2026-12-16.01';
+import { makeSettings } from './settings.js?v=2026-12-16.01';
+import { makeSplash, remember, recent } from './splash.js?v=2026-12-16.01';
+import { texLines, isVitaTex } from './importtexlines.js?v=2026-12-16.01';
+import { makeReview } from './importreview.js?v=2026-12-16.01';
+import { mergeInto } from './importfind.js?v=2026-12-16.01';
+import { publishVersion, cvCss, isPublished, isLive, contentKey, pageAddress, driveLink } from './publish.js?v=2026-12-16.01';
+import { makePublishSheet, ghToken } from './publishsheet.js?v=2026-12-16.01';
+import { askConflict } from './conflict.js?v=2026-12-16.01';
 
 const $ = (id) => document.getElementById(id);
 // ?local: a test copy in this browser; ?sample: the made-up sample CV, kept in this browser apart from it.
@@ -146,7 +146,7 @@ function markSel() {
   q('hl').hidden = !info.hasHl; q('hl').setAttribute('aria-pressed', String(info.lit));
   { const t = info.lit ? 'Remove this entry’s highlight' : 'Highlight this entry'; q('hl').title = t; q('hl').querySelector('.sr-only').textContent = t; }
   // (The eye says what it does in this version, as the list's eyes do.)
-  { const t = info.where ? (info.hidden ? 'Put it back in ' : 'Leave out of ') + info.where : info.hidden ? 'Show in print' : 'Hide from print';
+  { const t = (info.hidden ? 'Put it back in ' : 'Leave out of ') + (info.where || 'the CV');
     q('hide').title = t; q('hide').querySelector('.sr-only').textContent = t; q('hide').setAttribute('aria-pressed', String(info.hidden)); }
   q('up').hidden = q('down').hidden = !info.canMove;
   // With the details column open beside the page, Edit would only move focus there; hide it.
@@ -490,13 +490,14 @@ function slideView(from, to) {
   const end = () => { if (!hl.isConnected) return; hl.remove(); if (!sw.querySelector('.sw-slide')) sw.classList.remove('sliding'); };
   an.finished.then(end, end); setTimeout(end, 600);
 }
+const narrowMQ = matchMedia('(max-width: 899px)');
 function setView(v, quiet) {
   const ws = $('ws');
   if (v === 'both' && !wideMQ.matches) v = 'list';
   const was = ws.dataset.view;
   ws.dataset.view = v;
   if ((was === 'both') !== (v === 'both') && cv) editor.render();
-  if (ws.dataset.pane === 'side') ws.dataset.pane = 'main';
+  if (ws.dataset.pane === 'side' || ws.dataset.pane === 'insp') ws.dataset.pane = 'main';   // (on a phone: the view itself, not the details over it)
   const prev = document.querySelector('#view [aria-pressed="true"]');
   for (const b of document.querySelectorAll('#view button')) b.setAttribute('aria-pressed', String(b.dataset.view === v));
   if (!quiet && was !== v) slideView(prev, document.querySelector('#view [data-view="' + v + '"]'));
@@ -601,6 +602,8 @@ function uniqueName(name) {
 }
 $('vtabs').addEventListener('click', (e) => {
   const go = e.target.closest('[data-vgo]');
+  // (On a narrow screen only the open version's tab shows: tapping it opens its menu, with the others.)
+  if (go && go.closest('#vtablist') && go.getAttribute('aria-pressed') === 'true' && narrowMQ.matches && $('vmoreBtn')) { togglePop($('vmenu'), $('vmoreBtn')); return; }
   if (go) { closePops(); openVersion(go.dataset.vgo); const t = $('vtablist').querySelector('[data-vgo="' + CSS.escape(cv.current) + '"]'); if (t) t.focus(); return; }
   if (e.target.closest('#vmoreBtn')) { togglePop($('vmenu'), $('vmoreBtn')); return; }
   if (e.target.closest('#vaddBtn')) { togglePop($('vnew'), $('vaddBtn')); return; }
@@ -791,7 +794,8 @@ function togglePop(pop, btn) {
   closePops();
   if (open) { pop.hidden = false; btn.setAttribute('aria-expanded', 'true'); if (pop === $('hlpop')) hlFill(); if (pop === $('vmenu')) vmenuFill(); if (pop === $('vnew')) vnewFill(); if (pop === $('snapnew')) snapFill(); placePop(pop); }
 }
-$('moreBtn').onclick = () => togglePop($('more'), $('moreBtn'));
+// (Highlighting on: the menu says exports are shaded, with a way to turn it off.)
+$('moreBtn').onclick = () => { $('hlNote').hidden = !(cv && !viewing && cv.highlight && cv.highlight.on); togglePop($('more'), $('moreBtn')); };
 $('hlBtn').onclick = () => togglePop($('hlpop'), $('hlBtn'));
 // A click inside a panel that redrew itself (colours, periods) has a target no longer on the page: not an outside click.
 document.addEventListener('click', (e) => { if (e.target.isConnected && !e.target.closest('.menu')) closePops(); });
@@ -877,6 +881,9 @@ $('more').addEventListener('click', async (e) => {
   switch (b.dataset.do) {
     case 'redo': closePops(); $('redo').click(); return;
     case 'refresh': closePops(); refresh(); return;
+    case 'hloff': closePops(); hlState().on = false; hlChanged('Highlighting off'); announce('Highlighting is off'); return;
+    case 'import': closePops(); $('open').click(); return;
+    case 'importDrive': { closePops(); const got = await fromDrive(); if (got) importInto(got.name, got.bytes); return; }
     case 'publish': closePops(); publishSheet.open($('moreBtn')); return;
     case 'share': closePops(); shareNow(); return;
     case 'style': closePops(); $('styleBtn').click(); return;
@@ -1018,15 +1025,15 @@ async function refresh() {
   if (dirty) await save();
   if (dirty) return;     // not saved: keep what's here
   const btn = $('refreshBtn'); btn.classList.add('spin'); btn.disabled = true;
-  working('Refreshing…');
+  working('Checking for updates…');
   try {
     // (a copy in this browser opens as at the start: its first CV may still be the sample, not saved yet)
     const r = cvId && storage.kind !== 'local' ? await storage.openCv(cvId) : await storage.open();
     // (the daily check is marked done, so it doesn't run again on top of this one)
     if (r.cv) { localStorage.setItem('vita.orcid.' + (storage.currentId ? storage.currentId() || 'local' : 'local'), today()); show(r.cv, r.where); }
-    finished('Refreshed');
+    finished('Up to date');
     await orcidDaily(true);
-  } catch (e) { status('Couldn’t refresh: ' + e.message, 'bad'); }
+  } catch (e) { status('Couldn’t check for updates: ' + e.message, 'bad'); }
   btn.classList.remove('spin'); btn.disabled = false;
 }
 $('refreshBtn').addEventListener('click', refresh);
@@ -1118,9 +1125,13 @@ $('cvmenu').addEventListener('click', async (e) => {
 
 // New CV: a sheet (× · New CV · Create CV). Sections ready to fill, a copy, or an import.
 const TEMPLATES = {
-  faculty: [['Areas of Specialization', 'text'], ['Areas of Competence', 'text'], ['Employment', 'entries'], ['Education', 'entries'], ['Publications', 'publications'],
+  faculty: [['Research Interests', 'text'], ['Employment', 'entries'], ['Education', 'entries'], ['Publications', 'publications'],
+    ['Talks', 'talks'], ['Grants & Awards', 'entries'], ['Teaching', 'list'], ['Student Supervision', 'list'], ['Service', 'list'], ['Refereeing', 'list'],
+    ['Professional Memberships', 'list'], ['References', 'text']],
+  // (Philosophy's job market asks for areas of specialization and competence first.)
+  philosophy: [['Areas of Specialization', 'text'], ['Areas of Competence', 'text'], ['Employment', 'entries'], ['Education', 'entries'], ['Publications', 'publications'],
     ['Talks', 'talks'], ['Grants & Awards', 'entries'], ['Teaching', 'list'], ['Service', 'list'], ['Refereeing', 'list'], ['References', 'text']],
-  grad: [['Areas of Specialization', 'text'], ['Areas of Competence', 'text'], ['Education', 'entries'], ['Dissertation', 'text'], ['Publications', 'publications'],
+  grad: [['Research Interests', 'text'], ['Education', 'entries'], ['Dissertation', 'text'], ['Publications', 'publications'],
     ['Works in Progress', 'publications'], ['Talks', 'talks'], ['Teaching', 'list'], ['Awards', 'entries'], ['References', 'text']],
   // A narrative CV, as UK and European funders ask for (UKRI's Résumé for Research and Innovation): prose, with short lists of posts.
   narrative: [['Personal statement', 'text'], ['Employment', 'entries'], ['Education', 'entries'], ['Contributions to knowledge', 'text'],
@@ -1249,7 +1260,7 @@ function styleNews() {
   }, 'Update');
 }
 // A CV with a template's sections, empty, ready to fill.
-const templateSections = (t) => TEMPLATES[t].map(([title, kind]) => ({ id: slugify(title), title, kind, items: [], ...(kind === 'talks' ? { order: 'date' } : {}) }));
+const templateSections = (t) => TEMPLATES[t].map(([title, kind]) => ({ id: slugify(title), title, kind, items: [], ...(kind === 'talks' ? { order: 'date' } : {}), ...(kind === 'entries' || kind === 'publications' ? { keepDate: true } : {}) }));
 function blankCv(t = 'faculty') {
   return { version: 2, person: { name: '', citeName: '', address: [], email: '', website: '' }, style: defaultStyle(), sections: templateSections(t) };
 }
@@ -1278,7 +1289,7 @@ function showSetup() {
     '</div></fieldset>' +
     '<fieldset class="stmpl"><legend>Or start with empty sections, in the usual order for</legend>' +
     '<div class="tmpl" role="radiogroup" aria-label="Sections for">' +
-    [['faculty', 'Academic faculty'], ['grad', 'Graduate student'], ['short', 'Short CV'], ['narrative', 'Narrative CV'], ['empty', 'No sections']].map(([v, l], i) =>
+    [['faculty', 'Academic faculty'], ['grad', 'Graduate student'], ['philosophy', 'Philosophy (AOS/AOC)'], ['short', 'Short CV'], ['narrative', 'Narrative CV'], ['empty', 'No sections']].map(([v, l], i) =>
       '<label><input type="radio" name="stTmpl" value="' + v + '"' + (i ? '' : ' checked') + '><span>' + l + '</span></label>').join('') + '</div>' +
     '<p class="secprev" id="stPrev">' + stPrev('faculty') + '</p>' +
     '<button type="button" class="b" data-start="blank">Start with these sections</button></fieldset></section>';

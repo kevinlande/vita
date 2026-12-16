@@ -5,14 +5,14 @@
 //   inspector - the fields of whatever is selected, or a form (add a presentation, settings)
 // The same selection drives click-to-edit on the page view (main.js).
 
-import { dashDate, KINDS, formatPub, blankItem, newId, slug, sortNewestFirst, isLit, lastKey, today, inlineSep, splitInlineSection, secTitle } from './model.js?v=2026-12-15.02';
-import { toPlain, toHtml } from './text.js?v=2026-12-15.02';
-import { parsePub } from './importtex.js?v=2026-12-15.02';
-import { cleanOrcid, crossrefWork, toRef, normDoi } from './orcid.js?v=2026-12-15.02';
-import { knownKind } from './importfind.js?v=2026-12-15.02';
-import { icon, KIND_ICON } from './icons.js?v=2026-12-15.02';
-import { currentVersion, inVersion, setIn, talkIn, counts, isFirst } from './versions.js?v=2026-12-15.02';
-import { runAt, places, moveTo, stepItem, stepRun, drop } from './groups.js?v=2026-12-15.02';
+import { dashDate, KINDS, formatPub, blankItem, newId, slug, sortNewestFirst, isLit, lastKey, today, inlineSep, splitInlineSection, secTitle } from './model.js?v=2026-12-16.01';
+import { toPlain, toHtml } from './text.js?v=2026-12-16.01';
+import { parsePub } from './importtex.js?v=2026-12-16.01';
+import { cleanOrcid, crossrefWork, toRef, normDoi } from './orcid.js?v=2026-12-16.01';
+import { knownKind } from './importfind.js?v=2026-12-16.01';
+import { icon, KIND_ICON } from './icons.js?v=2026-12-16.01';
+import { currentVersion, inVersion, setIn, talkIn, counts, isFirst } from './versions.js?v=2026-12-16.01';
+import { runAt, places, moveTo, stepItem, stepRun, drop } from './groups.js?v=2026-12-16.01';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const LABELS = {
@@ -33,7 +33,9 @@ const thisYM = () => today().slice(0, 7);
 const short = (t, n = 60) => { t = String(t || ''); return t.length > n ? t.slice(0, n - 1) + '…' : t; };
 // Where the eye puts things: "print", or the open version when there are several.
 let where = null;
-const hidTag = (hidden) => hidden ? '<span class="bd hidtag">' + (where ? 'Left out' : 'Hidden') + '</span>' : '';
+const hidTag = (hidden) => hidden ? '<span class="bd hidtag">Left out</span>' : '';
+// One wording everywhere: "Leave out of" / "Put back in" the open version, or "the CV" when there's one.
+const whereName = () => where || 'the CV';
 
 export function summary(it, kind, cv) {
   const main = kind === 'publications' ? toPlain(formatPub(it, cv.person.citeName)) : toPlain(it.text);
@@ -80,8 +82,9 @@ function hlSelect(it) {
     '>Always highlight it</option><option value="off"' + (v === 'off' ? ' selected' : '') + '>Never highlight it</option></select></label>';
 }
 function eyeBtn(hidden, what) {
-  const t = where ? (hidden ? 'Left out of ' + where + '. Put it in' : 'In ' + where + '. Leave it out') : (hidden ? 'Hidden from the printed CV. Show it' : 'Shown in the printed CV. Hide it');
-  return '<button type="button" class="eye" data-act="eye" aria-pressed="' + (!hidden) + '" aria-label="Show ' + esc(what) + (where ? ' in ' + esc(where) : ' in print') + '" title="' + esc(t) + '">' + icon(hidden ? 'eyeOff' : 'eye') + '</button>';
+  // (Says what a press does now; data-on: shown.)
+  const t = hidden ? 'Put ' + what + ' back in ' + whereName() : 'Leave ' + what + ' out of ' + whereName();
+  return '<button type="button" class="eye" data-act="eye" data-on="' + (!hidden) + '" aria-label="' + esc(t) + '" title="' + esc(hidden ? 'Left out of ' + whereName() + '. Put it back in' : 'Leave it out of ' + whereName()) + '">' + icon(hidden ? 'eyeOff' : 'eye') + '</button>';
 }
 function grip(what, can) {
   return can ? '<button type="button" class="grip" data-drag aria-label="Move ' + esc(what) + ' (arrow keys)" title="Drag to move, or use the arrow keys">' + icon('grip') + '</button>' : '<span class="grip-sp"></span>';
@@ -210,8 +213,11 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
     curSec();
     // Every section is in the column; one that's hidden (or left out of this version) is faded.
     const shown = cv.sections.filter((s) => (f ? secMatches(s, f) : true));
-    if (!shown.length) return '<div class="iempty"><p>' + (f ? 'Nothing matches “' + esc(filter) + '”.' : 'No sections yet.') + '</p></div>';
-    return shown.map((s) => listSection(cv, s, f)).join('');
+    // (A CV with no entries yet: a way to bring in the CV they have, besides filling it by hand.)
+    const none = !f && !cv.sections.some((s) => s.items.length);
+    const offer = none ? '<div class="iempty importoffer"><p>Have a CV already? Bring its entries in, then check them.</p><button type="button" class="b" data-act="import-cv">Import a file (PDF, Word, .tex)…</button></div>' : '';
+    if (!shown.length) return offer + '<div class="iempty"><p>' + (f ? 'Nothing matches “' + esc(filter) + '”.' : 'No sections yet.') + '</p></div>';
+    return offer + shown.map((s) => listSection(cv, s, f)).join('');
   }
   function listSection(cv, s, f) {
     const lit = litCount(s, cv), talks = s.kind === 'talks', hid = 'lt-' + esc(s.id);
@@ -292,7 +298,7 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
     const si = selIndex(s), it = si >= 0 ? items[si] : null;
     const grp = toPlain((it ? it.group : items.length ? items[items.length - 1].group : '') || '');
     return '<div class="addmenu" role="menu" aria-label="Add to ' + esc(title) + '">' +
-      mi('am-entry', 'entry', 'Entry', it ? 'After the selected entry' : 'At the top of ' + title) + '<div class="amsep" role="separator"></div>' +
+      mi('am-entry', 'entry', 'Entry', s.keepDate ? 'In its place by date, once it has one' : it ? 'After the selected entry' : 'At the top of ' + title) + '<div class="amsep" role="separator"></div>' +
       mi('am-group', 'group', 'Group', 'A bold heading with entries under it, e.g. Degrees') +
       mi('am-sub', 'subgroup', 'Subgroup', it ? 'An italic heading over the selected entry' + (grp ? ' in ' + grp : '') : grp ? 'An italic heading at the end of ' + grp : 'An italic heading over entries') + '</div>';
   }
@@ -414,8 +420,12 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
       '<div class="two"><label class="fld"><span>Kind</span><select data-s="kind"' + (s.kind === 'talks' ? ' disabled' : '') + '>' + kinds + '</select></label>' +
       (s.kind === 'entries' ? '<label class="fld"><span>Date column</span><select data-s="dateWidth"><option value="">Narrow</option><option value="60"' + (s.dateWidth === 60 ? ' selected' : '') + '>Wide, indented</option></select></label>' : '') + '</div>' +
       '<label class="chk"><input type="checkbox" data-s="columns"' + (s.columns ? ' checked' : '') + '> Two columns</label>' +
-      (s.kind === 'text' ? '' : '<div class="fld"><span>Order</span><div class="acts">' + btn('sort', s.kind === 'talks' ? 'Order talks by their latest presentation' : 'Sort newest first', 'sort') +
-        '</div><p class="hint">Sorts once; drag the entries to change it after.</p></div>') +
+      // (Entries and publications can stay in date order: an entry moves to its place once its date is typed.)
+      (s.kind === 'text' ? '' : '<div class="fld"><span>Order</span>' +
+        (s.kind === 'entries' || s.kind === 'publications' ? '<label class="chk"><input type="checkbox" data-s="keepDate"' + (s.keepDate ? ' checked' : '') + '> Keep in date order, newest first</label>' : '') +
+        (s.keepDate ? '<p class="hint">An entry moves to its place when its date is filled in. Untick to order them by hand.</p></div>'
+          : '<div class="acts">' + btn('sort', s.kind === 'talks' ? 'Order talks by their latest presentation' : 'Sort newest first', 'sort') +
+          '</div><p class="hint">Sorts once; drag the entries to change it after.</p></div>')) +
       (s.kind === 'list' ? '<div class="two"><label class="chk"><input type="checkbox" data-s="inline"' + (s.inline ? ' checked' : '') + '> On one line in the CV</label>' +
         '<label class="fld"><span>Between entries</span><select data-s="sep"' + (s.inline ? '' : ' disabled') + '><option value="; "' + (inlineSep(s) === '; ' ? ' selected' : '') + '>Semicolon (A; B)</option>' +
         '<option value=", "' + (inlineSep(s) === ', ' ? ' selected' : '') + '>Comma (A, B)</option></select></label></div>' : '') +
@@ -435,7 +445,7 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
   // Show or hide it, always beside Delete (on a phone the details are the only place to do it from
   // the page). In a version other than the first, leaving out is the usual wish; deleting removes it everywhere.
   function delActs(cv, hidden, act, label) {
-    if (!where || isFirst(cv)) return btn('leave-out', hidden ? (where ? 'Put it back in ' + esc(where) : 'Show in print') : (where ? 'Leave out of ' + esc(where) : 'Hide from print'), hidden ? 'eye' : 'eyeOff') +
+    if (!where || isFirst(cv)) return btn('leave-out', hidden ? 'Put it back in ' + esc(whereName()) : 'Leave out of ' + esc(whereName()), hidden ? 'eye' : 'eyeOff') +
       btn(act, label, 'trash', 'danger ghost');
     return btn('leave-out', hidden ? 'Put it back in ' + esc(where) : 'Leave out of ' + esc(where), hidden ? 'eye' : 'eyeOff') +
       btn(act, label + ' from all versions', 'trash', 'danger ghost');
@@ -674,6 +684,16 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
     if (t.dataset.s === 'kind') { convertKind(s, t.value); change(); render(); return; }
     if (t.dataset.s === 'dateWidth') { if (t.value) s.dateWidth = 60; else delete s.dateWidth; change(); return; }
     if (t.dataset.s === 'columns') { if (t.checked) s.columns = 2; else delete s.columns; change(); return; }
+    if (t.dataset.s === 'keepDate') {
+      if (t.checked) { s.keepDate = true; s.items = sortNewestFirst(s.items); } else delete s.keepDate;
+      change(t.checked ? 'Kept in date order' : 'Ordered by hand'); refocus = '#insp [data-s="keepDate"]'; render(); return;
+    }
+    // A date filled in, in a section kept in date order: the entry moves to its place.
+    if ((t.dataset.f === 'date' || t.dataset.f === 'year') && s.keepDate) {
+      const it = itemOf(t, s), was = s.items.map((x) => x.id).join();
+      s.items = sortNewestFirst(s.items);
+      if (it && s.items.map((x) => x.id).join() !== was) { change(); render(); showRow(it.id); announce('Moved to its place by date'); }
+    }
     if (t.dataset.s === 'inline') { if (t.checked) { s.inline = true; delete s.columns; } else { delete s.inline; delete s.sep; } change(); render(); return; }
     if (t.dataset.s === 'sep') { s.sep = t.value; change(); return; }
     if (t.dataset.e === 'refereed' || t.dataset.e === 'format') {
@@ -769,10 +789,14 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
         if (!title) { input.focus(); announce('Type a name for the section first.'); return; }
         let id = slug(title) || 'section'; while (cv.sections.some((x) => x.id === id)) id += '-2';
         const kind = side.querySelector('[data-newsec-kind]').value || 'entries';
-        cv.sections.push({ id, title, kind, items: [], ...(kind === 'talks' ? { order: 'date' } : {}) });
+        cv.sections.push({ id, title, kind, items: [], ...(kind === 'talks' ? { order: 'date' } : {}), ...(kind === 'entries' || kind === 'publications' ? { keepDate: true } : {}) });
         newSec = false; setSel(null); cur = id; change('Added “' + title + '”');
-        refocus = '#side [data-key="' + id + '"] [data-act="pick"]'; render(); return;
+        refocus = '#side [data-key="' + id + '"] [data-act="pick"]'; render();
+        // (The new, empty section is at the end of the list: brought into view.)
+        requestAnimationFrame(() => { const h = list.querySelector('[data-key="lh-' + CSS.escape(id) + '"]'); if (h) h.scrollIntoView({ block: 'start' }); });
+        return;
       }
+      case 'import-cv': document.getElementById('open').click(); return;
       case 'back-side': ws.dataset.pane = 'side'; render(); return;
       case 'back-main': ws.dataset.pane = 'main'; render(); return;
       case 'deselect': {
@@ -899,7 +923,7 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
         const r = resolve(); if (!r) return;
         const out = toggleHidden(r);
         refocus = '#insp [data-act="leave-out"]';
-        change(where ? (out ? 'Left out of ' : 'Put back in ') + where : out ? 'Hidden from print' : 'Shown in print'); render(); return;
+        change((out ? 'Left out of ' : 'Put back in ') + whereName()); render(); return;
       }
       case 'dup': {
         const it = itemOf(b, s); const c = { ...JSON.parse(JSON.stringify(it)), id: newId(), added: today() };
@@ -1129,7 +1153,7 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
   function act(what) {
     const r = resolve(); const x = r.ev || r.item || r.talk; if (!x) return;
     if (what === 'edit') { ws.dataset.pane = 'insp'; render(); focusInsp(); return; }
-    if (what === 'hide') { const h = toggleHidden(r); change(where ? (h ? 'Left out of ' : 'Put back in ') + where : h ? 'Hidden from print' : 'Shown in print'); render(); return; }
+    if (what === 'hide') { const h = toggleHidden(r); change((h ? 'Left out of ' : 'Put back in ') + whereName()); render(); return; }
     if (what === 'hl') {
       // Turn this entry's highlight the other way. Back to "by date" when that already gives it.
       const kind = r.ev ? 'talks' : r.s.kind, cv = getCv();

@@ -1,4 +1,4 @@
-import { boldSelf, meFinder, pubVenue, visibleSections } from './model.js?v=2026-12-15.02';
+import { boldSelf, meFinder, pubVenue, visibleSections } from './model.js?v=2026-12-16.01';
 // CV styles: the presets, the options a style is made of, and the pieces of text that
 // change with them (references, refereed marks). Used by render.js (page and PDF),
 // docx.js (Word) and tex.js (.tex), and by the Style panel.
@@ -35,10 +35,10 @@ export const OPTIONS = [
 
 export const PRESETS = [
   // (v2: publications and plain lists start at the main column, not indented as a LaTeX list.)
-  { id: 'margin', v: 2, what: 'Publications and plain lists start at the main column, in line with your other entries, instead of indented.', name: 'Margin', sub: 'Headings in the margin, in small caps: your LaTeX CV.',
+  { id: 'margin', v: 2, what: 'Publications and plain lists start at the main column, in line with your other entries, instead of indented.', name: 'Margin', sub: 'Headings in the margin, in small caps, like a classic LaTeX CV.',
     credit: 'Based on the LaTeX CV by Theodore P. Pavlic (© 2007–2011).',
     o: { header: 'split', heads: 'margin', dates: 'left', aos: 'section', density: 'normal', font: 'lm', fontSize: 10, accent: 'none', cite: 'apa', me: 'bold', ref: 'star', footer: 'full', indent: 'flush' } },
-  { id: 'market', v: 1, name: 'Centred, AOS first', sub: 'Centred name, AOS/AOC first, ruled headings, dates right.',
+  { id: 'market', v: 1, name: 'Centred, areas first', sub: 'Centred name, then areas of specialization and competence (AOS/AOC), ruled headings, dates right.',
     o: { header: 'center', heads: 'ruled', dates: 'right', aos: 'top', density: 'normal', font: 'times', fontSize: 11, accent: 'none', cite: 'title', me: 'plain', ref: 'word', footer: 'num', indent: 'list' } },
   { id: 'humanities', v: 1, name: 'Humanities', sub: 'Centred capitals, Garamond, Chicago references.',
     o: { header: 'center', heads: 'caps', dates: 'left', aos: 'top', density: 'airy', font: 'garamond', fontSize: 12, accent: 'none', cite: 'chicago', me: 'plain', ref: 'word', footer: 'num', indent: 'list' } },
