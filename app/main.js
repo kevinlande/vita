@@ -1,35 +1,36 @@
 // Vita: open the CV (Drive, or ?local for a test copy in this browser), edit it,
 // preview it, save it, and export it.
-import { renderCv, printCss } from './render.js?v=2026-12-21.01';
-import { layPages, clearPages } from './pages.js?v=2026-12-21.01';
-import { toTexFile } from './tex.js?v=2026-12-21.01';
-import { importTex } from './importtex.js?v=2026-12-21.01';
-import { today, upgrade, rangePresets, isLit, HL_COLORS, hlHex } from './model.js?v=2026-12-21.01';
-import { makeAuth, makeDrive, store } from './google.js?v=2026-12-21.01';
-import { makeDriveStorage, makeLocalStorage, decode, FIRST_TITLE } from './storage.js?v=2026-12-21.01';
-import { toDocx } from './docx.js?v=2026-12-21.01';
-import { defaultStyle } from './importtex.js?v=2026-12-21.01';
-import { makeEditor } from './editor.js?v=2026-12-21.01';
-import { makeStylePanel } from './stylepanel.js?v=2026-12-21.01';
-import { resolveStyle, metrics, styleUpdate, updateStyle } from './cvstyle.js?v=2026-12-21.01';
-import { record, begin, backfill, takeBackfill } from './history.js?v=2026-12-21.01';
-import { ensureVersions, syncIn, currentVersion, isFirst, addVersion, removeVersion, setMode, forSave, exportName, versionFromSnapshot, snapshotOf } from './versions.js?v=2026-12-21.01';
-import { icon } from './icons.js?v=2026-12-21.01';
-import { docxLines } from './importdocx.js?v=2026-12-21.01';
-import { pdfLines } from './importpdf.js?v=2026-12-21.01';
-import { checkOrcid, suggestOrcid, orcidOk } from './orcid.js?v=2026-12-21.01';
-import { makeOrcidSheet } from './orcidsheet.js?v=2026-12-21.01';
-import { makeHelp } from './tour.js?v=2026-12-21.01';
-import { makeRail } from './rail.js?v=2026-12-21.01';
-import { makeSettings } from './settings.js?v=2026-12-21.01';
-import { makeSplash, remember, recent } from './splash.js?v=2026-12-21.01';
-import { texLines, isVitaTex } from './importtexlines.js?v=2026-12-21.01';
-import { makeReview } from './importreview.js?v=2026-12-21.01';
-import { mergeInto } from './importfind.js?v=2026-12-21.01';
-import { publishVersion, cvCss, isPublished, isLive, contentKey, pageAddress, driveLink } from './publish.js?v=2026-12-21.01';
-import { makePublishSheet, ghToken } from './publishsheet.js?v=2026-12-21.01';
-import { askConflict } from './conflict.js?v=2026-12-21.01';
-import { makeFitSheet, fitSummary } from './fitsheet.js?v=2026-12-21.01';
+import { renderCv, printCss } from './render.js?v=2026-12-21.02';
+import { layPages, clearPages } from './pages.js?v=2026-12-21.02';
+import { toTexFile } from './tex.js?v=2026-12-21.02';
+import { importTex } from './importtex.js?v=2026-12-21.02';
+import { today, upgrade, rangePresets, isLit, HL_COLORS, hlHex } from './model.js?v=2026-12-21.02';
+import { makeAuth, makeDrive, store } from './google.js?v=2026-12-21.02';
+import { makeDriveStorage, makeLocalStorage, decode, FIRST_TITLE } from './storage.js?v=2026-12-21.02';
+import { toDocx } from './docx.js?v=2026-12-21.02';
+import { defaultStyle } from './importtex.js?v=2026-12-21.02';
+import { makeEditor } from './editor.js?v=2026-12-21.02';
+import { makeStylePanel } from './stylepanel.js?v=2026-12-21.02';
+import { resolveStyle, metrics, styleUpdate, updateStyle } from './cvstyle.js?v=2026-12-21.02';
+import { makeTimeline } from './timeline.js?v=2026-12-21.02';
+import { record, begin, backfill, takeBackfill } from './history.js?v=2026-12-21.02';
+import { ensureVersions, syncIn, currentVersion, isFirst, addVersion, removeVersion, setMode, forSave, exportName, versionFromSnapshot, snapshotOf } from './versions.js?v=2026-12-21.02';
+import { icon } from './icons.js?v=2026-12-21.02';
+import { docxLines } from './importdocx.js?v=2026-12-21.02';
+import { pdfLines } from './importpdf.js?v=2026-12-21.02';
+import { checkOrcid, suggestOrcid, orcidOk } from './orcid.js?v=2026-12-21.02';
+import { makeOrcidSheet } from './orcidsheet.js?v=2026-12-21.02';
+import { makeHelp } from './tour.js?v=2026-12-21.02';
+import { makeRail } from './rail.js?v=2026-12-21.02';
+import { makeSettings } from './settings.js?v=2026-12-21.02';
+import { makeSplash, remember, recent } from './splash.js?v=2026-12-21.02';
+import { texLines, isVitaTex } from './importtexlines.js?v=2026-12-21.02';
+import { makeReview } from './importreview.js?v=2026-12-21.02';
+import { mergeInto } from './importfind.js?v=2026-12-21.02';
+import { publishVersion, cvCss, isPublished, isLive, contentKey, pageAddress, driveLink } from './publish.js?v=2026-12-21.02';
+import { makePublishSheet, ghToken } from './publishsheet.js?v=2026-12-21.02';
+import { askConflict } from './conflict.js?v=2026-12-21.02';
+import { makeFitSheet, fitSummary } from './fitsheet.js?v=2026-12-21.02';
 
 const $ = (id) => document.getElementById(id);
 // ?local: a test copy in this browser; ?sample: the made-up sample CV, kept in this browser apart from it.
@@ -81,6 +82,7 @@ function hlMark() {
 function step(from, to) {
   if (!from.length) return;
   if (!toastUndoFn && !$('toastUndo').hidden) $('toast').hidden = true;   // its Undo is spent
+  if (viewing && viewing.timeline) closeSnap(true);
   clearTimeout(typingTimer); pushUndo(); // fold in any typing first
   to.push(JSON.stringify(cv)); cv = JSON.parse(from.pop()); snapshot();
   editor.render(); preview(); renderTabs(); scheduleSave(); buttons();
@@ -91,7 +93,7 @@ let previewTimer, pageOf = null;   // what markPages lays the pages out with
 function preview() {
   const date = viewing ? viewing.snapshot.date : today(), shown = viewing ? viewing.cv : cv;
   $('paper').innerHTML = renderCv(shown, { date });
-  for (const el of $('paper').querySelectorAll('[data-id]')) { el.tabIndex = 0; el.setAttribute('role', 'button'); el.title = 'Select to edit'; }
+  if (!viewing) for (const el of $('paper').querySelectorAll('[data-id]')) { el.tabIndex = 0; el.setAttribute('role', 'button'); el.title = 'Select to edit'; }
   $('printcss').textContent = printCss(shown, date);
   const o = resolveStyle(shown.style || {}), m = metrics(o), pp = $('paper').style;
   $('paper').classList.toggle('a4', o.paper === 'a4');
@@ -471,6 +473,9 @@ function setPageW(px, save = true) {
 // The page fitted to its column's width (never larger than printed).
 function fitPage() {
   const ws = $('ws'), wrap = $('pagewrap');
+  if (ws.classList.contains('tlview') && pageOf && !narrowMQ.matches) {
+    ws.style.setProperty('--pz', String(Math.min(1, Math.max(.4, (wrap.clientWidth - 48) / (pageOf.m.page.w * 4 / 3))).toFixed(3))); return;
+  }
   if (ws.dataset.view !== 'both' || !pageOf) { ws.style.removeProperty('--pz'); return; }
   const w = pageOf.m.page.w * 4 / 3, room = (parseFloat(getComputedStyle(ws).getPropertyValue('--pagew')) || wrap.clientWidth) - 48;
   ws.style.setProperty('--pz', String(Math.min(1, Math.max(.4, room / w)).toFixed(3)));
@@ -707,9 +712,10 @@ async function loadSnaps() {
   editor.render();
 }
 function snapsHtml() {
-  if (!snaps.length) return '';
+  const tl = '<button type="button" class="nv tlnav" data-timeline' + (viewing && viewing.timeline ? ' aria-current="true"' : '') + ' title="Play back how your CV grew, year by year">' + icon('clock') + '<span class="t">Timeline</span></button>';
+  if (!snaps.length) return tl;
   const shown = snapsAll || snaps.length <= 4 ? snaps : snaps.slice(0, 3);
-  return '<div class="sidelbl"><span>Snapshots <span class="vcount">' + snaps.length + '</span></span></div><ul class="secs snaps">' +
+  return tl + '<div class="sidelbl"><span>Snapshots <span class="vcount">' + snaps.length + '</span></span></div><ul class="secs snaps">' +
     shown.map((x) => '<li><button type="button" class="nv snap" data-snap="' + escH(x.id) + '"' + (viewing && viewing.id === x.id ? ' aria-current="true"' : '') + ' title="' + escH(x.name + ', ' + fmtDate(x.date)) + '">' +
       icon('camera') + '<span class="t">' + escH(x.name) + '</span><span class="cnt">' + escH(fmtDate(x.date).replace(/,? \d{4}$/, (y) => (x.date.slice(0, 4) === today().slice(0, 4) ? '' : y))) + '</span></button></li>').join('') +
     (shown.length < snaps.length ? '<li><button type="button" class="nv snapmore" data-snapmore><span class="t">' + (snaps.length - shown.length) + ' more</span></button></li>' : '') + '</ul>';
@@ -744,6 +750,7 @@ async function openSnap(id) {
   try { body = await storage.readSnapshot(id); } catch (e) { toast('Couldn’t open it: ' + e.message, 7000); status('Couldn’t open it', 'bad'); return; }
   status(dirty ? 'Edited' : (local ? LOCAL_NAME : 'Saved'), dirty || local ? '' : 'ok');
   if (styling()) closeStyle();
+  if (viewing) closeSnap(true);
   editor.deselect();
   viewing = { id, snapshot: { ...body.snapshot, name: body.snapshot.name || meta.name, date: body.snapshot.date || meta.date }, cv: ensureVersions(upgrade(body.cv)) };
   $('ws').classList.add('snapview');
@@ -752,7 +759,8 @@ async function openSnap(id) {
 }
 function closeSnap(quiet) {
   if (!viewing) return;
-  const id = viewing.id; viewing = null;
+  const id = viewing.id, tl = viewing.timeline; viewing = null;
+  if (tl) { endTimeline(); preview(); editor.render(); if (!quiet) { setView(tl.back); const b = document.querySelector('#side [data-timeline]'); if (b) b.focus(); } return; }
   $('ws').classList.remove('snapview'); $('snapbar').hidden = true;
   preview(); editor.render();
   if (!quiet) { setView('page'); const b = document.querySelector('#side [data-snap="' + CSS.escape(id) + '"]'); if (b) b.focus(); }
@@ -802,6 +810,29 @@ $('side').addEventListener('click', (e) => {
   if (b) { if (viewing && viewing.id === b.dataset.snap) return; openSnap(b.dataset.snap); return; }
   if (e.target.closest('[data-snapmore]')) { snapsAll = true; editor.render(); const l = [...document.querySelectorAll('#side [data-snap]')]; if (l[3]) l[3].focus(); }
 });
+/* ---------------------------------------------------------------- the Timeline */
+// The CV played back year by year (timeline.js), on the page as a snapshot is: read-only, and
+// Export gives the CV as of the year shown.
+const timeline = makeTimeline({ bar: $('snapbar'), foot: $('tlfoot'), side: $('tlside'), announce, onClose: () => closeSnap(),
+  show: (name, then, y, now) => { viewing.cv = then; viewing.snapshot = { name, date: now ? today() : y + '-12-31' }; preview(); },
+  mark: (ids) => { const on = new Set(ids); for (const el of $('paper').querySelectorAll('.cv [data-id]')) if (on.has(el.dataset.id)) el.classList.add('tlnew'); },
+  goTo: (id) => {
+    const el = [...$('paper').querySelectorAll('.cv [data-id]')].find((x) => x.dataset.id === id); if (!el) return;
+    el.scrollIntoView({ block: 'center', behavior: LESS_MOTION.matches ? 'auto' : 'smooth' });
+    el.classList.remove('tlnew'); void el.offsetWidth; el.classList.add('tlnew');
+  } });
+function openTimeline() {
+  if (!cv || (viewing && viewing.timeline)) return;
+  if (viewing) closeSnap(true);
+  if (styling()) closeStyle();
+  editor.deselect();
+  viewing = { id: 'timeline', timeline: { back: $('ws').dataset.view }, snapshot: { name: 'today', date: today() }, cv };
+  $('ws').classList.add('snapview', 'tlview'); setView('page');
+  if (!timeline.open(cv, cv.versions.length > 1 ? currentVersion(cv).name : '')) { closeSnap(); toast('The Timeline plays your CV back by the dates on its entries: it needs dated entries from two years or more.', 7000); return; }
+  editor.render(); $('pagewrap').scrollTop = 0; $('tlfoot').querySelector('[data-tl="play"]').focus();
+}
+function endTimeline() { timeline.close(); $('ws').classList.remove('snapview', 'tlview'); }
+$('side').addEventListener('click', (e) => { if (e.target.closest('[data-timeline]')) openTimeline(); });
 // Escape closes the snapshot (after any open menu). Runs before the menus' own handler.
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && viewing && !sheetOpen() && !document.querySelector('.pop:not([hidden])') && !e.target.matches('input, textarea, select')) closeSnap(); }, true);
 
@@ -1100,6 +1131,7 @@ function cvMenuFill(id) {
   // (The open CV's menu also brings in a file: added to it, or a new CV, as the review offers.)
   const here = id === cvId || (!cvId && x.first);
   $('cvmenu').innerHTML = '<button type="button" data-cvdo="rename">Rename</button><button type="button" data-cvdo="dup">Duplicate</button>' +
+    (here ? '<button type="button" data-cvdo="timeline">Timeline…</button>' : '') +
     (here ? '<hr><button type="button" data-cvdo="import">Import a file (PDF, Word, .tex)…</button>' + (local ? '' : '<button type="button" data-cvdo="importDrive">Import from Google Drive…</button>') : '') +
     (!x.first && cvList.length > 1 ? '<hr><button type="button" class="danger" data-cvdo="del">Delete “' + escH(x.title) + '”</button>' : '');
 }
@@ -1140,6 +1172,7 @@ $('cvmenu').addEventListener('click', async (e) => {
   const id = cvMenuFor; closePops();
   const x = cvList.find((c) => c.id === id) || { id, title: titleOf(), first: true };
   switch (b.dataset.cvdo) {
+    case 'timeline': openTimeline(); break;
     case 'import': $('open').click(); break;
     case 'importDrive': { const got = await fromDrive(); if (got) importInto(got.name, got.bytes); break; }
     case 'rename': renamingCv = id; editor.render(); { const i = $('cvrename'); if (i) { i.focus(); i.select(); } } break;
@@ -1282,6 +1315,7 @@ async function makeCv(title, next) {
 
 /* ---------------------------------------------------------------- start */
 function show(next, where) {
+  if (viewing && viewing.timeline) endTimeline();
   cv = ensureVersions(upgrade(next)); viewing = null; $('ws').classList.remove('snapview'); $('snapbar').hidden = true;
   cvId = storage.currentId ? storage.currentId() : null; snapshot(); undo.length = redo.length = 0; buttons(); checkStale();
   base = forSave(cv); showRun++; setTimeout(lookBack, 4000);

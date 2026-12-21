@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="vita-version" content="2026-12-21.01">
+<meta name="vita-version" content="2026-12-21.02">
 <title>Vita</title>
 <meta name="description" content="Your CV as data: edit it, print it, export LaTeX.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Vita">
 <link rel="icon" href="app/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="app/icon-180.png">
-<link rel="stylesheet" href="app/style.css?v=2026-12-21.01">
-<script src="app/theme.js?v=2026-12-21.01"></script>
+<link rel="stylesheet" href="app/style.css?v=2026-12-21.02">
+<script src="app/theme.js?v=2026-12-21.02"></script>
 <style id="printcss"></style>
 <script src="config.js"></script>
 <script src="https://accounts.google.com/gsi/client" async></script>
@@ -37,7 +37,7 @@
   window.vitaLoadFail = fail;
 })();
 </script>
-<script type="module" src="app/main.js?v=2026-12-21.01" onerror="vitaLoadFail()"></script>
+<script type="module" src="app/main.js?v=2026-12-21.02" onerror="vitaLoadFail()"></script>
 </head>
 <body>
 <a class="skip" href="#list">Skip to entries</a>
@@ -144,10 +144,12 @@
         <button type="button" data-pt="down" title="Move down"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg><span class="sr-only">Move down</span></button>
       </div>
     </div>
+    <div id="tlfoot" class="tlfoot" role="group" aria-label="Play the Timeline" hidden></div>
   </section>
   <div id="inspGrip" class="inspgrip" role="separator" aria-orientation="vertical" aria-controls="insp" aria-label="Width of the details column" aria-valuemin="280" aria-valuemax="600" aria-valuenow="340" tabindex="0" title="Drag to resize; double-click for the usual width"></div>
   <aside id="insp" class="insp" aria-label="Details"></aside>
   <div id="sheetGrip" class="sheetgrip" role="separator" aria-orientation="horizontal" aria-controls="insp" aria-label="Height of the details panel" aria-valuemin="120" aria-valuenow="0" tabindex="0" title="Drag to raise or lower; double-click to raise all the way or back"></div>
+  <aside id="tlside" class="tlside" aria-label="What each year brought" hidden></aside>
 </main>
 <div class="menu cvmenuwrap"><div class="pop cvmenu" id="cvmenu" hidden></div></div>
 <input type="file" id="open" accept=".pdf,.docx,.tex,.json" hidden>

@@ -1263,3 +1263,63 @@ body.splashing { overflow: hidden; }
 .cfch { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
 .cfb { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; height: auto; min-height: 44px; padding: 9px 12px; text-align: left; white-space: normal; }
 .cfb span { font-weight: 400; font-size: 12.5px; color: var(--muted); }
+
+/* ---- the Timeline (timeline.js): the page as of a year, a slider under it, a panel beside it ---- */
+.nv.tlnav { width: 100%; flex: none; margin-top: 6px; }
+.ws.snapview.tlview:not(.styling) { grid-template-columns: 248px minmax(0, 1fr) 320px; }
+.ws.tlview > .inspgrip { display: none; }
+.ws.tlview .pagewrap .paper { zoom: var(--pz, .86); margin-top: 48px; }
+.tlfoot { display: flex; align-items: center; gap: 14px; padding: 8px 16px; background: var(--panel); border-top: 1px solid var(--line); }
+.tlbtns { display: flex; gap: 6px; flex: none; }
+.tlfoot .b.icon { width: 44px; height: 44px; border-radius: 10px; }
+.tlfoot .b:disabled { opacity: .45; cursor: default; }
+.tltrack { flex: 1; min-width: 0; }
+.tltrack input { display: block; width: 100%; height: 26px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+.tlticks { position: relative; height: 16px; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.tlticks span { position: absolute; transform: translateX(-50%); }
+.tlspeed select { height: 44px; border: 1px solid var(--line2); border-radius: 10px; background: var(--bg); color: var(--text); padding: 0 6px; }
+#tlWhen { font: 600 17px var(--serif); font-variant-numeric: tabular-nums; }
+.tlside { overflow-y: auto; background: var(--bg); border-left: 1px solid var(--line); padding: 16px 16px 24px; }
+.tlside h3 { margin: 18px 0 8px; font-size: 13.5px; font-weight: 600; }
+.tlside h3:first-child { margin-top: 0; }
+.tlside h4 { margin: 10px 0 2px; font-size: 12px; font-weight: 600; color: var(--muted); }
+.tlchart { display: flex; align-items: flex-end; height: 96px; border-bottom: 1px solid var(--line2); }
+.tlchart button { flex: 1; min-width: 0; height: 100%; display: flex; align-items: flex-end; padding: 0 1px; border: 0; background: none; cursor: pointer; }
+.tlchart i { flex: 1; max-width: 24px; margin: 0 auto; border-radius: 3px 3px 0 0; background: var(--line2); }
+.tlchart .past i { background: color-mix(in srgb, var(--accent) 50%, var(--bg)); }
+.tlchart .on i { background: var(--accent); }
+@media (hover: hover) { .tlchart button:hover { background: var(--hover); } }
+.tlax { display: flex; justify-content: space-between; margin-top: 4px; font-size: 11px; color: var(--muted); }
+.tltot { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0 0; }
+.tltot div { display: flex; flex-direction: column-reverse; justify-content: flex-end; }
+.tltot dt { font-size: 11.5px; line-height: 1.3; color: var(--muted); }
+.tltot dd { margin: 0; font: 600 20px var(--serif); font-variant-numeric: tabular-nums; }
+.tlwhat { list-style: none; margin: 0 -8px; padding: 0; }
+.tlwhat button { display: flex; gap: 8px; width: 100%; padding: 5px 8px; border: 0; border-radius: 7px; background: none; text-align: left; font-size: 12.5px; line-height: 1.4; cursor: pointer; }
+@media (hover: hover) { .tlwhat button:hover { background: var(--hover); } }
+.tlwhat .tlop { flex: none; width: 12px; text-align: center; font-weight: 600; color: var(--accent); }
+.tlwhat .tlt { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.tlwhat small { display: block; font-size: 11.5px; color: var(--muted); }
+.tlside .hint { margin: 0; }
+.tlside .tlnote { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--line); }
+/* What a year brought: a wash that fades (the paper is white in dark mode too). */
+@keyframes tlwash { 0%, 40% { background-color: #e2d6f4; box-shadow: 0 0 0 2px #e2d6f4; } 100% { background-color: transparent; box-shadow: 0 0 0 2px transparent; } }
+@media screen { .cv .tlnew { animation: tlwash 2.6s ease-out; } }
+@media screen and (prefers-reduced-motion: reduce) { .cv .tlnew { animation: none !important; background: #e2d6f4; } }
+@media (max-width: 1180px) and (min-width: 900px) { .ws.snapview.tlview:not(.styling) { grid-template-columns: 220px minmax(0, 1fr) 270px; } }
+@media (min-width: 900px) { .ws.rail.snapview.tlview:not(.styling) { grid-template-columns: 48px minmax(0, 1fr) 320px; } }
+@media (max-width: 1180px) and (min-width: 900px) { .ws.rail.snapview.tlview:not(.styling) { grid-template-columns: 48px minmax(0, 1fr) 270px; } }
+@media (max-width: 899px) {
+  .ws.snapview.tlview:not(.styling) { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
+  .ws.tlview:not([data-pane="main"]) > .tlside { display: none; }
+  .ws.tlview .mback { display: none; }
+  .tlside { border-left: 0; border-top: 1px solid var(--line); max-height: 30vh; padding: 10px 16px 14px; }
+  .tlside h3:first-child, .tlchart, .tlax, .tltot { display: none; }
+  .tlside h3 { margin-top: 0; }
+  .tlwhat button { min-height: 44px; align-items: center; }
+  .tlfoot { gap: 10px; padding: 6px 10px; }
+  .ws.tlview .pagewrap .paper { zoom: 1; margin-top: 0; }
+}
+@media (max-width: 599px) { .tlticks .tlx { display: none; } }
+@media (max-width: 480px) { .tlspeed { display: none; } #snapH span { display: none; } }
+@media print { .tlfoot, .tlside { display: none !important; } }
