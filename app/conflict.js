@@ -7,7 +7,8 @@ const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').
 function entries(cv) {
   const m = new Map();
   for (const s of (cv && cv.sections) || []) for (const it of s.items || []) {
-    const { hidden, ...rest } = it;
+    const { hidden, added, about, via, ...rest } = it;
+    if (rest.events) rest.events = rest.events.map(({ added: a, about: b, via: v, ...e }) => e);
     m.set(it.id, { title: String(it.title || it.text || it.what || '').replace(/[*_]/g, '').slice(0, 70), body: JSON.stringify(rest) });
   }
   return m;

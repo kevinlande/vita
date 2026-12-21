@@ -12,13 +12,14 @@
 //   cvs()               -> [{ id, title, first }]: every CV (cv.json first, then "<title>.vita.json")
 //   openCv(id)          -> { cv, where, id };  currentId()
 //   createCv(title, cv) -> { id, title }, beside the open one;  renameCv(id, title)
+//   backups()           -> [{ id, date }], the open CV's daily backups, oldest first (Drive only)
 //   readCv(id) -> a CV without opening it;  trashCv(id), untrashCv(id)
 // Drive, with limited access (drive.file): Vita sees only files it made and ones chosen in
 // the picker. cv.json is marked appProperties vita=cv; a daily backup goes in "Vita backups"
 // beside it (last 30 kept).
 // Local (?local): this browser only, seeded from data/cv.json, for trying things out.
 
-import { today } from './model.js?v=2026-12-16.04';
+import { today } from './model.js?v=2026-12-21.01';
 
 export const FILE = 'cv.json';
 export const APP_FOLDER = 'Vita';
@@ -130,6 +131,16 @@ export function makeDriveStorage(drive, memo) {
     seen = r.modifiedTime;
   }
 
+  // The daily backups of the open CV, oldest first: [{ id, date }] (read one with readCv).
+  async function backups() {
+    if (!folderId) return [];
+    const bf = await drive.folder(BACKUPS, folderId, false); if (!bf) return [];
+    const base = fileName === FILE ? 'cv' : fileName.replace(/\.vita\.json$/, '');
+    return (await drive.list(bf.id, base + ' '))
+      .filter((x) => x.name.slice(0, base.length + 1) === base + ' ' && /^ \d{4}-\d{2}-\d{2}\.json$/.test(x.name.slice(base.length)))
+      .map((x) => ({ id: x.id, date: x.name.slice(base.length + 1, -5) })).sort((a, b) => (a.date < b.date ? -1 : 1));
+  }
+
   // A version published as a PDF anyone with the link can see: made from its Word file, kept in
   // Vita's own folder; id: the file from last time, written over so the link stays the same.
   async function publishPdf(name, docx, id) {
@@ -225,7 +236,7 @@ export function makeDriveStorage(drive, memo) {
     return { name: doc.name, bytes: await drive.readBytes(doc.id) };
   }
 
-  return { open, setup, save, saveOut, publishPdf, unpublishPdf, deletePdf, pdfOf, readPicked, snapshots, saveSnapshot, readSnapshot, trashSnapshot,
+  return { open, setup, save, backups, saveOut, publishPdf, unpublishPdf, deletePdf, pdfOf, readPicked, snapshots, saveSnapshot, readSnapshot, trashSnapshot,
     cvs, openCv, readCv, createCv, renameCv, trashCv, untrashCv, currentId: () => fileId, pick: (what) => drive.pick(what), kind: 'drive' };
 }
 

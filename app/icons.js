@@ -25,6 +25,7 @@ const P = {
   subgroup: '<path d="M4 5h9" stroke-width="2.4"/><path d="M8 10h8" stroke-dasharray="2 2"/><path d="M11 14.5h9M11 19h7"/>',
   marker: '<path d="M14.5 3.5l6 6-7 7-6-6z"/><path d="M7.5 10.5L5 16l3 3 5.5-2.5"/><path d="M5 16l-2.5 2.5L4 20h3"/><path d="M14 21h7"/>',
   download: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
+  calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
   pencil: '<path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/>',
   up: '<path d="M12 19V5M6 11l6-6 6 6"/>',
   down: '<path d="M12 5v14M6 13l6 6 6-6"/>',

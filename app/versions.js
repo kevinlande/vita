@@ -17,7 +17,7 @@
 // syncIn() brings another version's in. The open version's own record may lag behind until
 // then: always read it through these functions.
 
-import { newId, sinceOut } from './model.js?v=2026-12-16.04';
+import { newId, sinceOut } from './model.js?v=2026-12-21.01';
 
 const clone = (x) => (x == null ? x : JSON.parse(JSON.stringify(x)));
 
@@ -180,5 +180,6 @@ export function versionFromSnapshot(cv, snap, name) {
 
 // What a snapshot holds: the whole CV as it is now, with the open version's name.
 export function snapshotOf(cv, name, date) {
-  return { snapshot: { name, date, version: currentVersion(cv).name, versionId: cv.current }, cv: forSave(cv) };
+  const { history, ...body } = forSave(cv);   // (the log of changes stays with the CV)
+  return { snapshot: { name, date, version: currentVersion(cv).name, versionId: cv.current }, cv: body };
 }

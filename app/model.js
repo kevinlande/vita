@@ -13,10 +13,10 @@
 //                        section.order: 'date' (one line per presentation) or 'talk' (grouped)
 // Every item may have group (bold heading, markdown) and subgroup (italic heading),
 // plus hidden (left out of the printed CV), hl (true/false: highlight always/never),
-// added (YYYY-MM-DD, when entered in Vita) and statusAt (YYYY-MM, when a reference's status changed).
+// added (YYYY-MM-DD, when it went on the CV; with about or via, see history.js) and statusAt (YYYY-MM, when a reference's status changed).
 // cv.highlight = { on, from: 'YYYY-MM', to: 'YYYY-MM', mode: 'started'|'active'|'added'|'picked', saved: [{name, from, to, mode}] }
 // ('picked': no date range, only entries highlighted by hand.)
-import { upgradeStyle } from './cvstyle.js?v=2026-12-16.04';
+import { upgradeStyle } from './cvstyle.js?v=2026-12-21.01';
 
 export const KINDS = {
   text: { label: 'Paragraph', fields: ['text'] },
@@ -344,7 +344,8 @@ export function isLit(item, kind, hl, now = thisMonth()) {
   const from = ym(hl.from), to = ym(hl.to);
   if (from == null || to == null) return false;
   const inR = (n) => n != null && n >= from && n <= to;
-  if (hl.mode === 'added') return inR(ym(item.added));
+  // (What came in from a file, or was there before dates were kept, isn't new work.)
+  if (hl.mode === 'added') return !item.about && !item.via && inR(ym(item.added));
   if (kind === 'publications') {
     if (item.statusAt && (!/^\d{4}/.test(item.year || '') || hl.mode !== 'started')) { if (inR(ym(item.statusAt))) return true; }
     if (!/^\d{4}/.test(item.year || '')) return /forthcoming|press/i.test(item.year || '') ? inR(now) : false;

@@ -1,34 +1,35 @@
 // Vita: open the CV (Drive, or ?local for a test copy in this browser), edit it,
 // preview it, save it, and export it.
-import { renderCv, printCss } from './render.js?v=2026-12-16.04';
-import { layPages, clearPages } from './pages.js?v=2026-12-16.04';
-import { toTexFile } from './tex.js?v=2026-12-16.04';
-import { importTex } from './importtex.js?v=2026-12-16.04';
-import { today, upgrade, rangePresets, isLit, HL_COLORS, hlHex } from './model.js?v=2026-12-16.04';
-import { makeAuth, makeDrive, store } from './google.js?v=2026-12-16.04';
-import { makeDriveStorage, makeLocalStorage, decode, FIRST_TITLE } from './storage.js?v=2026-12-16.04';
-import { toDocx } from './docx.js?v=2026-12-16.04';
-import { defaultStyle } from './importtex.js?v=2026-12-16.04';
-import { makeEditor } from './editor.js?v=2026-12-16.04';
-import { makeStylePanel } from './stylepanel.js?v=2026-12-16.04';
-import { resolveStyle, metrics, styleUpdate, updateStyle } from './cvstyle.js?v=2026-12-16.04';
-import { ensureVersions, syncIn, currentVersion, isFirst, addVersion, removeVersion, setMode, forSave, exportName, versionFromSnapshot, snapshotOf } from './versions.js?v=2026-12-16.04';
-import { icon } from './icons.js?v=2026-12-16.04';
-import { docxLines } from './importdocx.js?v=2026-12-16.04';
-import { pdfLines } from './importpdf.js?v=2026-12-16.04';
-import { checkOrcid, suggestOrcid, orcidOk } from './orcid.js?v=2026-12-16.04';
-import { makeOrcidSheet } from './orcidsheet.js?v=2026-12-16.04';
-import { makeHelp } from './tour.js?v=2026-12-16.04';
-import { makeRail } from './rail.js?v=2026-12-16.04';
-import { makeSettings } from './settings.js?v=2026-12-16.04';
-import { makeSplash, remember, recent } from './splash.js?v=2026-12-16.04';
-import { texLines, isVitaTex } from './importtexlines.js?v=2026-12-16.04';
-import { makeReview } from './importreview.js?v=2026-12-16.04';
-import { mergeInto } from './importfind.js?v=2026-12-16.04';
-import { publishVersion, cvCss, isPublished, isLive, contentKey, pageAddress, driveLink } from './publish.js?v=2026-12-16.04';
-import { makePublishSheet, ghToken } from './publishsheet.js?v=2026-12-16.04';
-import { askConflict } from './conflict.js?v=2026-12-16.04';
-import { makeFitSheet, fitSummary } from './fitsheet.js?v=2026-12-16.04';
+import { renderCv, printCss } from './render.js?v=2026-12-21.01';
+import { layPages, clearPages } from './pages.js?v=2026-12-21.01';
+import { toTexFile } from './tex.js?v=2026-12-21.01';
+import { importTex } from './importtex.js?v=2026-12-21.01';
+import { today, upgrade, rangePresets, isLit, HL_COLORS, hlHex } from './model.js?v=2026-12-21.01';
+import { makeAuth, makeDrive, store } from './google.js?v=2026-12-21.01';
+import { makeDriveStorage, makeLocalStorage, decode, FIRST_TITLE } from './storage.js?v=2026-12-21.01';
+import { toDocx } from './docx.js?v=2026-12-21.01';
+import { defaultStyle } from './importtex.js?v=2026-12-21.01';
+import { makeEditor } from './editor.js?v=2026-12-21.01';
+import { makeStylePanel } from './stylepanel.js?v=2026-12-21.01';
+import { resolveStyle, metrics, styleUpdate, updateStyle } from './cvstyle.js?v=2026-12-21.01';
+import { record, begin, backfill, takeBackfill } from './history.js?v=2026-12-21.01';
+import { ensureVersions, syncIn, currentVersion, isFirst, addVersion, removeVersion, setMode, forSave, exportName, versionFromSnapshot, snapshotOf } from './versions.js?v=2026-12-21.01';
+import { icon } from './icons.js?v=2026-12-21.01';
+import { docxLines } from './importdocx.js?v=2026-12-21.01';
+import { pdfLines } from './importpdf.js?v=2026-12-21.01';
+import { checkOrcid, suggestOrcid, orcidOk } from './orcid.js?v=2026-12-21.01';
+import { makeOrcidSheet } from './orcidsheet.js?v=2026-12-21.01';
+import { makeHelp } from './tour.js?v=2026-12-21.01';
+import { makeRail } from './rail.js?v=2026-12-21.01';
+import { makeSettings } from './settings.js?v=2026-12-21.01';
+import { makeSplash, remember, recent } from './splash.js?v=2026-12-21.01';
+import { texLines, isVitaTex } from './importtexlines.js?v=2026-12-21.01';
+import { makeReview } from './importreview.js?v=2026-12-21.01';
+import { mergeInto } from './importfind.js?v=2026-12-21.01';
+import { publishVersion, cvCss, isPublished, isLive, contentKey, pageAddress, driveLink } from './publish.js?v=2026-12-21.01';
+import { makePublishSheet, ghToken } from './publishsheet.js?v=2026-12-21.01';
+import { askConflict } from './conflict.js?v=2026-12-21.01';
+import { makeFitSheet, fitSummary } from './fitsheet.js?v=2026-12-21.01';
 
 const $ = (id) => document.getElementById(id);
 // ?local: a test copy in this browser; ?sample: the made-up sample CV, kept in this browser apart from it.
@@ -191,6 +192,36 @@ $('ptools').addEventListener('click', (e) => {
 window.addEventListener('resize', () => markSel());
 
 /* ---------------------------------------------------------------- saving */
+// The CV as last saved (or opened): what each save is compared with, to date what's new and log
+// what changed (history.js). Not a step to undo.
+let base = null, showRun = 0;
+function quietly(f) {
+  const clean = lastSnap === JSON.stringify(cv);   // (typing not yet an undo step stays one)
+  f(); if (clean) snapshot();
+}
+// Once for a CV from before dates were kept: look back through its backups and snapshots.
+async function lookBack() {
+  const run = showRun; if (!cv || !base || (cv.history && cv.history.filled)) return;
+  const then = JSON.parse(JSON.stringify(base)), read = async (list, get) => {
+    const out = [];
+    for (let i = 0; i < list.length; i += 5) {
+      if (run !== showRun) return [];
+      const got = await Promise.all(list.slice(i, i + 5).map(async (x) => { try { return { date: x.date, cv: await get(x.id) }; } catch (e) { return null; } }));
+      out.push(...got.filter(Boolean));
+    }
+    return out;
+  };
+  let found;
+  try {
+    const backups = storage.backups ? await read(await storage.backups(), storage.readCv) : [];
+    const shots = storage.snapshots ? await read(await storage.snapshots(), async (id) => (await storage.readSnapshot(id)).cv) : [];
+    found = backfill(then, backups, shots, today());
+  } catch (e) { console.warn('Dates of entries:', e.message); return; }   // (tried again next time)
+  while (saving && run === showRun) await new Promise((r) => setTimeout(r, 200));
+  if (run !== showRun || !cv) return;
+  takeBackfill(base, found); quietly(() => takeBackfill(cv, found));
+  if (storage.kind === 'drive') scheduleSave(true);
+}
 let saveTimer = null, saving = false, again = false, dirty = false, loud = false;
 // (quiet: bookkeeping, like what was published, saved without "Edited" and "Saving…" over what's shown)
 function scheduleSave(quiet) {
@@ -202,15 +233,17 @@ async function save(force) {
   if (saving) { again = true; return; }
   saving = true; again = false; const show = loud; loud = false; if (show) working('Saving…');
   try {
-    await storage.save(forSave(cv), force === true);
-    dirty = false; if (show) status('Saved', 'ok'); checkStale(); publishSoon();
+    quietly(() => record(base, cv, today()));
+    const body = forSave(cv);
+    await storage.save(body, force === true);
+    base = body; dirty = false; if (show) status('Saved', 'ok'); checkStale(); publishSoon();
   } catch (e) {
     if (e.conflict) {
       // Changed elsewhere: say what differs, and let them choose (finding 24).
       status('Not saved', 'bad');
       let theirs = null; try { theirs = await storage.readCv(e.fileId); } catch { /* compared without it */ }
       const mine = forSave(cv), c = await askConflict($('conflict'), { when: e.when, mine, theirs });
-      if (c === 'mine') { saving = false; return save(true); }
+      if (c === 'mine') { if (theirs) base = ensureVersions(upgrade(theirs)); saving = false; return save(true); }
       if (c === 'both') {
         const title = titleOf() + ' (kept from ' + today() + ')';
         try { const r = await storage.createCv(title, { ...mine, title }); toast('Yours is kept as “' + r.title + '”, in your CVs.', 7000); }
@@ -1236,7 +1269,7 @@ async function createNewCv() {
 }
 // Save next as a new CV called title and open it. -> true when made.
 async function makeCv(title, next) {
-  next.title = title;
+  next.title = title; begin(ensureVersions(upgrade(next)), today());
   working('Making the CV…');
   try {
     if (dirty) await save();
@@ -1251,6 +1284,7 @@ async function makeCv(title, next) {
 function show(next, where) {
   cv = ensureVersions(upgrade(next)); viewing = null; $('ws').classList.remove('snapview'); $('snapbar').hidden = true;
   cvId = storage.currentId ? storage.currentId() : null; snapshot(); undo.length = redo.length = 0; buttons(); checkStale();
+  base = forSave(cv); showRun++; setTimeout(lookBack, 4000);
   $('ws').classList.remove('setting-up'); cvTools(true);
   if (wideMQ.matches && localStorage.getItem('vita.both') === '1' && $('ws').dataset.view === 'list') setView('both', true);
   editor.render(); preview();
@@ -1309,6 +1343,7 @@ function stPrev(t) { return TEMPLATES[t].length ? TEMPLATES[t].map((x) => x[0]).
 async function firstCv(next, from) {
   working('Setting up…');
   try {
+    begin(ensureVersions(upgrade(next)), today());
     const where = await storage.setup(setupFolder, forSave(ensureVersions(upgrade(next))));
     show(next, where); status(local ? LOCAL_NAME : 'Saved', local ? '' : 'ok');
     toast((from ? 'Made your CV from ' + from + '. ' : '') + 'It’s kept in ' + where + '.', 7000);

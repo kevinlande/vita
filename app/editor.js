@@ -5,16 +5,17 @@
 //   inspector - the fields of whatever is selected, or a form (add a presentation, settings)
 // The same selection drives click-to-edit on the page view (main.js).
 
-import { dashDate, KINDS, formatPub, blankItem, newId, slug, sortNewestFirst, sinceOut, isLit, lastKey, today, inlineSep, splitInlineSection, secTitle } from './model.js?v=2026-12-16.04';
-import { toPlain, toHtml } from './text.js?v=2026-12-16.04';
-import { parsePub } from './importtex.js?v=2026-12-16.04';
-import { cleanOrcid, crossrefWork, toRef, normDoi, authorList } from './orcid.js?v=2026-12-16.04';
-import { knownKind } from './importfind.js?v=2026-12-16.04';
-import { icon, KIND_ICON } from './icons.js?v=2026-12-16.04';
-import { currentVersion, inVersion, setIn, talkIn, counts, isFirst } from './versions.js?v=2026-12-16.04';
-import { runAt, places, moveTo, stepItem, stepRun, drop } from './groups.js?v=2026-12-16.04';
-import { FIELDSETS, MORE, fieldsetOf, applyParts, splitEntry } from './parts.js?v=2026-12-16.04';
-import { PUB_TYPES, inBook, isBook, authorMatches, formatPubStyled } from './cvstyle.js?v=2026-12-16.04';
+import { dashDate, KINDS, formatPub, blankItem, newId, slug, sortNewestFirst, sinceOut, isLit, lastKey, today, inlineSep, splitInlineSection, secTitle } from './model.js?v=2026-12-21.01';
+import { toPlain, toHtml } from './text.js?v=2026-12-21.01';
+import { parsePub } from './importtex.js?v=2026-12-21.01';
+import { cleanOrcid, crossrefWork, toRef, normDoi, authorList } from './orcid.js?v=2026-12-21.01';
+import { knownKind } from './importfind.js?v=2026-12-21.01';
+import { icon, KIND_ICON } from './icons.js?v=2026-12-21.01';
+import { currentVersion, inVersion, setIn, talkIn, counts, isFirst } from './versions.js?v=2026-12-21.01';
+import { runAt, places, moveTo, stepItem, stepRun, drop } from './groups.js?v=2026-12-21.01';
+import { FIELDSETS, MORE, fieldsetOf, applyParts, splitEntry } from './parts.js?v=2026-12-21.01';
+import { addedText, setAdded } from './history.js?v=2026-12-21.01';
+import { PUB_TYPES, inBook, isBook, authorMatches, formatPubStyled } from './cvstyle.js?v=2026-12-21.01';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const LABELS = {
@@ -147,7 +148,7 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
   const keepFolded = () => localStorage.setItem('vita.folded', JSON.stringify([...folded]));
   let cur = null;   // the section picked in the sidebar (the list shows them all)
   let sel = null;   // { t: 'person' | 'item' | 'talk' | 'event' | 'add' | 'settings', sec, id, title }
-  let filter = '', newSec = false, refocus = null, listTimer = null, findTimer = null;
+  let dating = null, filter = '', newSec = false, refocus = null, listTimer = null, findTimer = null;
   // The Add menu that's open ({ sec, from: 'sec' | 'g', first }), a group or subgroup being named
   // ({ sec, lvl, group, before | after | retag }), and a heading being renamed ({ sec, lvl, first }).
   let addMenu = null, naming = null, renaming = null;
@@ -179,7 +180,7 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
     return { s };
   }
   function setSel(next) {
-    const r = resolve();
+    const r = resolve(); dating = null;
     if (sel && sel.t === 'item' && r.item && isBlank(r.item, r.s.kind) && !(next && next.t === 'item' && next.id === sel.id)) {
       r.s.items.splice(r.s.items.indexOf(r.item), 1); change(); announce('Removed the empty entry.');
     }
@@ -497,6 +498,12 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
     return btn('leave-out', hidden ? 'Put it back in ' + esc(where) : 'Leave out of ' + esc(where), hidden ? 'eye' : 'eyeOff') +
       btn(act, label + ' from all versions', 'trash', 'danger ghost');
   }
+  // When it went on the CV, with a way to put it right (kept by history.js).
+  function addedLine(x) {
+    const t = addedText(x);
+    if (dating === x.id) return '<div class="fld"><label for="addedOn">Went on your CV on</label><div class="mvrow"><input type="date" id="addedOn" data-added max="' + today() + '" value="' + esc(x.added || '') + '">' + btn('added-done', 'Done') + '</div></div>';
+    return t ? '<p class="addedl"><span>' + esc(t) + '</span> ' + '<button type="button" class="linkish" data-act="added-edit" aria-label="Change the date it went on your CV">Change</button></p>' : '';
+  }
   function renderInsp(cv) {
     const r = resolve();
     if (sel && sel.t === 'person') {
@@ -533,7 +540,7 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
         '</select><span class="hint" id="h-in">' + (pl.length ? 'Choose another to move the entry there. Add, rename or move groups in the list.' : 'Groups are headings over entries, such as Degrees: Add above the list makes one.') + '</span></label>';
       return ihead(toPlain(s.title), summary(it, s.kind, cv).main) +
         '<div class="iform" data-key="insp-' + it.id + '" data-sec="' + esc(s.id) + '" data-item="' + it.id + '">' +
-        (s.kind === 'publications' ? pasteBox() : '') + itemFields(it, s) + groupFields + hlSelect(it) + vchips(cv, it) +
+        (s.kind === 'publications' ? pasteBox() : '') + itemFields(it, s) + groupFields + hlSelect(it) + vchips(cv, it) + addedLine(it) +
         '<div class="acts sep">' + btn('dup', 'Duplicate', 'copy', 'ghost') + delActs(cv, !!it.hidden, 'del', 'Delete') + '</div></div>';
     }
     if (r.talk && sel.t === 'talk') {
@@ -555,7 +562,7 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
         '<label class="fld"><span>Event / place</span><textarea data-e="venue" rows="3">' + esc(ev.venue) + '</textarea></label>' +
         '<label class="fld"><span>With (co-presenters)</span><input type="text" data-e="with" value="' + esc(ev.with || '') + '"></label>' +
         '<label class="fld"><span>Title given here, if different</span><input type="text" data-e="title" value="' + esc(ev.title || '') + '"></label>' +
-        '<label class="chk"><input type="checkbox" data-e="refereed"' + (ev.refereed ? ' checked' : '') + '> Refereed</label>' + hlSelect(ev) + vchips(cv, ev) +
+        '<label class="chk"><input type="checkbox" data-e="refereed"' + (ev.refereed ? ' checked' : '') + '> Refereed</label>' + hlSelect(ev) + vchips(cv, ev) + addedLine(ev) +
         '<div class="fld"><label for="mv-' + ev.id + '">Belongs to the talk (pick another and press Move)</label><div class="mvrow"><input type="text" id="mv-' + ev.id + '" data-ev-move list="vita-talks" value="' + esc(talk.title) + '">' + btn('ev-move', 'Move') + '</div></div>' +
         '<div class="acts sep">' + delActs(cv, !!ev.hidden, 'ev-del', 'Delete') + '</div></div>';
     }
@@ -742,6 +749,7 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
       e.target.value = dashDate(e.target.value); e.target.dispatchEvent(new Event('input', { bubbles: true }));
     }
     const t = e.target; const s = secOf(t); if (!s) return;
+    if (t.matches('[data-added]')) { const r = resolve(), x = r.item || r.ev; if (x && x.added !== t.value && setAdded(x, t.value, today())) change(); return; }   // (no redraw: the date may be half typed)
     if (t.dataset.f === 'in') {
       const it = itemOf(t, s); if (!it) return;
       const [g, sg] = t.value.split('\u0001'); moveTo(s.items, it.id, g, sg);
@@ -1051,8 +1059,10 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
         for (const it of s.items) if (!it.parts && String(it.text || '').trim() && splitEntry(it, s)) n++;
         change(n + (n === 1 ? ' entry' : ' entries') + ' split into fields: check them'); refocus = '#insp [data-s="fields"]'; render(); return;
       }
+      case 'added-edit': dating = (resolve().item || resolve().ev || {}).id; refocus = '#addedOn'; render(); return;
+      case 'added-done': dating = null; refocus = '#insp [data-act="added-edit"]'; render(); return;
       case 'dup': {
-        const it = itemOf(b, s); const c = { ...JSON.parse(JSON.stringify(it)), id: newId(), added: today() };
+        const it = itemOf(b, s); const { about, via, ...rest } = it; const c = { ...JSON.parse(JSON.stringify(rest)), id: newId(), added: today() };
         s.items.splice(s.items.indexOf(it) + 1, 0, c); change('Duplicated');
         setSel({ t: 'item', sec: s.id, id: c.id }); render(); showRow(c.id); focusInsp(); return;
       }
