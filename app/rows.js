@@ -1,9 +1,9 @@
 // How an entry reads in the editor's list: publications by title, with who and where in grey
 // (the page keeps the citation style), and what Find looks in, counts and marks.
 
-import { KINDS } from './model.js?v=2026-12-21.03';
-import { toPlain } from './text.js?v=2026-12-21.03';
-import { authorMatches, inBook, isBook } from './cvstyle.js?v=2026-12-21.03';
+import { KINDS } from './model.js?v=2026-12-21.04';
+import { toPlain } from './text.js?v=2026-12-21.04';
+import { authorMatches, inBook, isBook } from './cvstyle.js?v=2026-12-21.04';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -28,11 +28,13 @@ export function matchText(it, kind) {
   if (kind === 'talks') return toPlain(it.title || '').toLowerCase() + ' ' + (it.events || []).map(evText).join(' ');
   return words(it, [...KINDS[kind].fields, 'group', 'subgroup']).toLowerCase();
 }
+// A talk's presentations that have the words (all of them when its title does).
+export const eventsFound = (t, f) => (!f || toPlain(t.title || '').toLowerCase().includes(f) ? t.events || [] : (t.events || []).filter((e) => evText(e).includes(f)));
 export const countOf = (s) => (s.kind === 'talks' ? s.items.reduce((a, t) => a + (t.events || []).length, 0) : s.items.length);
 // How many of a section's entries have the words in them (a talk found by its title: all its presentations).
 export function foundIn(s, f) {
   if (s.kind !== 'talks') return s.items.filter((it) => matchText(it, s.kind).includes(f)).length;
-  return s.items.reduce((a, t) => a + (toPlain(t.title || '').toLowerCase().includes(f) ? (t.events || []).length : (t.events || []).filter((e) => evText(e).includes(f)).length), 0);
+  return s.items.reduce((a, t) => a + eventsFound(t, f).length, 0);
 }
 // The text as HTML, with the words being looked for marked.
 export function marked(text, f) {

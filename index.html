@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="vita-version" content="2026-12-21.03">
+<meta name="vita-version" content="2026-12-21.04">
 <title>Vita</title>
 <meta name="description" content="Your CV as data: edit it, print it, export LaTeX.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Vita">
 <link rel="icon" href="app/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="app/icon-180.png">
-<link rel="stylesheet" href="app/style.css?v=2026-12-21.03">
-<script src="app/theme.js?v=2026-12-21.03"></script>
+<link rel="stylesheet" href="app/style.css?v=2026-12-21.04">
+<script src="app/theme.js?v=2026-12-21.04"></script>
 <style id="printcss"></style>
 <script src="config.js"></script>
 <script src="https://accounts.google.com/gsi/client" async></script>
@@ -37,7 +37,7 @@
   window.vitaLoadFail = fail;
 })();
 </script>
-<script type="module" src="app/main.js?v=2026-12-21.03" onerror="vitaLoadFail()"></script>
+<script type="module" src="app/main.js?v=2026-12-21.04" onerror="vitaLoadFail()"></script>
 </head>
 <body>
 <a class="skip" href="#list">Skip to entries</a>
@@ -63,6 +63,10 @@
     </div>
   </div>
   <span class="sp"></span>
+  <div class="menu">
+    <button type="button" class="b" id="addBtn" aria-expanded="false" aria-controls="addpop" title="Add an entry to any section (N)"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Add</span></button>
+    <div class="pop addpop" id="addpop" hidden></div>
+  </div>
   <div class="seg vsw" id="view" role="group" aria-label="View">
     <button type="button" data-view="list" aria-pressed="true" title="Edit (P toggles)"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg><span class="vl">Edit</span></button>
     <button type="button" data-view="both" class="vboth" aria-pressed="false" title="The entries and the page side by side (wide screens)"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="M12 4.5v15M6 9h3M6 12h3M6 15h3M15 9h3M15 12h3"/></svg><span class="vl">Both</span></button>
@@ -197,7 +201,7 @@
 <div class="scrim" id="fit" hidden></div>
 <div class="scrim" id="feats" hidden></div>
 <div class="scrim" id="settings" hidden></div>
-<div id="toast" class="toast" role="status" hidden><span id="toastText"></span><button type="button" id="toastUndo" hidden>Undo</button></div>
+<div id="toast" class="toast" role="status" hidden><span id="toastText"></span><button type="button" id="toastGo" hidden>See it on the page</button><button type="button" id="toastUndo" hidden>Undo</button></div>
 <div id="sr" class="sr-only" aria-live="polite"></div>
 </body>
 </html>

@@ -5,18 +5,18 @@
 //   inspector - the fields of whatever is selected, or a form (add a presentation, settings)
 // The same selection drives click-to-edit on the page view (main.js).
 
-import { dashDate, KINDS, formatPub, blankItem, newId, slug, sortNewestFirst, sinceOut, isLit, lastKey, today, inlineSep, splitInlineSection, secTitle } from './model.js?v=2026-12-21.03';
-import { toPlain, toHtml } from './text.js?v=2026-12-21.03';
-import { parsePub } from './importtex.js?v=2026-12-21.03';
-import { cleanOrcid, crossrefWork, toRef, normDoi, authorList } from './orcid.js?v=2026-12-21.03';
-import { knownKind } from './importfind.js?v=2026-12-21.03';
-import { icon, KIND_ICON } from './icons.js?v=2026-12-21.03';
-import { currentVersion, inVersion, setIn, talkIn, counts, isFirst } from './versions.js?v=2026-12-21.03';
-import { runAt, places, moveTo, stepItem, stepRun, drop } from './groups.js?v=2026-12-21.03';
-import { FIELDSETS, MORE, fieldsetOf, applyParts, splitEntry } from './parts.js?v=2026-12-21.03';
-import { addedText, setAdded } from './history.js?v=2026-12-21.03';
-import { pubLine, matchText, countOf, foundIn, marked } from './rows.js?v=2026-12-21.03';
-import { PUB_TYPES, inBook, isBook, authorMatches, formatPubStyled } from './cvstyle.js?v=2026-12-21.03';
+import { dashDate, KINDS, formatPub, blankItem, newId, slug, sortNewestFirst, eventsByDate, sinceOut, isLit, lastKey, today, inlineSep, splitInlineSection, secTitle } from './model.js?v=2026-12-21.04';
+import { toPlain, toHtml } from './text.js?v=2026-12-21.04';
+import { parsePub } from './importtex.js?v=2026-12-21.04';
+import { cleanOrcid, crossrefWork, toRef, normDoi, authorList } from './orcid.js?v=2026-12-21.04';
+import { knownKind } from './importfind.js?v=2026-12-21.04';
+import { icon, KIND_ICON } from './icons.js?v=2026-12-21.04';
+import { currentVersion, inVersion, setIn, talkIn, counts, isFirst } from './versions.js?v=2026-12-21.04';
+import { runAt, places, moveTo, stepItem, stepRun, drop } from './groups.js?v=2026-12-21.04';
+import { FIELDSETS, MORE, fieldsetOf, applyParts, splitEntry } from './parts.js?v=2026-12-21.04';
+import { addedText, setAdded } from './history.js?v=2026-12-21.04';
+import { pubLine, matchText, countOf, eventsFound, foundIn, marked } from './rows.js?v=2026-12-21.04';
+import { PUB_TYPES, inBook, isBook, authorMatches, formatPubStyled } from './cvstyle.js?v=2026-12-21.04';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const LABELS = {
@@ -113,8 +113,8 @@ function pubFields(it, cv) {
   return typeSel + rest + '<label class="chk"><input type="checkbox" data-f="refereed"' + (it.refereed ? ' checked' : '') + '> Refereed (peer-reviewed)</label>' + stu +
     f('doi') + f('note') + f('status');
 }
-function pasteBox() {
-  return '<details class="paste"><summary>Paste a citation</summary><div class="fld"><label for="f-paste">A reference copied from anywhere, or just its DOI</label>' +
+function pasteBox(open) {
+  return '<details class="paste"' + (open ? ' open' : '') + '><summary>Paste a citation</summary><div class="fld"><label for="f-paste">A reference copied from anywhere, or just its DOI</label>' +
     '<textarea id="f-paste" data-paste rows="3" aria-describedby="h-paste" placeholder="Last, F. (2024). Title. *Journal, 12*(3), 1–20. https://doi.org/10…"></textarea>' +
     '<div class="acts">' + btn('paste-fill', 'Fill the empty fields') + '</div><p class="hint" id="h-paste" aria-live="polite">Only empty fields are filled; nothing you typed is replaced.</p></div></details>';
 }
@@ -135,7 +135,7 @@ function grip(what, can) {
 const hlDot = (n) => '<span class="hld" title="' + (n > 1 ? n + ' highlighted' : 'Highlighted') + '"><span class="sr-only">' + (n > 1 ? n + ' highlighted' : 'highlighted') + '</span></span>';
 const btn = (act, label, ic, cls = '', extra = '') => '<button type="button" class="b' + (cls ? ' ' + cls : '') + '" data-act="' + act + '"' + extra + '>' + (ic ? icon(ic) : '') + (label ? '<span>' + label + '</span>' : '') + '</button>';
 
-export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, sideTop, hlStart, orcid, cvId }) {
+export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, sideTop, hlStart, orcid, cvId, onNew, onAdded }) {
   const side = ws.querySelector('#side'), list = ws.querySelector('#list'), insp = ws.querySelector('#insp');
   const expanded = new Set();
   // Sections folded in the editor (only there: the page and the files print them whole). Kept in this browser.
@@ -150,6 +150,8 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
   // Presentations begun and not yet added, kept until they're added or cancelled:
   // CV, section and talk (empty for a new one) -> the form's fields.
   const drafts = new Map();
+  const newIds = new Set();   // entries added and still being filled in
+  let pasting = null;         // the new publication whose "Paste a citation" is open
   let findFrom = null;   // where the list was before Find
   const draftKey = (sec, title) => [cvId ? cvId() : '', sec, title || ''].join('\u0001');
   function keepDraft(form) {
@@ -188,6 +190,10 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
     const r = resolve(); dating = null;
     if (sel && sel.t === 'item' && r.item && isBlank(r.item, r.s.kind) && !(next && next.t === 'item' && next.id === sel.id)) {
       r.s.items.splice(r.s.items.indexOf(r.item), 1); change(); announce('Removed the empty entry.');
+    }
+    else if (sel && sel.t === 'item' && newIds.has(sel.id) && !(next && next.t === 'item' && next.id === sel.id)) {
+      newIds.delete(sel.id);
+      if (r.item && onAdded) onAdded(sel.id, short(summary(r.item, r.s.kind, getCv()).main, 50));
     }
     if (sel && sel.t === 'add' && drafts.has(draftKey(sel.sec, sel.title)) && !(next && next.t === 'add' && next.sec === sel.sec && (next.title || '') === (sel.title || ''))) announce('Your unfinished presentation is kept in the list.');
     sel = next;
@@ -246,6 +252,15 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
       marked(toPlain(ev.venue) || '(no venue)', f) + '</span>' + badges + (lit ? hlDot(1) : '') + hidTag(ev.hidden) + sinceTag(old, cv) + '</button>' +
       eyeBtn(ev.hidden, 'the presentation at ' + short(toPlain(ev.venue) || ev.date || 'this event')) + '</div></li>';
   }
+  // By date, as they print: a row a presentation, newest first, under the talk's title.
+  function datedRow(ev, talk, cv, s, f) {
+    const on = sel && sel.t === 'event' && sel.id === ev.id, old = !ev.hidden && sinceOut(cv, s, ev);
+    const lit = hlOn() && isLit(ev, 'talks', cv.highlight), title = toPlain(ev.title || talk.title) || '(untitled)';
+    return '<li class="item dated' + (on ? ' sel' : '') + (ev.hidden || old ? ' hid' : '') + '" data-talk="' + talk.id + '" data-ev="' + ev.id + '" data-id="' + ev.id + '"><div class="line"><span class="grip-sp"></span>' +
+      '<button type="button" class="sum" data-act="select"' + (on ? ' aria-current="true"' : '') + '><span class="d">' + marked(ev.date, f) + '</span><span class="m serif">' + marked(title, f) +
+      '<small>' + marked(toPlain(ev.venue) || '(no venue)', f) + '</small></span>' + (ev.refereed ? '<span class="bd ok">Refereed</span>' : '') + (ev.format ? '<span class="bd">' + esc(ev.format) + '</span>' : '') +
+      (lit ? hlDot(1) : '') + hidTag(ev.hidden) + sinceTag(old, cv) + '</button>' + eyeBtn(ev.hidden, 'the presentation at ' + short(toPlain(ev.venue) || ev.date || 'this event')) + '</div></li>';
+  }
   function talkRow(t, s, cv, canDrag, f) {
     const evs = t.events || [];
     const open = expanded.has(t.id) || (!!f && !secHit(s, f));
@@ -302,7 +317,10 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
     h += '<ul class="items" data-list="' + (talks ? 'talks' : 'items') + ':' + esc(s.id) + '" data-sec="' + esc(s.id) + '">';
     const nm = naming && naming.sec === s.id ? naming : null;
     let pg = null, ps = null;
+    const byDate = talks && s.order !== 'talk', fe = f && !secHit(s, f) ? f : '';
+    if (byDate) h += eventsByDate(items.map((t) => ({ t, events: eventsFound(t, fe) }))).map(({ talk, ev }) => datedRow(ev, talk.t, cv, s, f)).join('');
     items.forEach((it, k) => {
+      if (byDate && (it.events || []).length) return;   // (a talk never given has no date: after the rest)
       if (talks) { h += talkRow(it, s, cv, !f, f); return; }
       const G = it.group || '', SG = it.subgroup || '';
       const newG = k === 0 || G !== pg, newS = newG || SG !== ps;
@@ -362,9 +380,18 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
     return '<li class="newh' + (g ? '' : ' sub') + '" data-naming><label><span>' + esc(label) + '</span><input type="text" data-name-new placeholder="' + (g ? 'e.g. Degrees' : 'e.g. Summer schools') + '" aria-describedby="nmHint"></label>' +
       '<p class="hint" id="nmHint">' + esc(hint) + '</p><div class="acts end">' + btn('nm-cancel', 'Cancel', '', 'ghost') + btn('nm-save', g ? 'Add group' : 'Add subgroup', '', 'pri') + '</div></li>';
   }
+  function isNew(n, s) { newIds.add(n.id); pasting = s.kind === 'publications' ? n.id : null; if (onNew) onNew(n.id); }
+  // + Add in the bar: the sections an entry can go in, and adding one (a paragraph has room for one).
+  const addable = () => S().filter((s) => s.kind !== 'text' || !s.items.length).map((s) => ({ id: s.id, title: toPlain(secTitle(s)), kind: s.kind, hidden: !!s.hidden }));
+  function addTo(id) {
+    const s = secById(id); if (!s) return;
+    filter = ''; addMenu = null; naming = null;
+    if (s.kind !== 'talks') { addEntryAt(s, 0, s.items[0]); return; }
+    setSel({ t: 'add', sec: s.id }); render(); scrollToSec(s.id); focusInsp();
+  }
   function addEntryAt(s, at, like) {
     const n = blankItem(s.kind, like);
-    s.items.splice(at, 0, n); change(); setSel({ t: 'item', sec: s.id, id: n.id }); cur = s.id;
+    s.items.splice(at, 0, n); change(); setSel({ t: 'item', sec: s.id, id: n.id }); cur = s.id; isNew(n, s);
     spyOff = true; render();
     if (at === 0) { const el = list.querySelector('#ls-' + CSS.escape(s.id)); if (el && el.getBoundingClientRect().top < list.getBoundingClientRect().top) scrollToSec(s.id); }
     else showRow(n.id);
@@ -384,7 +411,7 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
     const n = blankItem(s.kind);
     if (nm.lvl === 'g') n.group = name; else { if (nm.group) n.group = nm.group; n.subgroup = name; }
     s.items.splice(at, 0, n); change((nm.lvl === 'g' ? 'Added the group ' : 'Added the subgroup ') + name);
-    setSel({ t: 'item', sec: s.id, id: n.id }); cur = s.id; render(); showRow(n.id); focusInsp();
+    setSel({ t: 'item', sec: s.id, id: n.id }); cur = s.id; isNew(n, s); render(); showRow(n.id); focusInsp();
   }
   // quiet: left by clicking elsewhere, so focus goes where that click put it.
   function saveRename(s, input, quiet) {
@@ -553,7 +580,7 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
         '</select><span class="hint" id="h-in">' + (pl.length ? 'Choose another to move the entry there. Add, rename or move groups in the list.' : 'Groups are headings over entries, such as Degrees: Add above the list makes one.') + '</span></label>';
       return ihead(toPlain(s.title), summary(it, s.kind, cv).main) +
         '<div class="iform" data-key="insp-' + it.id + '" data-sec="' + esc(s.id) + '" data-item="' + it.id + '">' +
-        (s.kind === 'publications' ? pasteBox() : '') + itemFields(it, s) + groupFields + hlSelect(it) + vchips(cv, it) + addedLine(it) +
+        (s.kind === 'publications' ? pasteBox(pasting === it.id) : '') + itemFields(it, s) + groupFields + hlSelect(it) + vchips(cv, it) + addedLine(it) +
         '<div class="acts sep">' + btn('dup', 'Duplicate', 'copy', 'ghost') + delActs(cv, !!it.hidden, 'del', 'Delete') + '</div></div>';
     }
     if (r.talk && sel.t === 'talk') {
@@ -561,7 +588,7 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
       const others = s.items.filter((x) => x !== t).map((x) => '<option value="' + x.id + '">' + esc(short(toPlain(x.title), 70)) + '</option>').join('');
       return ihead('Talk', toPlain(t.title)) + '<div class="iform" data-key="insp-' + t.id + '" data-sec="' + esc(s.id) + '" data-talk="' + t.id + '">' +
         '<label class="fld"><span>Talk title</span><textarea data-t="title" rows="2">' + esc(t.title) + '</textarea></label>' +
-        '<p class="hint">Given ' + t.events.length + ' time' + (t.events.length === 1 ? '' : 's') + '. Its presentations are listed under it.</p>' +
+        '<p class="hint">Given ' + t.events.length + ' time' + (t.events.length === 1 ? '' : 's') + '.' + (s.order === 'talk' ? ' Its presentations are listed under it.' : ' A new title shows on all of them.') + '</p>' +
         '<div class="acts">' + btn('add-ev', 'Add a presentation', 'plus') + '</div>' + vchips(cv, t, true) +
         '<div class="fld"><label for="merge-' + t.id + '">Merge into another talk</label><div class="mvrow"><select id="merge-' + t.id + '" data-merge><option value="">Choose a talk…</option>' + others + '</select>' + btn('merge', 'Merge') + '</div></div>' +
         '<div class="acts sep">' + delActs(cv, t.events.length > 0 && t.events.every((e) => e.hidden), 'talk-del', 'Delete talk') + '</div></div>';
@@ -570,6 +597,7 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
       const ev = r.ev, talk = r.talk;
       const fmts = FORMATS.map((f) => '<option value="' + f + '"' + ((ev.format || '') === f ? ' selected' : '') + '>' + (f || '—') + '</option>').join('');
       return ihead('Presentation', toPlain(talk.title)) + '<div class="iform" data-key="insp-' + ev.id + '" data-sec="' + esc(s.id) + '" data-talk="' + talk.id + '" data-ev="' + ev.id + '">' +
+        '<p class="addedl"><span>' + (talk.events.length > 1 ? 'One of ' + talk.events.length + ' presentations of this talk.' : 'The only presentation of this talk so far.') + '</span> <button type="button" class="linkish" data-act="to-talk">Edit the talk</button></p>' +
         '<div class="two"><label class="fld"><span>Date</span><input type="text" data-e="date" value="' + esc(ev.date) + '" placeholder="e.g. Mar 2027"></label>' +
         '<label class="fld"><span>Format</span><select data-e="format">' + fmts + '</select></label></div>' +
         '<label class="fld"><span>Event / place</span><textarea data-e="venue" rows="3">' + esc(ev.venue) + '</textarea></label>' +
@@ -668,6 +696,11 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
   const findTalk = (s, title) => s.items.find((t) => t.title.trim().toLowerCase() === String(title).trim().toLowerCase());
 
   /* ------------------------------------------------------------ typing */
+  // A citation pasted into a new publication's box fills it in at once.
+  ws.addEventListener('paste', (e) => {
+    const r = e.target.matches('[data-paste]') && resolve();
+    if (r && r.item && isBlank(r.item, 'publications')) setTimeout(() => { const b = insp.querySelector('[data-act="paste-fill"]'); if (b) b.click(); }, 0);
+  });
   ws.addEventListener('input', (e) => {
     const t = e.target;
     if (t.id === 'filter') {
@@ -1040,6 +1073,7 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
         const t = talkOf(b, s); setSel({ t: 'add', sec: s.id, title: t.title }); render();
         const f = insp.querySelector('[data-addform]'); addHint(f.querySelector('[data-a="title"]'), s); f.querySelector('[data-a="date"]').focus(); return;
       }
+      case 'to-talk': setSel({ t: 'talk', sec: s.id, id: talkOf(b, s).id }); render(); focusInsp(); return;
       case 'add-cancel': drafts.delete(draftKey(s.id, sel && sel.title)); setSel(null); refocus = '[data-key="lh-' + CSS.escape(s.id) + '"] [data-act="add-open"]'; render(); return;
       case 'add-save': {
         const f = b.closest('[data-addform]');
@@ -1055,6 +1089,7 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
         if (v('with').value.trim()) ev.with = v('with').value.trim();
         t.events.push(ev); drafts.delete(draftKey(s.id, sel && sel.title));
         change('Added to “' + toPlain(t.title) + '”');
+        if (onNew) onNew(ev.id); if (onAdded) onAdded(ev.id, short(toPlain(t.title), 50), true);
         setSel({ t: 'event', sec: s.id, id: ev.id }); render(); showRow(ev.id); focusInsp(); return;
       }
       case 'sec-leave': {
@@ -1125,7 +1160,7 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
         const t = talkOf(b, s); const ev = eventOf(b, t); t.events.splice(t.events.indexOf(ev), 1);
         if (!t.events.length) s.items.splice(s.items.indexOf(t), 1);
         sel = null; setSel(null); change('Deleted a presentation');
-        refocus = t.events.length ? '#list [data-talk="' + t.id + '"] > .line [data-act="select"]' : null; render(); return;
+        refocus = s.order === 'talk' && t.events.length ? '#list [data-talk="' + t.id + '"] > .line [data-act="select"]' : '#list [data-key="lh-' + CSS.escape(s.id) + '"] [data-act="add-open"]'; render(); return;
       }
       case 'talk-del': {
         const t = talkOf(b, s);
@@ -1330,7 +1365,7 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
 
   // Open Your details with the ORCID iD field ready to type in.
   function details(focus) { ws.dataset.pane = 'insp'; setSel({ t: 'person' }); render(); const el = focus && insp.querySelector(focus); if (el) el.focus(); }
-  return { unfinished: () => drafts.size > 0, render, select, selInfo, act, details, deselect: () => { setSel(null); render(); } };
+  return { addable, addTo, unfinished: () => drafts.size > 0, render, select, selInfo, act, details, deselect: () => { setSel(null); render(); } };
 }
 
 // Changing a section's kind keeps what it can: text <-> title, date <-> year.

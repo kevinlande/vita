@@ -1,36 +1,37 @@
 // Vita: open the CV (Drive, or ?local for a test copy in this browser), edit it,
 // preview it, save it, and export it.
-import { renderCv, printCss } from './render.js?v=2026-12-21.03';
-import { layPages, clearPages } from './pages.js?v=2026-12-21.03';
-import { toTexFile } from './tex.js?v=2026-12-21.03';
-import { importTex } from './importtex.js?v=2026-12-21.03';
-import { today, upgrade, rangePresets, isLit, HL_COLORS, hlHex } from './model.js?v=2026-12-21.03';
-import { makeAuth, makeDrive, store } from './google.js?v=2026-12-21.03';
-import { makeDriveStorage, makeLocalStorage, decode, FIRST_TITLE } from './storage.js?v=2026-12-21.03';
-import { toDocx } from './docx.js?v=2026-12-21.03';
-import { defaultStyle } from './importtex.js?v=2026-12-21.03';
-import { makeEditor } from './editor.js?v=2026-12-21.03';
-import { makeStylePanel } from './stylepanel.js?v=2026-12-21.03';
-import { resolveStyle, metrics, styleUpdate, updateStyle } from './cvstyle.js?v=2026-12-21.03';
-import { makeTimeline } from './timeline.js?v=2026-12-21.03';
-import { record, begin, backfill, takeBackfill } from './history.js?v=2026-12-21.03';
-import { ensureVersions, syncIn, currentVersion, isFirst, addVersion, removeVersion, setMode, forSave, exportName, versionFromSnapshot, snapshotOf } from './versions.js?v=2026-12-21.03';
-import { icon } from './icons.js?v=2026-12-21.03';
-import { docxLines } from './importdocx.js?v=2026-12-21.03';
-import { pdfLines } from './importpdf.js?v=2026-12-21.03';
-import { checkOrcid, suggestOrcid, orcidOk } from './orcid.js?v=2026-12-21.03';
-import { makeOrcidSheet } from './orcidsheet.js?v=2026-12-21.03';
-import { makeHelp } from './tour.js?v=2026-12-21.03';
-import { makeRail } from './rail.js?v=2026-12-21.03';
-import { makeSettings } from './settings.js?v=2026-12-21.03';
-import { makeSplash, remember, recent } from './splash.js?v=2026-12-21.03';
-import { texLines, isVitaTex } from './importtexlines.js?v=2026-12-21.03';
-import { makeReview } from './importreview.js?v=2026-12-21.03';
-import { mergeInto } from './importfind.js?v=2026-12-21.03';
-import { publishVersion, cvCss, isPublished, isLive, contentKey, pageAddress, driveLink } from './publish.js?v=2026-12-21.03';
-import { makePublishSheet, ghToken } from './publishsheet.js?v=2026-12-21.03';
-import { askConflict } from './conflict.js?v=2026-12-21.03';
-import { makeFitSheet, fitSummary } from './fitsheet.js?v=2026-12-21.03';
+import { renderCv, printCss } from './render.js?v=2026-12-21.04';
+import { layPages, clearPages } from './pages.js?v=2026-12-21.04';
+import { toTexFile } from './tex.js?v=2026-12-21.04';
+import { importTex } from './importtex.js?v=2026-12-21.04';
+import { today, upgrade, rangePresets, isLit, HL_COLORS, hlHex } from './model.js?v=2026-12-21.04';
+import { makeAuth, makeDrive, store } from './google.js?v=2026-12-21.04';
+import { makeDriveStorage, makeLocalStorage, decode, FIRST_TITLE } from './storage.js?v=2026-12-21.04';
+import { toDocx } from './docx.js?v=2026-12-21.04';
+import { defaultStyle } from './importtex.js?v=2026-12-21.04';
+import { makeEditor } from './editor.js?v=2026-12-21.04';
+import { makeAddMenu } from './addmenu.js?v=2026-12-21.04';
+import { makeStylePanel } from './stylepanel.js?v=2026-12-21.04';
+import { resolveStyle, metrics, styleUpdate, updateStyle } from './cvstyle.js?v=2026-12-21.04';
+import { makeTimeline } from './timeline.js?v=2026-12-21.04';
+import { record, begin, backfill, takeBackfill } from './history.js?v=2026-12-21.04';
+import { ensureVersions, syncIn, currentVersion, isFirst, addVersion, removeVersion, setMode, forSave, exportName, versionFromSnapshot, snapshotOf } from './versions.js?v=2026-12-21.04';
+import { icon } from './icons.js?v=2026-12-21.04';
+import { docxLines } from './importdocx.js?v=2026-12-21.04';
+import { pdfLines } from './importpdf.js?v=2026-12-21.04';
+import { checkOrcid, suggestOrcid, orcidOk } from './orcid.js?v=2026-12-21.04';
+import { makeOrcidSheet } from './orcidsheet.js?v=2026-12-21.04';
+import { makeHelp } from './tour.js?v=2026-12-21.04';
+import { makeRail } from './rail.js?v=2026-12-21.04';
+import { makeSettings } from './settings.js?v=2026-12-21.04';
+import { makeSplash, remember, recent } from './splash.js?v=2026-12-21.04';
+import { texLines, isVitaTex } from './importtexlines.js?v=2026-12-21.04';
+import { makeReview } from './importreview.js?v=2026-12-21.04';
+import { mergeInto } from './importfind.js?v=2026-12-21.04';
+import { publishVersion, cvCss, isPublished, isLive, contentKey, pageAddress, driveLink } from './publish.js?v=2026-12-21.04';
+import { makePublishSheet, ghToken } from './publishsheet.js?v=2026-12-21.04';
+import { askConflict } from './conflict.js?v=2026-12-21.04';
+import { makeFitSheet, fitSummary } from './fitsheet.js?v=2026-12-21.04';
 
 const $ = (id) => document.getElementById(id);
 // ?local: a test copy in this browser; ?sample: the made-up sample CV, kept in this browser apart from it.
@@ -42,7 +43,8 @@ let cv = null, storage = null, auth = null;
 /* ---------------------------------------------------------------- toast/status */
 let toastTimer, toastUndoFn = null;
 // withUndo: true (Undo undoes the last change to the CV) or a function of its own.
-function toast(t, ms = 3500, withUndo = false, label = 'Undo') {
+function toast(t, ms = 3500, withUndo = false, label = 'Undo', go = null) {
+  $('toastGo').hidden = !go; $('toastGo').onclick = go && (() => { $('toast').hidden = true; go(); });
   const el = $('toast'); $('toastText').textContent = t; $('toastUndo').hidden = !withUndo; $('toastUndo').textContent = label; el.hidden = false;
   toastUndoFn = typeof withUndo === 'function' ? withUndo : null;
   clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.hidden = true; }, ms);
@@ -102,7 +104,22 @@ function preview() {
   const pv = shown.versions && currentVersion(shown);
   pageOf = { cv: shown, o, m, date, limit: (pv && pv.pageLimit) || 0 };
   markPages(); markSel();
-  if (styling()) stylePanel.render();
+  if (styling()) stylePanel.render(); else if ($('ws').dataset.view !== 'list') showFresh();
+}
+// An entry just added is brought into view on the page and glows, once: as it's written in Page or
+// Both, on going to the page after, or by “See it on the page”.
+let fresh = null;
+function showFresh(focus) {
+  const el = fresh && !viewing && [...$('paper').querySelectorAll('.cv [data-id]')].find((x) => x.dataset.id === fresh);
+  if (!el || !el.textContent.trim()) return false;
+  fresh = null; el.scrollIntoView({ block: 'center', behavior: LESS_MOTION.matches ? 'auto' : 'smooth' }); el.classList.add('tlnew');
+  if (focus) el.focus({ preventScroll: true });
+  return true;
+}
+function seeOnPage(id) {
+  clearTimeout(previewTimer); preview();
+  fresh = null; setView('page');
+  requestAnimationFrame(() => { fresh = id; if (!showFresh(true)) { fresh = null; toast('It’s left out of ' + ((editor.selInfo() || {}).where || 'the CV') + ', so it isn’t on the page.', 5000); } });
 }
 function markPages() {
   const paper = $('paper'), count = $('pcount');
@@ -270,7 +287,8 @@ function change(kind) {
 }
 function announce(t) { $('sr').textContent = ''; setTimeout(() => { $('sr').textContent = t; }, 30); }
 const rail = makeRail($('ws'), $('side'));
-const editor = makeEditor($('ws'), { getCv: () => cv, change, announce, cvId: () => (storage && storage.currentId ? storage.currentId() || '' : ''), onSelect: (id, next) => { if (next && !inspOpen) setInsp(true); requestAnimationFrame(markSel); if (id && $('ws').dataset.view === 'both') setTimeout(() => aboveSheet(id), 220); }, sideExtra: () => snapsHtml() + help.footHtml(), sideTop: () => rail.btnHtml() + cvsHtml(),
+const editor = makeEditor($('ws'), { getCv: () => cv, change, announce, cvId: () => (storage && storage.currentId ? storage.currentId() || '' : ''), onNew: (id) => { fresh = id; },
+  onAdded: (id, name, undoable) => { if ($('ws').dataset.view === 'list') toast('Added “' + name + '”.', 8000, !!undoable, 'Undo', () => seeOnPage(id)); }, onSelect: (id, next) => { if (next && !inspOpen) setInsp(true); requestAnimationFrame(markSel); if (id && $('ws').dataset.view === 'both') setTimeout(() => aboveSheet(id), 220); }, sideExtra: () => snapsHtml() + help.footHtml(), sideTop: () => rail.btnHtml() + cvsHtml(),
   hlStart: () => { const h = hlState(); h.on = true; h.mode = 'picked'; },
   orcid: { check: (from) => orcidSheet.open({ from }), find: () => suggestOrcid(cv) } });
 // Features and the tour (app/tour.js), from the foot of the sidebar.
@@ -551,7 +569,7 @@ function setView(v, quiet) {
     if (w) g.setAttribute('aria-valuenow', String(Math.round(w))); }
   if (!quiet) lastSelId = null;
   fitPage();
-  if (v !== 'list') requestAnimationFrame(() => { markPages(); markSel(); });
+  if (v !== 'list') requestAnimationFrame(() => { markPages(); markSel(); if (!styling()) showFresh(); });
 }
 $('view').addEventListener('click', (e) => {
   const b = e.target.closest('[data-view]'); if (!b) return;
@@ -843,7 +861,7 @@ function download(name, text, type) {
   a.download = name; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
-const POPS = () => [[$('cvmenu'), document.querySelector('[data-cvmore][aria-expanded="true"]') || $('moreBtn')], [$('more'), $('moreBtn')], [$('hlpop'), $('hlBtn')], [$('vmenu'), $('vmoreBtn') || $('vaddBtn')], [$('vnew'), $('vaddBtn')], [$('snapnew'), snapFrom || $('moreBtn')]];
+const POPS = () => [[$('addpop'), $('addBtn')], [$('cvmenu'), document.querySelector('[data-cvmore][aria-expanded="true"]') || $('moreBtn')], [$('more'), $('moreBtn')], [$('hlpop'), $('hlBtn')], [$('vmenu'), $('vmoreBtn') || $('vaddBtn')], [$('vnew'), $('vaddBtn')], [$('snapnew'), snapFrom || $('moreBtn')]];
 // Close the popovers; returns the button of the one that was open.
 function closePops() {
   let was = null;
@@ -866,10 +884,17 @@ function placePop(pop) {
 function togglePop(pop, btn) {
   const open = pop.hidden;
   closePops();
-  if (open) { pop.hidden = false; btn.setAttribute('aria-expanded', 'true'); if (pop === $('hlpop')) hlFill(); if (pop === $('vmenu')) vmenuFill(); if (pop === $('vnew')) vnewFill(); if (pop === $('snapnew')) snapFill(); placePop(pop); }
+  if (open) { pop.hidden = false; btn.setAttribute('aria-expanded', 'true'); if (pop === $('hlpop')) hlFill(); if (pop === $('addpop')) addMenu.fill(); if (pop === $('vmenu')) vmenuFill(); if (pop === $('vnew')) vnewFill(); if (pop === $('snapnew')) snapFill(); placePop(pop); }
 }
 // (Highlighting on: the menu says exports are shaded, with a way to turn it off.)
 $('moreBtn').onclick = () => { $('hlNote').hidden = !(cv && !viewing && cv.highlight && cv.highlight.on); togglePop($('more'), $('moreBtn')); };
+// + Add: from the page, a snapshot or Style too (an entry goes in the CV itself, so those close first).
+const addMenu = makeAddMenu($('addpop'), { sections: () => editor.addable(), pick: (id) => { closePops(); if (styling()) closeStyle(); if (viewing) closeSnap(); editor.addTo(id); } });
+$('addBtn').onclick = () => { togglePop($('addpop'), $('addBtn')); if (!$('addpop').hidden) addMenu.focus(); };
+document.addEventListener('keydown', (e) => {
+  if (e.key.toLowerCase() !== 'n' || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || !cv || $('addBtn').disabled || sheetOpen() || e.target.matches('input, textarea, select, [contenteditable]')) return;
+  e.preventDefault(); if ($('addpop').hidden) $('addBtn').click();
+});
 $('hlBtn').onclick = () => togglePop($('hlpop'), $('hlBtn'));
 // A click inside a panel that redrew itself (colours, periods) has a target no longer on the page: not an outside click.
 document.addEventListener('click', (e) => { if (e.target.isConnected && !e.target.closest('.menu')) closePops(); });
@@ -1344,7 +1369,7 @@ function blankCv(t = 'faculty') {
 }
 // Until there's a CV, the tools that act on one are greyed out.
 function cvTools(on) {
-  for (const b of [$('styleBtn'), $('hlBtn'), $('moreBtn'), $('vaddBtn'), $('inspBtn'), ...document.querySelectorAll('#view button')]) if (b) b.disabled = !on;
+  for (const b of [$('addBtn'), $('styleBtn'), $('hlBtn'), $('moreBtn'), $('vaddBtn'), $('inspBtn'), ...document.querySelectorAll('#view button')]) if (b) b.disabled = !on;
 }
 // First run: nothing found. Choose where cv.json goes and what it starts from.
 let setupFolder = null;   // {id, name} chosen in the picker; null: a new "Vita" folder

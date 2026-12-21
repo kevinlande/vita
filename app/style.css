@@ -1350,3 +1350,25 @@ body.splashing { overflow: hidden; }
 }
 @media (max-width: 599px) { .sum .m.serif { white-space: normal; } .sum .m.serif small { white-space: nowrap; } }
 .fld > .seg { align-self: flex-start; }
+
+/* ---- + Add in the bar; talks by date (2026-12-21.04) ---- */
+.addpop { width: 260px; padding: 8px; }
+.addpop .mh { margin: 2px 4px 6px; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.addpop #addFind { width: 100%; height: 34px; margin-bottom: 6px; padding: 0 10px; border: 1px solid var(--line2); border-radius: 8px; background: var(--bg); color: var(--text); font: inherit; font-size: 13.5px; }
+.addpop #addFind:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; }
+.addrows { max-height: min(60vh, 460px); overflow-y: auto; display: flex; flex-direction: column; }
+.addrows button { flex: none; display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 6px 10px; border: 0; border-radius: 6px; background: none; color: var(--text); font: inherit; font-size: 13.5px; text-align: left; cursor: pointer; }
+.addrows .t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.addrows .ic, .addrows small { color: var(--muted); flex: none; }
+@media (hover: hover) { .addrows button:hover { background: var(--hover); } }
+@media (pointer: coarse) { .addrows button { min-height: 44px; } }
+/* phones: a round button at the bottom right, where a thumb reaches; not over the details, Style or the Timeline */
+@media (max-width: 599px) {
+  #addBtn { position: fixed; right: 16px; bottom: max(16px, env(safe-area-inset-bottom)); z-index: 15; width: 56px; height: 56px; padding: 0; justify-content: center; border-radius: 50%; background: var(--accent); border-color: transparent; color: var(--accent-ink); box-shadow: 0 4px 16px rgba(0,0,0,.28); }
+  #addBtn .ic { width: 22px; height: 22px; }
+  #addBtn span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .addpop { position: fixed; left: auto !important; right: 16px !important; top: auto; bottom: calc(max(16px, env(safe-area-inset-bottom)) + 64px); width: min(300px, calc(100vw - 32px)); }
+  body:has(.ws:is([data-pane="insp"], [data-pane="side"], .styling, .snapview, .setting-up)) #addBtn { display: none; }
+  .pagewrap { padding-bottom: 80px; }
+  .toast { bottom: calc(max(16px, env(safe-area-inset-bottom)) + 64px); }
+}

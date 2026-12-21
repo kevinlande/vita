@@ -2,7 +2,7 @@
 // spotlight on one part of Vita at a time). Both open from the foot of the sidebar.
 // Keep FEATURES and TOUR_STEPS up to date as features come and go.
 
-import { icon } from './icons.js?v=2026-12-21.03';
+import { icon } from './icons.js?v=2026-12-21.04';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -17,6 +17,7 @@ export const FEATURES = [
   ] },
   { area: 'Editing', items: [
     ['Sections', 'Your sections in the order they print: drag one by its grip, or press and hold it until it lifts, to move it (or use the arrow keys on the grip). In the list, a section’s header moves it the same way. Add a section of dated entries, publications, talks, a list or text. Its settings: title, note, kind, two columns.', 'The sidebar; the sliders by a section’s name', 'bullets', 'reorder add section kind settings'],
+    ['Add, from anywhere', 'Choose a section and the entry goes in it, from the entries or the page. A new publication starts with a box to paste its citation or DOI into; the fields fill themselves in.', '+ Add at the top (N)', 'plus', 'new entry publication talk paste citation shortcut'],
     ['Sidebar as a rail', 'Fold the sidebar to its icons with the sidebar icon at its top (or ⌘\\), to give the entries more room. Rest the pointer on the rail and it opens over the entries, to pick or reorder sections; it closes when you leave. Click the icon again to keep it open.', 'The icon at the top of the sidebar', 'rail', 'collapse fold hide sidebar icons peek dock'],
     ['Publication types', 'Chapters, books and edited volumes get their own fields (editors, book, publisher, pages). Mark refereed work, and student co-authors with †.', 'A publication’s details › Type', 'book', 'type chapter book edited volume conference review refereed peer-reviewed student co-author dagger publisher editors'],
     ['Entry fields', 'Posts, degrees and grants can be written in fields (position, institution, dates from and to…), still printed as one line. Older entries can be split into them.', 'An entry in Employment, Education or Grants; or a section’s settings', 'sliders', 'fields position institution degree grant funder amount start end dates split structured'],

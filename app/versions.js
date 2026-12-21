@@ -17,7 +17,7 @@
 // syncIn() brings another version's in. The open version's own record may lag behind until
 // then: always read it through these functions.
 
-import { newId, sinceOut } from './model.js?v=2026-12-21.03';
+import { newId, sinceOut } from './model.js?v=2026-12-21.04';
 
 const clone = (x) => (x == null ? x : JSON.parse(JSON.stringify(x)));
 
