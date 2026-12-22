@@ -1,9 +1,9 @@
 // How an entry reads in the editor's list: publications by title, with who and where in grey
 // (the page keeps the citation style), and what Find looks in, counts and marks.
 
-import { KINDS } from './model.js?v=2026-12-21.05';
-import { toPlain } from './text.js?v=2026-12-21.05';
-import { authorMatches, inBook, isBook } from './cvstyle.js?v=2026-12-21.05';
+import { KINDS } from './model.js?v=2026-12-21.06';
+import { toPlain } from './text.js?v=2026-12-21.06';
+import { authorMatches, inBook, isBook } from './cvstyle.js?v=2026-12-21.06';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -21,12 +21,25 @@ export function pubLine(it, citeName = '') {
   return { title, rest: [who, toPlain(place || '').trim(), toPlain(it.status || '').trim()].filter(Boolean).join(' · ') };
 }
 
+// The badges beside an entry: what kind of thing it is when it isn't the usual, and refereed.
+// (A journal article is the usual, and says nothing; so does "Other".)
+const TYPE_BADGES = { chapter: 'Chapter', conference: 'Conference paper', book: 'Book', edited: 'Edited volume', review: 'Review' };
+export function badgesOf(x, kind) {
+  const what = kind === 'publications' ? TYPE_BADGES[x.type] : kind === 'talks' ? x.format : '';
+  return [x.refereed && (kind === 'publications' || kind === 'talks') ? { t: 'Refereed', ok: true } : null, what ? { t: what } : null].filter(Boolean);
+}
+export function badgesHtml(x, kind, f = '') {
+  const l = badgesOf(x, kind);
+  return l.length ? '<span class="bds">' + l.map((b) => '<span class="bd' + (b.ok ? ' ok' : '') + '">' + marked(b.t, f) + '</span>').join('') + '</span>' : '';
+}
+const badgeText = (x, kind) => ' ' + badgesOf(x, kind).map((b) => b.t.toLowerCase()).join(' ');
+
 const words = (o, keys) => keys.map((k) => toPlain(String(o[k] ?? ''))).join(' ');
-const evText = (e) => words(e, ['date', 'venue', 'with', 'title', 'format']).toLowerCase();
+const evText = (e) => words(e, ['date', 'venue', 'with', 'title']).toLowerCase() + badgeText(e, 'talks');
 // The words a search looks in: what you see, not field names or ids.
 export function matchText(it, kind) {
   if (kind === 'talks') return toPlain(it.title || '').toLowerCase() + ' ' + (it.events || []).map(evText).join(' ');
-  return words(it, [...KINDS[kind].fields, 'group', 'subgroup']).toLowerCase();
+  return words(it, [...KINDS[kind].fields, 'group', 'subgroup']).toLowerCase() + badgeText(it, kind);
 }
 // A talk's presentations that have the words (all of them when its title does).
 export const eventsFound = (t, f) => (!f || toPlain(t.title || '').toLowerCase().includes(f) ? t.events || [] : (t.events || []).filter((e) => evText(e).includes(f)));

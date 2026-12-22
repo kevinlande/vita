@@ -5,18 +5,18 @@
 //   inspector - the fields of whatever is selected, or a form (add a presentation, settings)
 // The same selection drives click-to-edit on the page view (main.js).
 
-import { dashDate, KINDS, formatPub, blankItem, newId, slug, sortNewestFirst, eventsByDate, sinceOut, isLit, lastKey, today, inlineSep, splitInlineSection, secTitle } from './model.js?v=2026-12-21.05';
-import { toPlain, toHtml } from './text.js?v=2026-12-21.05';
-import { parsePub } from './importtex.js?v=2026-12-21.05';
-import { cleanOrcid, crossrefWork, toRef, normDoi, authorList } from './orcid.js?v=2026-12-21.05';
-import { knownKind } from './importfind.js?v=2026-12-21.05';
-import { icon, KIND_ICON } from './icons.js?v=2026-12-21.05';
-import { currentVersion, inVersion, setIn, talkIn, counts, isFirst } from './versions.js?v=2026-12-21.05';
-import { runAt, places, moveTo, stepItem, stepRun, drop } from './groups.js?v=2026-12-21.05';
-import { FIELDSETS, MORE, fieldsetOf, applyParts, splitEntry } from './parts.js?v=2026-12-21.05';
-import { addedText, setAdded } from './history.js?v=2026-12-21.05';
-import { pubLine, matchText, countOf, eventsFound, foundIn, marked } from './rows.js?v=2026-12-21.05';
-import { PUB_TYPES, inBook, isBook, authorMatches, formatPubStyled } from './cvstyle.js?v=2026-12-21.05';
+import { dashDate, KINDS, formatPub, blankItem, newId, slug, sortNewestFirst, eventsByDate, sinceOut, isLit, lastKey, today, inlineSep, splitInlineSection, secTitle } from './model.js?v=2026-12-21.06';
+import { toPlain, toHtml } from './text.js?v=2026-12-21.06';
+import { parsePub } from './importtex.js?v=2026-12-21.06';
+import { cleanOrcid, crossrefWork, toRef, normDoi, authorList } from './orcid.js?v=2026-12-21.06';
+import { knownKind } from './importfind.js?v=2026-12-21.06';
+import { icon, KIND_ICON } from './icons.js?v=2026-12-21.06';
+import { currentVersion, inVersion, setIn, talkIn, counts, isFirst } from './versions.js?v=2026-12-21.06';
+import { runAt, places, moveTo, stepItem, stepRun, drop } from './groups.js?v=2026-12-21.06';
+import { FIELDSETS, MORE, fieldsetOf, applyParts, splitEntry } from './parts.js?v=2026-12-21.06';
+import { addedText, setAdded } from './history.js?v=2026-12-21.06';
+import { pubLine, matchText, countOf, eventsFound, foundIn, marked, badgesHtml } from './rows.js?v=2026-12-21.06';
+import { PUB_TYPES, inBook, isBook, authorMatches, formatPubStyled } from './cvstyle.js?v=2026-12-21.06';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const LABELS = {
@@ -243,13 +243,13 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
     const lit = hlOn() && isLit(it, s.kind, cv.highlight), old = !it.hidden && sinceOut(cv, s, it);
     return '<li class="item' + (on ? ' sel' : '') + (it.hidden || old ? ' hid' : '') + '" data-key="' + it.id + '" data-item="' + it.id + '" data-id="' + it.id + '"><div class="line">' +
       grip(short(sm.main, 40), canDrag) + '<button type="button" class="sum" data-act="select"' + (on ? ' aria-current="true"' : '') + '>' +
-      (undated(s) ? '' : '<span class="d">' + marked(sm.date, f) + '</span>') + '<span class="m' + (s.kind === 'publications' ? ' serif' : '') + '">' + marked(sm.main, f) + (sm.rest ? '<small>' + marked(sm.rest, f) + '</small>' : '') + '</span>' +
+      (undated(s) ? '' : '<span class="d">' + marked(sm.date, f) + '</span>') + '<span class="m' + (s.kind === 'publications' ? ' serif' : '') + '">' + marked(sm.main, f) + (sm.rest ? '<small>' + marked(sm.rest, f) + '</small>' : '') + '</span>' + badgesHtml(it, s.kind, f) +
       (lit ? hlDot(1) : '') + hidTag(it.hidden) + sinceTag(old, cv) + '</button>' + eyeBtn(it.hidden, short(sm.main)) + '</div></li>';
   }
   function eventRow(ev, talk, cv, s, f = '') {
     const on = sel && sel.t === 'event' && sel.id === ev.id, old = !ev.hidden && !!s && sinceOut(cv, s, ev);
     const lit = hlOn() && isLit(ev, 'talks', cv.highlight);
-    const badges = (ev.refereed ? '<span class="bd ok">Refereed</span>' : '') + (ev.format ? '<span class="bd">' + esc(ev.format) + '</span>' : '') +
+    const badges = badgesHtml(ev, 'talks', f) +
       (ev.title && ev.title !== talk.title ? '<span class="bd" title="' + esc(ev.title) + '">Other title</span>' : '');
     return '<li class="item ev' + (on ? ' sel' : '') + (ev.hidden || old ? ' hid' : '') + '" data-ev="' + ev.id + '" data-id="' + ev.id + '"><div class="line"><span class="grip-sp"></span>' +
       '<button type="button" class="sum" data-act="select"' + (on ? ' aria-current="true"' : '') + '><span class="d">' + marked(ev.date, f) + '</span><span class="m">' +
@@ -262,7 +262,7 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
     const lit = hlOn() && isLit(ev, 'talks', cv.highlight), title = toPlain(ev.title || talk.title) || '(untitled)';
     return '<li class="item dated' + (on ? ' sel' : '') + (ev.hidden || old ? ' hid' : '') + '" data-talk="' + talk.id + '" data-ev="' + ev.id + '" data-id="' + ev.id + '"><div class="line"><span class="grip-sp"></span>' +
       '<button type="button" class="sum" data-act="select"' + (on ? ' aria-current="true"' : '') + '><span class="d">' + marked(ev.date, f) + '</span><span class="m serif">' + marked(title, f) +
-      '<small>' + marked(toPlain(ev.venue) || '(no venue)', f) + '</small></span>' + (ev.refereed ? '<span class="bd ok">Refereed</span>' : '') + (ev.format ? '<span class="bd">' + esc(ev.format) + '</span>' : '') +
+      '<small>' + marked(toPlain(ev.venue) || '(no venue)', f) + '</small></span>' + badgesHtml(ev, 'talks', f) +
       (lit ? hlDot(1) : '') + hidTag(ev.hidden) + sinceTag(old, cv) + '</button>' + eyeBtn(ev.hidden, 'the presentation at ' + short(toPlain(ev.venue) || ev.date || 'this event')) + '</div></li>';
   }
   function talkRow(t, s, cv, canDrag, f) {
@@ -834,7 +834,7 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
     if (t.dataset.f === 'refereed') {
       const it = itemOf(t, s); if (!it) return;
       if (t.checked) it.refereed = true; else delete it.refereed;
-      change(t.checked ? 'Refereed' : 'Not refereed'); return;
+      change(t.checked ? 'Refereed' : 'Not refereed'); renderSoon(); return;
     }
     if (t.dataset.stu) {
       const it = itemOf(t, s); if (!it) return;

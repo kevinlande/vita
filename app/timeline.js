@@ -3,8 +3,8 @@
 // the bar over the page, the slider and Play under it, and the side panel (a chart of entries per
 // year, what that year brought, and how it's worked out).
 
-import { careerOf } from './past.js?v=2026-12-21.05';
-import { icon } from './icons.js?v=2026-12-21.05';
+import { careerOf } from './past.js?v=2026-12-21.06';
+import { icon } from './icons.js?v=2026-12-21.06';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const LESS = matchMedia('(prefers-reduced-motion: reduce)');
