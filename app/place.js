@@ -1,6 +1,6 @@
 // Where this browser's CVs live: 'drive' (Google Drive) or 'dropbox'. Vita's words are written
 // for Google Drive; say() turns them to Dropbox's when that's the place.
-import { store } from './store.js?v=2026-12-22.08';
+import { store } from './store.js?v=2026-12-22.09';
 
 let place = store.get('place', 'drive') === 'dropbox' ? 'dropbox' : 'drive';
 export const placeNow = () => place;

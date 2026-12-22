@@ -2,8 +2,8 @@
 // spotlight on one part of Vita at a time). Both open from the foot of the sidebar.
 // Keep FEATURES and TOUR_STEPS up to date as features come and go.
 
-import { icon } from './icons.js?v=2026-12-22.08';
-import { say } from './place.js?v=2026-12-22.08';
+import { icon } from './icons.js?v=2026-12-22.09';
+import { say } from './place.js?v=2026-12-22.09';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -55,7 +55,8 @@ export const FEATURES = [
     ['Print or PDF', 'Print the CV, or save it as a PDF, as it shows in the page view.', 'Export › Print or save as PDF', 'page', 'pdf print'],
     ['Word', 'A Word file laid out like the page, with real heading styles, downloaded or saved in Google Drive.', 'Export › Download Word, or Save Word to Drive', 'download', 'docx word microsoft'],
     ['LaTeX', 'A .tex file in the same style, to compile or change yourself.', 'Export › Download LaTeX, or Save LaTeX to Drive', 'download', 'tex latex pdflatex'],
-    ['Publish online', 'A version kept up to date online: a PDF link that never changes, or a page on your GitHub site, with a sidebar if you like, or inside your site’s own page.', 'Export › Publish online', 'sync', 'website web page github pages link share sidebar navigation preview embed frame menu footer'],
+    ['Website', 'Your CV as a web page: a version of its own, with its own entries and style, previewed as it will look, and the PDF of any version to download from it.', 'Website, beside the version tabs', 'sync', 'web page online github pages publish sidebar navigation preview embed frame menu footer'],
+    ['Publish a PDF', 'A link to the latest PDF of a version, which never changes; each version can have one of its own.', 'Export › Publish online', 'sync', 'publish online link share drive'],
     ['Share', 'A PDF of the open version in the share sheet (Mail, Messages, AirDrop), or its online link.', 'Export › Share…', 'sync', 'send airdrop mail message'],
     ['Your data', 'The whole CV as a .json file, to keep or to open in Vita elsewhere.', 'Export › Download data', 'download', 'json backup'],
     ['ORCID', 'With your ORCID iD, Vita checks once a day for new publications and changes to yours (a new DOI, a year, published at last). You choose what goes in.', 'The ORCID button on Publications, once you’ve added your iD; Your details', 'sync', 'orcid publications update crossref'],

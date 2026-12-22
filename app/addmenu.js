@@ -1,7 +1,7 @@
 // + Add, in the bar in every view (N): choose what's being added, by section, and the entry goes
 // there. With many sections, typing narrows them; Enter takes the first, the arrows move.
 
-import { icon, KIND_ICON } from './icons.js?v=2026-12-22.08';
+import { icon, KIND_ICON } from './icons.js?v=2026-12-22.09';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const MANY = 7;

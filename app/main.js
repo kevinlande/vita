@@ -1,44 +1,45 @@
 // Vita: open the CV (Drive, or ?local for a test copy in this browser), edit it,
 // preview it, save it, and export it.
-import { renderCv, printCss } from './render.js?v=2026-12-22.08';
-import { layPages, clearPages } from './pages.js?v=2026-12-22.08';
-import { toTexFile } from './tex.js?v=2026-12-22.08';
-import { importTex } from './importtex.js?v=2026-12-22.08';
-import { today, upgrade, rangePresets, isLit, HL_COLORS, hlHex } from './model.js?v=2026-12-22.08';
-import { store } from './store.js?v=2026-12-22.08';
-import { placeNow, setPlace, placeName, say, dropboxOffered } from './place.js?v=2026-12-22.08';
-import { makeAuth, makeDrive } from './google.js?v=2026-12-22.08';
-import { makeDropboxAuth, makeDropbox, makeChooser } from './dropbox.js?v=2026-12-22.08';
-import { makeDropboxStorage } from './storage-dropbox.js?v=2026-12-22.08';
-import { makeDriveStorage, makeLocalStorage, decode, FIRST_TITLE } from './storage.js?v=2026-12-22.08';
-import { toDocx } from './docx.js?v=2026-12-22.08';
-import { defaultStyle } from './importtex.js?v=2026-12-22.08';
-import { makeEditor } from './editor.js?v=2026-12-22.08';
-import { makeAddMenu } from './addmenu.js?v=2026-12-22.08';
-import { makeStylePanel } from './stylepanel.js?v=2026-12-22.08';
-import { resolveStyle, metrics, styleUpdate, updateStyle } from './cvstyle.js?v=2026-12-22.08';
-import { makeTimeline } from './timeline.js?v=2026-12-22.08';
-import { record, begin, backfill, takeBackfill } from './history.js?v=2026-12-22.08';
-import { ensureVersions, syncIn, currentVersion, isFirst, addVersion, removeVersion, setMode, forSave, exportName, versionFromSnapshot, snapshotOf, ownStyle } from './versions.js?v=2026-12-22.08';
-import { icon } from './icons.js?v=2026-12-22.08';
-import { docxLines } from './importdocx.js?v=2026-12-22.08';
-import { pdfLines } from './importpdf.js?v=2026-12-22.08';
-import { checkOrcid, suggestOrcid, orcidOk } from './orcid.js?v=2026-12-22.08';
-import { makeOrcidSheet } from './orcidsheet.js?v=2026-12-22.08';
-import { makeTidySheet, things } from './tidysheet.js?v=2026-12-22.08';
-import { makeYearSheet } from './yearsheet.js?v=2026-12-22.08';
-import { makeSnapside } from './snapside.js?v=2026-12-22.08';
-import { makeHelp } from './tour.js?v=2026-12-22.08';
-import { makeRail } from './rail.js?v=2026-12-22.08';
-import { makeSettings } from './settings.js?v=2026-12-22.08';
-import { makeSplash, remember, recent } from './splash.js?v=2026-12-22.08';
-import { texLines, isVitaTex } from './importtexlines.js?v=2026-12-22.08';
-import { makeReview } from './importreview.js?v=2026-12-22.08';
-import { mergeInto } from './importfind.js?v=2026-12-22.08';
-import { publishVersion, cvCss, isPublished, isLive, contentKey, pageAddress, pdfLink, pageHtml, versionCv } from './publish.js?v=2026-12-22.08';
-import { makePublishSheet, ghToken } from './publishsheet.js?v=2026-12-22.08';
-import { askConflict } from './conflict.js?v=2026-12-22.08';
-import { makeFitSheet, fitSummary, PURPOSES, yearOptions, limitOptions, fitTo } from './fitsheet.js?v=2026-12-22.08';
+import { renderCv, printCss } from './render.js?v=2026-12-22.09';
+import { layPages, clearPages } from './pages.js?v=2026-12-22.09';
+import { toTexFile } from './tex.js?v=2026-12-22.09';
+import { importTex } from './importtex.js?v=2026-12-22.09';
+import { today, upgrade, rangePresets, isLit, HL_COLORS, hlHex } from './model.js?v=2026-12-22.09';
+import { store } from './store.js?v=2026-12-22.09';
+import { placeNow, setPlace, placeName, say, dropboxOffered } from './place.js?v=2026-12-22.09';
+import { makeAuth, makeDrive } from './google.js?v=2026-12-22.09';
+import { makeDropboxAuth, makeDropbox, makeChooser } from './dropbox.js?v=2026-12-22.09';
+import { makeDropboxStorage } from './storage-dropbox.js?v=2026-12-22.09';
+import { makeDriveStorage, makeLocalStorage, decode, FIRST_TITLE } from './storage.js?v=2026-12-22.09';
+import { toDocx } from './docx.js?v=2026-12-22.09';
+import { defaultStyle } from './importtex.js?v=2026-12-22.09';
+import { makeEditor } from './editor.js?v=2026-12-22.09';
+import { makeAddMenu } from './addmenu.js?v=2026-12-22.09';
+import { makeStylePanel } from './stylepanel.js?v=2026-12-22.09';
+import { resolveStyle, metrics, styleUpdate, updateStyle } from './cvstyle.js?v=2026-12-22.09';
+import { makeTimeline } from './timeline.js?v=2026-12-22.09';
+import { record, begin, backfill, takeBackfill } from './history.js?v=2026-12-22.09';
+import { ensureVersions, syncIn, currentVersion, isFirst, addVersion, removeVersion, setMode, forSave, exportName, versionFromSnapshot, snapshotOf, ownStyle, setOwnStyle, addWebsite, printVersions, webVersions } from './versions.js?v=2026-12-22.09';
+import { icon } from './icons.js?v=2026-12-22.09';
+import { docxLines } from './importdocx.js?v=2026-12-22.09';
+import { pdfLines } from './importpdf.js?v=2026-12-22.09';
+import { checkOrcid, suggestOrcid, orcidOk } from './orcid.js?v=2026-12-22.09';
+import { makeOrcidSheet } from './orcidsheet.js?v=2026-12-22.09';
+import { makeTidySheet, things } from './tidysheet.js?v=2026-12-22.09';
+import { makeYearSheet } from './yearsheet.js?v=2026-12-22.09';
+import { makeSnapside } from './snapside.js?v=2026-12-22.09';
+import { makeHelp } from './tour.js?v=2026-12-22.09';
+import { makeRail } from './rail.js?v=2026-12-22.09';
+import { makeSettings } from './settings.js?v=2026-12-22.09';
+import { makeSplash, remember, recent } from './splash.js?v=2026-12-22.09';
+import { texLines, isVitaTex } from './importtexlines.js?v=2026-12-22.09';
+import { makeReview } from './importreview.js?v=2026-12-22.09';
+import { mergeInto } from './importfind.js?v=2026-12-22.09';
+import { publishVersion, cvCss, isPublished, isLive, contentKey, pageAddress, pdfLink, pageHtml, versionCv, pagePdf, splitWebsite, ghToken } from './publish.js?v=2026-12-22.09';
+import { makeWebPane } from './webpane.js?v=2026-12-22.09';
+import { makePublishSheet } from './publishsheet.js?v=2026-12-22.09';
+import { askConflict } from './conflict.js?v=2026-12-22.09';
+import { makeFitSheet, fitSummary, PURPOSES, yearOptions, limitOptions, fitTo } from './fitsheet.js?v=2026-12-22.09';
 
 const $ = (id) => document.getElementById(id);
 // ?local: a test copy in this browser; ?sample: the made-up sample CV, kept in this browser apart from it.
@@ -99,6 +100,8 @@ function step(from, to) {
 }
 
 /* ---------------------------------------------------------------- preview */
+// A CV as Vita keeps it: brought up to date, with its versions, and its Website one of its own.
+const readied = (x) => splitWebsite(ensureVersions(upgrade(x)));
 let previewTimer, pageOf = null;   // what markPages lays the pages out with
 function preview() {
   const date = viewing ? viewing.snapshot.date : today(), shown = viewing ? viewing.cv : cv;
@@ -111,13 +114,14 @@ function preview() {
   pp.setProperty('--pw', m.page.w + 'pt'); pp.setProperty('--pad', m.margins.top + 'pt ' + m.margins.right + 'pt ' + m.margins.bottom + 'pt ' + m.margins.left + 'pt');
   const pv = shown.versions && currentVersion(shown);
   pageOf = { cv: shown, o, m, date, limit: (pv && pv.pageLimit) || 0 };
-  markPages(); markSel();
+  markWeb(); markPages(); markSel();
   if (styling()) stylePanel.render(); else if ($('ws').dataset.view !== 'list') showFresh();
 }
 // An entry just added is brought into view on the page and glows, once: as it's written in Page or
 // Both, on going to the page after, or by “See it on the page”.
 let fresh = null;
 function showFresh(focus) {
+  if (onWeb()) { const id = fresh; if (id) setTimeout(() => { if (webPane.reveal(id)) fresh = null; }, 300); return !!id; }
   const el = fresh && !viewing && [...$('paper').querySelectorAll('.cv [data-id]')].find((x) => x.dataset.id === fresh);
   if (!el || !el.textContent.trim()) return false;
   fresh = null; el.scrollIntoView({ block: 'center', behavior: LESS_MOTION.matches ? 'auto' : 'smooth' }); el.classList.add('tlnew');
@@ -272,7 +276,7 @@ async function save(force) {
       status('Not saved', 'bad');
       let theirs = null; try { theirs = await storage.readCv(e.fileId); } catch { /* compared without it */ }
       const mine = forSave(cv), c = await askConflict($('conflict'), { when: e.when, mine, theirs });
-      if (c === 'mine') { if (theirs) base = ensureVersions(upgrade(theirs)); saving = false; return save(true); }
+      if (c === 'mine') { if (theirs) base = readied(theirs); saving = false; return save(true); }
       if (c === 'both') {
         const title = titleOf() + ' (kept from ' + today() + ')';
         try { const r = await storage.createCv(title, { ...mine, title }); toast('Yours is kept as “' + r.title + '”, in your CVs.', 7000); }
@@ -298,14 +302,14 @@ function change(kind) {
 function announce(t) { $('sr').textContent = ''; setTimeout(() => { $('sr').textContent = t; }, 30); }
 const rail = makeRail($('ws'), $('side'));
 const editor = makeEditor($('ws'), { getCv: () => cv, change, announce, cvId: () => (storage && storage.currentId ? storage.currentId() || '' : ''), onNew: (id) => { fresh = id; },
-  onAdded: (id, name, undoable) => { if ($('ws').dataset.view === 'list') toast('Added “' + name + '”.', 8000, !!undoable, 'Undo', () => seeOnPage(id)); }, onSelect: (id, next) => { if (next && !inspOpen) setInsp(true); requestAnimationFrame(markSel); if (id && $('ws').dataset.view === 'both') setTimeout(() => aboveSheet(id), 220); }, sideExtra: () => snapsHtml() + help.footHtml(), sideTop: () => rail.btnHtml() + cvsHtml(),
+  onAdded: (id, name, undoable) => { if ($('ws').dataset.view === 'list') toast('Added “' + name + '”.', 8000, !!undoable, 'Undo', () => seeOnPage(id)); }, onSelect: (id, next) => { if (next && !inspOpen) setInsp(true); requestAnimationFrame(markSel); if (id && onWeb() && !fromWeb) webPane.reveal(id); if (id && $('ws').dataset.view === 'both') setTimeout(() => aboveSheet(id), 220); }, sideExtra: () => snapsHtml() + help.footHtml(), sideTop: () => rail.btnHtml() + cvsHtml(),
   hlStart: () => { const h = hlState(); h.on = true; h.mode = 'picked'; },
   orcid: { check: (from) => orcidSheet.open({ from }), find: () => suggestOrcid(cv) } });
 // Features and the tour (app/tour.js), from the foot of the sidebar.
 const help = makeHelp($('feats'), { getView: () => $('ws').dataset.view, setView, closePops: () => { closePops(); if (styling()) closeStyle(); } });
 // Publish online: the sheet, publishing a version, and again a few seconds after each save.
 const publishSheet = makePublishSheet($('publish'), { getCv: () => cv, change: () => { change(); renderTabs(); }, announce, toast: (t, ms) => toast(t, ms),
-  getDrive: () => (storage && storage.publishPdf ? storage : null), publishNow: (vid, force) => publishOne(vid, force), preview: previewPage, working, finished, restStatus,
+  getDrive: () => (storage && storage.publishPdf ? storage : null), publishNow: (vid, force) => publishOne(vid, force), openWeb, working, finished, restStatus,
   forget: (vid) => localStorage.removeItem(pubKey(vid)) });
 // Fit to a form: the open version's date filter and page limit (app/fitsheet.js).
 const tidySheet = makeTidySheet($('tidy'), { getCv: () => cv, change: () => change(), undo: () => step(undo, redo), render: () => editor.render(), announce,
@@ -313,10 +317,28 @@ const tidySheet = makeTidySheet($('tidy'), { getCv: () => cv, change: () => chan
 // Your year: a year's entries, to copy into a report (app/yearsheet.js).
 const yearSheet = makeYearSheet($('year'), { getCv: () => cv, announce, saveWord: (c, label) => download(safe(cvBase() + ', ' + label) + '.docx', toDocx(c), DOCX) });
 const fitSheet = makeFitSheet($('fit'), { getCv: () => cv, change: (k) => { change(k); editor.render(); }, announce });
+// The Website, open in Page or Both: the web page itself, beside its settings (app/webpane.js).
+let fromWeb = false;   // (an entry picked on the web page itself: it needn't be brought into view)
+const onWeb = () => !!(cv && !viewing && (currentVersion(cv) || {}).web);
+const webPane = makeWebPane($('webpane'), { getCv: () => cv, css: () => cvCss(), date: today, change: (k) => { change(k); renderTabs(); }, announce, toast: (t, ms) => toast(t, ms),
+  canPdf: () => !!(storage && storage.pdfOf), behind: (id) => stale.has(id), publishNow: (vid, force) => publishOne(vid, force), openTab: previewPage,
+  forget: (vid) => localStorage.removeItem(pubKey(vid)), working, finished, restStatus,
+  onEntries: () => { setView(wideMQ.matches ? 'both' : 'list'); if (narrowMQ.matches) $('ws').dataset.pane = 'main'; $('list').focus(); },
+  onEntry: (id) => { if (styling()) return; fromWeb = true; if (id) editor.select(id); else editor.deselect(); fromWeb = false; }, onStyle: () => openStyle() });
+function markWeb() {
+  const on = onWeb(); $('ws').classList.toggle('web', on);
+  const show = on && $('ws').dataset.view !== 'list'; $('webpane').hidden = !show;
+  if (show) webPane.update();
+}
+function openWeb() {
+  const w = webVersions(cv)[0];
+  if (!w) { togglePop($('vnew'), $('waddBtn')); const r = document.querySelector('input[name="vnFor"][value="web"]'); r.checked = true; vnPick('web'); return; }
+  openVersion(w.id); preview(); if ($('ws').dataset.view !== 'page') setView('page'); webPane.focus();
+}
 // The web page as it would go up, in a tab of its own (nothing is published).
 function previewPage(vid) {
   const p = (cv.versions.find((x) => x.id === vid) || {}).publish || {}, gh = p.gh || {};
-  const pdf = gh.withPdf ? (gh.repo ? pageAddress(gh) + 'cv.pdf' : '#cv') : p.pdf && p.pdf.on && p.pdf.id ? pdfLink(p.pdf) : null;
+  let pdf = pagePdf(cv, cv.versions.find((x) => x.id === vid)); if (pdf === 'cv.pdf') pdf = gh.repo ? pageAddress(gh) + 'cv.pdf' : '#cv';
   const url = URL.createObjectURL(new Blob([pageHtml(versionCv(cv, vid), { css: cvCss(), date: today(), pdf, side: !!gh.side })], { type: 'text/html' }));
   const a = document.createElement('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener'; a.click();
   setTimeout(() => URL.revokeObjectURL(url), 60000);
@@ -336,7 +358,7 @@ async function publishOne(vid, force, auto) {
   localStorage.setItem(pubKey(vid), out.key);
   const v = cv.versions.find((x) => x.id === vid);
   if (out.pdfId) { v.publish.pdf = { ...v.publish.pdf, id: out.pdfId, url: out.pdfAt }; if (!out.pdfAt) delete v.publish.pdf.url; }
-  if (out.pageUrl) v.publish.gh.live = true;   // (so it can be taken down)
+  if (out.pageUrl) { v.publish.gh.live = true; if (out.pdfUp) v.publish.gh.pdfUp = true; else delete v.publish.gh.pdfUp; }   // (so they can be taken down)
   v.publish.last = Date.now(); v.publish.key = contentKey(cv, vid);
   scheduleSave(true);   // (the PDF's file, the time and what went up, kept with the version; no undo step)
   publishSheet.refresh(); checkStale();
@@ -382,7 +404,7 @@ function shareNow() {
 let stale = new Set();
 function checkStale() {
   stale = new Set(cv && !viewing ? cv.versions.filter((v) => isLive(v) && v.publish.key && v.publish.key !== contentKey(cv, v.id)).map((v) => v.id) : []);
-  renderTabs();
+  renderTabs(); if (onWeb() && !$('webpane').hidden) webPane.status();
 }
 $('pubBtn').addEventListener('click', async () => {
   const b = $('pubBtn'), v = currentVersion(cv); if (publishing || !v) return;
@@ -390,7 +412,7 @@ $('pubBtn').addEventListener('click', async () => {
   b.setAttribute('aria-busy', 'true');
   try { await publishOne(v.id); }
   catch (e) { toast('Couldn’t publish “' + v.name + '”: ' + e.message, 8000); }
-  publishing = false; b.disabled = false; b.removeAttribute('aria-busy'); b.querySelector('span').textContent = 'Publish changes'; checkStale();
+  publishing = false; b.disabled = false; b.removeAttribute('aria-busy'); b.querySelector('span').innerHTML = 'Publish<i> changes</i>'; checkStale();
 });
 // (Publishing again after each save: only when asked for, in the sheet.)
 const autoVersions = () => (cv && !viewing ? cv.versions.filter((v) => isPublished(v) && v.publish.auto === true) : []);
@@ -580,7 +602,7 @@ function setView(v, quiet) {
   const ws = $('ws');
   if (v === 'both' && !wideMQ.matches) v = 'list';
   const was = ws.dataset.view;
-  ws.dataset.view = v;
+  ws.dataset.view = v; webBack = null;
   if ((was === 'both') !== (v === 'both') && cv) editor.render();
   if (ws.dataset.pane === 'side' || ws.dataset.pane === 'insp') ws.dataset.pane = 'main';   // (on a phone: the view itself, not the details over it)
   const prev = document.querySelector('#view [aria-pressed="true"]');
@@ -590,7 +612,7 @@ function setView(v, quiet) {
   { const g = $('inspGrip'), w = v === 'both' ? parseFloat(getComputedStyle(ws).getPropertyValue('--pagew')) : parseFloat(getComputedStyle(ws).getPropertyValue('--inspw'));
     if (w) g.setAttribute('aria-valuenow', String(Math.round(w))); }
   if (!quiet) lastSelId = null;
-  fitPage();
+  markWeb(); fitPage();
   if (v !== 'list') requestAnimationFrame(() => { markPages(); markSel(); if (!styling()) showFresh(); });
 }
 $('view').addEventListener('click', (e) => {
@@ -648,37 +670,47 @@ function renderTabs() {
   $('vtabs').hidden = false;
   // (One version: no tab on a wide screen, only "+ Version"; a phone keeps it, for its menu.)
   $('vtabs').classList.toggle('single', cv.versions.length < 2 && !isLive(cv.versions[0]));   // (shown when published, for its globe)
-  el.innerHTML = cv.versions.map((v) => {
+  $('vtabs').classList.toggle('hasweb', webVersions(cv).length > 0);
+  el.innerHTML = [...printVersions(cv), ...webVersions(cv)].map((v) => {
     const on = v.id === cv.current;
     if (on && renaming) return '<span class="vt on edit"><input type="text" id="vrename" value="' + escH(v.name) + '" aria-label="Name of this version"></span>';
     // (Published online: a small globe after the name, and said with it.)
     const old = stale.has(v.id);   // (changes not yet online: a dot on it)
-    const pub = isLive(v) ? '<span class="vpub' + (old ? ' stale' : '') + '" title="' + (old ? 'Published online; changes not yet online' : 'Published online') + '">' + GLOBE + '</span><span class="sr-only">, published online' + (old ? '; changes not yet online' : '') + '</span>' : '';
-    return '<span class="vt' + (on ? ' on' : '') + '"><button type="button" class="vtb" data-vgo="' + escH(v.id) + '" aria-pressed="' + on + '">' + escH(v.name) + pub + '</button>' +
+    // (The Website has its globe before its name, always, with the same dot.)
+    const globe = v.web ? '<span class="vweb' + (old ? ' stale' : '') + '">' + GLOBE + '</span>' : '';
+    const pub = isLive(v) ? v.web ? '<span class="sr-only">, published online' + (old ? '; changes not yet online' : '') + '</span>' : '<span class="vpub' + (old ? ' stale' : '') + '" title="' + (old ? 'Published online; changes not yet online' : 'Published online') + '">' + GLOBE + '</span><span class="sr-only">, published online' + (old ? '; changes not yet online' : '') + '</span>' : '';
+    return '<span class="vt' + (on ? ' on' : '') + (v.web ? ' web' : '') + '"><button type="button" class="vtb" data-vgo="' + escH(v.id) + '" aria-pressed="' + on + '">' + globe + escH(v.name) + pub + '</button>' +
       (on ? '<button type="button" class="vmore" id="vmoreBtn" aria-label="Menu for ' + escH(v.name) + '" aria-expanded="false" aria-controls="vmenu">' + CHEV + '</button>' : '') + '</span>';
   }).join('');
   $('pubBtn').hidden = !stale.has(cv.current);
+  { const t = el.querySelector('.vt.on'); if (t && el.scrollWidth > el.clientWidth) el.scrollLeft = t.offsetLeft - el.offsetLeft - 20; }
 }
+let webBack = null;
 function openVersion(id) {
   if (viewing) closeSnap(true);
   if (!cv || id === cv.current) return;
+  const from = $('ws').dataset.view, back = webBack;
   syncIn(cv, id); change(); editor.render(); renderTabs();
   if (styling()) stylePanel.render(true);
+  // The Website opens on its page, with its settings; the next version opened takes you back to the view you came from.
+  else if (currentVersion(cv).web) { editor.deselect(); setView('page'); if (!back && from !== 'page') webBack = from; }
+  else if (back) setView(back);
   announce('Opened ' + currentVersion(cv).name);
 }
 function vmenuFill() {
-  const v = currentVersion(cv), more = cv.versions.length > 1;
+  const v = currentVersion(cv), more = cv.versions.length > 1, del = v.web || printVersions(cv).length > 1;
   $('vmenu').innerHTML =
     '<div class="vgo-list">' + cv.versions.map((x) => '<button type="button" class="vgo" data-vgo="' + escH(x.id) + '"' + (x.id === v.id ? ' aria-current="true"' : '') + '>' + escH(x.name) + '</button>').join('') + '<hr></div>' +
     '<button type="button" data-vdo="rename">Rename</button>' +
     '<button type="button" class="phonly" data-vdo="new">New version…</button><hr>' +
+    (v.web ? '<button type="button" data-vdo="web">Page and publishing…</button>' :
     // (Recent work only, a page limit: for grant and job forms.)
-    '<button type="button" data-vdo="fit">Fit to a form…' + (fitSummary(cv) ? '<span class="vsum">' + escH(fitSummary(cv)) + '</span>' : '<span class="vsum">Recent work, page limit</span>') + '</button>' +
+    '<button type="button" data-vdo="fit">Fit to a form…' + (fitSummary(cv) ? '<span class="vsum">' + escH(fitSummary(cv)) + '</span>' : '<span class="vsum">Recent work, page limit</span>') + '</button>') +
     (more ? '<button type="button" data-vdo="style">Style…<span class="vsum">' + (ownStyle(v) ? 'Its own' : 'Shared') + '</span></button>' : '') + '<hr>' +
     '<div class="mh" id="vmodeH">Entries you add later</div><div role="group" aria-labelledby="vmodeH">' +
     '<button type="button" class="vmode" data-vmode="all" aria-pressed="' + (v.mode !== 'picked') + '">Include</button>' +
     '<button type="button" class="vmode" data-vmode="picked" aria-pressed="' + (v.mode === 'picked') + '">Don’t include</button></div>' +
-    (more ? '<hr><button type="button" class="danger" data-vdo="del">Delete “' + escH(v.name) + '”</button>' : '');
+    (del ? '<hr><button type="button" class="danger" data-vdo="del">Delete “' + escH(v.name) + '”</button>' : '');
 }
 function vnewFill() {
   $('vnThis').textContent = 'This version (' + currentVersion(cv).name + ')';
@@ -686,22 +718,24 @@ function vnewFill() {
   document.querySelector('input[name="vnFrom"][value="this"]').checked = true;
   $('vnFor').innerHTML = Object.entries(PURPOSES).map(([k, p]) => '<label><input type="radio" name="vnFor" value="' + k + '"' + (k === 'other' ? ' checked' : '') + '><span>' + p.label + '</span></label>').join('');
   $('vnYear').innerHTML = yearOptions(cv.since && cv.since.from); $('vnLimit').innerHTML = limitOptions(currentVersion(cv).pageLimit);
-  $('vnName').value = ''; vnHint(); setTimeout(() => { const r = document.querySelector('input[name="vnFor"]:checked'); if (r) r.focus(); }, 0);
+  $('vnName').value = ''; vnPick('other'); setTimeout(() => { const r = document.querySelector('input[name="vnFor"]:checked'); if (r) r.focus(); }, 0);
 }
 function vnHint() {
   const y = $('vnYear').value, n = $('vnLimit').value, web = (document.querySelector('input[name="vnFor"]:checked') || {}).value === 'web';
   $('vnFitHint').textContent = [y && 'Older publications, talks and the like are left out; posts, degrees and ongoing work stay.', n && 'The page count says when it runs over; nothing is cut.',
-    y || n ? 'Change either later in the version’s menu › Fit to a form.' : web ? 'Put it online when it’s ready: Export › Publish online.' : ''].filter(Boolean).join(' ');
+    y || n ? 'Change either later in the version’s menu › Fit to a form.' : web ? 'A web page with its own entries, order and style. Nothing goes online until you publish it.' : ''].filter(Boolean).join(' ');
 }
 // A purpose fills in the name (unless one's been typed) and what such forms usually ask for.
 $('vnew').addEventListener('change', (e) => {
-  if (e.target.name === 'vnFor') {
-    const p = PURPOSES[e.target.value], was = $('vnName').value.trim();
-    if (!was || Object.values(PURPOSES).some((x) => x.name === was)) $('vnName').value = p.name;
-    $('vnYear').value = p.years ? String(new Date().getFullYear() - p.years) : ''; $('vnLimit').value = p.limit ? String(p.limit) : '';
-  }
-  vnHint();
+  if (e.target.name === 'vnFor') vnPick(e.target.value); else vnHint();
 });
+function vnPick(k) {
+  const p = PURPOSES[k], was = $('vnName').value.trim();
+  if (!was || Object.values(PURPOSES).some((x) => x.name === was)) $('vnName').value = p.name;
+  $('vnYear').value = p.years ? String(new Date().getFullYear() - p.years) : ''; $('vnLimit').value = p.limit ? String(p.limit) : '';
+  $('vnFit').hidden = k === 'web'; $('vnAdd').textContent = k === 'web' ? 'Make the Website' : 'Add version';
+  vnHint();
+}
 function uniqueName(name) {
   let n = name, i = 2; while (cv.versions.some((v) => v.name === n)) n = name + ' ' + i++;
   return n;
@@ -710,15 +744,23 @@ $('vtabs').addEventListener('click', (e) => {
   const go = e.target.closest('[data-vgo]');
   // (On a narrow screen only the open version's tab shows: tapping it opens its menu, with the others.)
   if (go && go.closest('#vtablist') && go.getAttribute('aria-pressed') === 'true' && narrowMQ.matches && $('vmoreBtn')) { togglePop($('vmenu'), $('vmoreBtn')); return; }
-  if (go) { closePops(); openVersion(go.dataset.vgo); const t = $('vtablist').querySelector('[data-vgo="' + CSS.escape(cv.current) + '"]'); if (t) t.focus(); return; }
+  if (go) { closePops(); if (go.dataset.vgo === cv.current && onWeb() && !styling()) { editor.deselect(); setView('page'); } openVersion(go.dataset.vgo); const t = $('vtablist').querySelector('[data-vgo="' + CSS.escape(cv.current) + '"]'); if (t) t.focus(); return; }
   if (e.target.closest('#vmoreBtn')) { togglePop($('vmenu'), $('vmoreBtn')); return; }
   if (e.target.closest('#vaddBtn')) { togglePop($('vnew'), $('vaddBtn')); return; }
-  if (e.target.closest('#vnCancel')) { closePops(); $('vaddBtn').focus(); return; }
+  if (e.target.closest('#waddBtn')) { const was = !$('vnew').hidden; closePops(); if (!was) openWeb(); return; }
+  if (e.target.closest('#vnCancel')) { const b = vnBtn(); closePops(); b.focus(); return; }
   if (e.target.closest('#vnAdd')) {
     const name = $('vnName').value.trim();
     if (!name) { $('vnName').focus(); announce('Type a name for the version first.'); return; }
     const from = document.querySelector('input[name="vnFrom"]:checked').value;
-    closePops(); addVersion(cv, uniqueName(name), from);
+    closePops();
+    if (document.querySelector('input[name="vnFor"]:checked').value === 'web') {
+      const w = addWebsite(cv, uniqueName(name), from === 'this' ? cv.current : ''), pdf = storage && storage.pdfOf ? printVersions(cv)[0].id : null;
+      w.publish = { gh: { on: true, folder: 'cv', side: true, ...(pdf ? { pdfFrom: pdf, withPdf: true } : {}) } };
+      syncIn(cv, w.id); setOwnStyle(cv, true); change('Made “' + w.name + '”'); editor.deselect(); editor.render(); renderTabs(); if (styling()) stylePanel.render(true);
+      preview(); setView('page'); webPane.focus(); return;
+    }
+    addVersion(cv, uniqueName(name), from);
     const out = fitTo(cv, +$('vnYear').value, +$('vnLimit').value), fit = fitSummary(cv);
     change('Added the version “' + currentVersion(cv).name + '”' + (fit ? ': ' + fit.replace('Since', 'since') + (out ? ', ' + out + (out === 1 ? ' older entry' : ' older entries') + ' left out' : '') : ''));
     editor.render(); renderTabs(); if (styling()) stylePanel.render(true);
@@ -734,8 +776,11 @@ $('vtabs').addEventListener('click', (e) => {
     case 'rename': renaming = true; renderTabs(); { const i = $('vrename'); i.focus(); i.select(); } break;
     case 'new': togglePop($('vnew'), $('vaddBtn')); break;
     case 'style': openStyle(); break;
+    case 'web': setView('page'); webPane.focus(); break;
     case 'fit': fitSheet.open($('vmoreBtn')); break;
-    case 'del': removeVersion(cv, v.id); change('Deleted the version “' + v.name + '”'); editor.render(); renderTabs(); if (styling()) stylePanel.render(true);
+    case 'del':
+      if (isLive(v) && !confirm('“' + v.name + '” is online, and deleting it here leaves it there. To remove it from the web, cancel, and first ' + (v.web ? 'choose Take the page down, in Page view.' : 'delete the PDF, in Export › Publish online.') + '\n\nDelete “' + v.name + '” anyway?')) break;
+      removeVersion(cv, v.id); change('Deleted the version “' + v.name + '”'); editor.render(); renderTabs(); if (styling()) stylePanel.render(true);
       $('vtablist').querySelector('[aria-pressed="true"]').focus(); break;
   }
 });
@@ -934,7 +979,7 @@ function download(name, text, type) {
   a.download = name; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
-const POPS = () => [[$('addpop'), $('addBtn')], [$('cvmenu'), document.querySelector('[data-cvmore][aria-expanded="true"]') || $('moreBtn')], [$('more'), $('moreBtn')], [$('hlpop'), $('hlBtn')], [$('vmenu'), $('vmoreBtn') || $('vaddBtn')], [$('vnew'), $('vaddBtn')], [$('snapnew'), snapFrom || $('moreBtn')]];
+const POPS = () => [[$('addpop'), $('addBtn')], [$('cvmenu'), document.querySelector('[data-cvmore][aria-expanded="true"]') || $('moreBtn')], [$('more'), $('moreBtn')], [$('hlpop'), $('hlBtn')], [$('vmenu'), $('vmoreBtn') || $('vaddBtn')], [$('vnew'), vnBtn()], [$('snapnew'), snapFrom || $('moreBtn')]];
 // Close the popovers; returns the button of the one that was open.
 function closePops() {
   let was = null;
@@ -942,10 +987,12 @@ function closePops() {
   return was;
 }
 // Keep a popover on screen: it hangs from the button's right edge unless that runs off the left.
+// (New version opens from + Version, or from Website.)
+function vnBtn() { return $('waddBtn').getAttribute('aria-expanded') === 'true' ? $('waddBtn') : $('vaddBtn'); }
 function placePop(pop) {
   pop.style.left = ''; pop.style.right = '';
   if (pop.closest('.vtabs')) {
-    const btn = pop === $('vnew') ? $('vaddBtn') : $('vmoreBtn'), host = pop.parentElement.getBoundingClientRect();
+    const btn = pop === $('vnew') ? vnBtn() : $('vmoreBtn'), host = pop.parentElement.getBoundingClientRect();
     const b = btn ? btn.getBoundingClientRect() : host;
     pop.style.right = 'auto';
     pop.style.left = Math.max(8 - host.left, Math.min(b.left - host.left - 8, innerWidth - 8 - pop.offsetWidth - host.left)) + 'px';
@@ -1056,7 +1103,7 @@ $('more').addEventListener('click', async (e) => {
     case 'hloff': closePops(); hlState().on = false; hlChanged('Highlighting off'); announce('Highlighting is off'); return;
     case 'import': closePops(); $('open').click(); return;
     case 'importDrive': { closePops(); const got = await fromDrive(); if (got) importInto(got.name, got.bytes); return; }
-    case 'publish': closePops(); publishSheet.open($('moreBtn')); return;
+    case 'publish': closePops(); if (onWeb()) { setView('page'); webPane.focus(); } else publishSheet.open($('moreBtn')); return;
     case 'share': closePops(); shareNow(); return;
     case 'style': closePops(); $('styleBtn').click(); return;
     case 'hl': togglePop($('hlpop'), $('moreBtn')); $('hlpop').querySelector('select, input, button')?.focus(); return;
@@ -1147,7 +1194,7 @@ async function importInto(name, bytes) {
     return;
   }
   if (got.cv) {
-    pushUndo(); cv = ensureVersions(upgrade(got.cv)); change('Replaced the CV with ' + name); editor.render(); renderTabs();
+    pushUndo(); cv = readied(got.cv); change('Replaced the CV with ' + name); editor.render(); renderTabs();
     return;
   }
   review.open({ name, lines: got.lines, canAdd: true, into: 'new', onDone: async (next, into) => {
@@ -1416,7 +1463,7 @@ async function makeCv(title, next) {
 /* ---------------------------------------------------------------- start */
 function show(next, where) {
   if (viewing && viewing.timeline) endTimeline();
-  cv = ensureVersions(upgrade(next)); viewing = null; $('ws').classList.remove('snapview'); $('snapbar').hidden = true;
+  cv = readied(next); viewing = null; $('ws').classList.remove('snapview'); $('snapbar').hidden = true;
   cvId = storage.currentId ? storage.currentId() : null; snapshot(); undo.length = redo.length = 0; buttons(); checkStale();
   base = forSave(cv); showRun++; setTimeout(lookBack, 4000);
   $('ws').classList.remove('setting-up'); cvTools(true);

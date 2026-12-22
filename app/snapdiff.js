@@ -1,11 +1,11 @@
 // What a snapshot holds, and what has changed since: the snapshot as it printed against the same
 // version of the CV as it prints now (the open version, if that one is gone). Drawn by snapside.js.
 
-import { visibleSections as visible, secTitle, dashDate } from './model.js?v=2026-12-22.08';
-import { syncIn, currentVersion } from './versions.js?v=2026-12-22.08';
-import { lineOf } from './year.js?v=2026-12-22.08';
-import { toPlain } from './text.js?v=2026-12-22.08';
-import { resolveStyle, PRESETS } from './cvstyle.js?v=2026-12-22.08';
+import { visibleSections as visible, secTitle, dashDate } from './model.js?v=2026-12-22.09';
+import { syncIn, currentVersion } from './versions.js?v=2026-12-22.09';
+import { lineOf } from './year.js?v=2026-12-22.09';
+import { toPlain } from './text.js?v=2026-12-22.09';
+import { resolveStyle, PRESETS } from './cvstyle.js?v=2026-12-22.09';
 
 const clone = (x) => JSON.parse(JSON.stringify(x));
 const SKIP = new Set(['id', 'hidden', 'hl', 'parts', 'n', 'events', 'added', 'about', 'via', 'statusAt']);

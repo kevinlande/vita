@@ -10,6 +10,7 @@
 //   (never in the first, whose titles are the sections' own). While open: s.vtitle.
 //   look: the version's own style, if it has one. The open version's style is always cv.style, so
 //   nothing else need know; while one with its own is open, the shared style waits in cv.baseStyle.
+//   web: true, the Website: a version for the web page (webpane.js), kept after the others.
 //   mode 'all':    everything is in it except the ids in hide (new entries come in);
 //   mode 'picked': only the ids in show are in it (new entries stay out until ticked).
 //
@@ -19,7 +20,7 @@
 // syncIn() brings another version's in. The open version's own record may lag behind until
 // then: always read it through these functions.
 
-import { newId, sinceOut } from './model.js?v=2026-12-22.08';
+import { newId, sinceOut } from './model.js?v=2026-12-22.09';
 
 const clone = (x) => (x == null ? x : JSON.parse(JSON.stringify(x)));
 
@@ -74,6 +75,11 @@ export function setOwnStyle(cv, on) {
 }
 
 export const currentVersion = (cv) => cv.versions.find((v) => v.id === cv.current);
+// The versions for paper (and PDF), and the ones for the web.
+export const printVersions = (cv) => cv.versions.filter((v) => !v.web);
+export const webVersions = (cv) => cv.versions.filter((v) => v.web);
+// (What a copy of a version doesn't take: being the Website, and what's published from it.)
+const plainCopy = (v) => { const { web, publish, ...rest } = clone(v); return rest; };
 export const isFirst = (cv) => cv.versions[0].id === cv.current;
 
 // The open version's state (hidden flags etc.) into its record.
@@ -148,17 +154,26 @@ export function addVersion(cv, name, from = 'this') {
   syncOut(cv);
   const src = currentVersion(cv);
   const v = from === 'this'
-    ? { ...clone(src), id: newId('v'), name }
+    ? { ...plainCopy(src), id: newId('v'), name }
     : { id: newId('v'), name, mode: 'all', hide: [], order: clone(src.order), highlight: null };
-  cv.versions.splice(cv.versions.indexOf(src) + 1, 0, v);
+  cv.versions.splice(Math.min(cv.versions.indexOf(src) + 1, printVersions(cv).length), 0, v);
   syncIn(cv, v.id, true);
   return v;
 }
 
-// Remove version id (never the last one); if it was open, open its neighbour.
+// The Website, after the other versions: it starts with what version fromId shows ('' for everything).
+export function addWebsite(cv, name, fromId, id = newId('v')) {
+  syncOut(cv);
+  const src = cv.versions.find((v) => v.id === fromId), v = { ...(src ? plainCopy(src) : { mode: 'all', hide: [], order: clone(currentVersion(cv).order), highlight: null }), id, name, web: true };
+  delete v.pageLimit;
+  cv.versions.push(v);
+  return v;
+}
+
+// Remove version id (never the last one that isn't the Website); if it was open, open its neighbour.
 export function removeVersion(cv, id) {
-  if (cv.versions.length < 2) return null;
   const i = cv.versions.findIndex((v) => v.id === id); if (i < 0) return null;
+  if (!cv.versions[i].web && printVersions(cv).length < 2) return null;
   if (cv.current === id) syncIn(cv, cv.versions[i ? i - 1 : 1].id, true);
   const gone = cv.versions.splice(i, 1)[0];
   // One left: its style is simply the CV's.
@@ -200,9 +215,9 @@ export function counts(cv) {
 export function versionFromSnapshot(cv, snap, name) {
   const rec = clone(syncOut(clone(snap)).versions.find((v) => v.id === snap.current));
   syncOut(cv);
-  const v = { ...rec, id: newId('v'), name }; delete v.style;
-  const at = cv.versions.indexOf(currentVersion(cv));
-  cv.versions.splice(at + 1, 0, v);
+  const v = { ...plainCopy(rec), id: newId('v'), name }; delete v.style;
+  const at = Math.min(cv.versions.indexOf(currentVersion(cv)) + 1, printVersions(cv).length);
+  cv.versions.splice(at, 0, v);
   syncIn(cv, v.id, true);
   return v;
 }

@@ -1457,7 +1457,7 @@ body.splashing { overflow: hidden; }
 
 /* ---- Publish online: the page's layout (publishsheet.js) ---- */
 .publay { border: 0; margin: 2px 0; padding: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; } .publay legend { padding: 0; margin-bottom: 4px; font-size: 12px; font-weight: 500; color: var(--muted); }
-.publay .chk { white-space: normal; } .publay .b { margin-top: 2px; }
+.publay .chk { white-space: normal; } 
 @media (pointer: coarse) { .publay .chk { min-height: 44px; } }
 .pubcode { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .pubcode textarea { width: 100%; box-sizing: border-box; resize: vertical; font: 12px/1.5 ui-monospace, Menlo, monospace; padding: 8px 10px; border: 1px solid var(--line2); border-radius: 8px; background: var(--bg); color: var(--text); }
@@ -1504,4 +1504,64 @@ body.splashing { overflow: hidden; }
   .tlside.snside { max-height: 52vh; padding: 14px 16px 18px; } .tlside.snside h3:first-child { display: block; } .tlside.snside h3 { margin-top: 18px; } .tlside.snside h3:first-child { margin-top: 0; }
   .ws.sninfo .pagewrap .paper { zoom: 1; margin-top: 0; }
   .snside [data-all] { min-height: 44px; }
+}
+
+/* ---- the Website: a version of its own, seen as the web page beside its settings (webpane.js) ---- */
+.vt.web { position: relative; margin-left: 13px; } .vt.web::before { content: ''; position: absolute; left: -7px; top: 6px; bottom: 6px; border-left: 1px solid var(--line2); }
+.vt.web + .vt.web { margin-left: 0; } .vt.web + .vt.web::before { display: none; }
+.vweb { display: inline-flex; position: relative; margin-right: 6px; vertical-align: -1px; } .vt.on .vweb { color: var(--accent); }
+.vweb.stale::after { content: ''; position: absolute; right: -3px; top: -2px; width: 7px; height: 7px; border-radius: 50%; background: var(--warn, #b45309); box-shadow: 0 0 0 1.5px var(--bg, #fff); }
+.vtabs.hasweb #waddBtn { display: none; }
+@media (max-width: 899px) { #waddBtn { display: none; } .vt.web { margin-left: 0; } .vt.web::before { display: none; } }
+.webpane[hidden] { display: none; }
+.webpane { flex: 1; min-height: 0; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) 340px; }
+@media screen { .ws.web .pagewrap { display: none !important; } }
+@media print { .webpane { display: none !important; } }
+.ws.has-sel .wset, .ws.styling .wset, .ws[data-view="both"] .wset { display: none; }
+.ws.has-sel .webpane, .ws.styling .webpane, .ws[data-view="both"] .webpane { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 900px) {
+  .ws.web[data-view="page"]:not(.has-sel):not(.styling) { grid-template-columns: 248px minmax(0, 1fr); }
+  .ws.web.rail[data-view="page"]:not(.has-sel):not(.styling) { grid-template-columns: 48px minmax(0, 1fr); }
+  .ws.web[data-view="page"]:not(.has-sel) > :is(.insp, .inspgrip) { display: none; }
+}
+@media (min-width: 1400px) { .ws.web[data-view="both"] .webpane { grid-column: 2; grid-row: 2; border-left: 1px solid var(--line); } }
+.wview { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--side); }
+.wbar { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-bottom: 1px solid var(--line); background: var(--bg); }
+.waddr { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; color: var(--muted); }
+.wstage { flex: 1; min-height: 0; position: relative; overflow: hidden; }
+.wstage iframe { position: absolute; left: 12px; top: 12px; border: 0; background: #f3f1f6; transform-origin: 0 0; box-shadow: 0 0 0 1px var(--line2), var(--shadow); border-radius: 4px; }
+.wset { overflow-y: auto; padding: 16px 18px 40px; border-left: 1px solid var(--line); background: var(--bg); display: flex; flex-direction: column; gap: 14px; }
+.wset > * { flex: none; }
+.wset h2 { margin: 0; font-size: 17px; } .wset h2:focus { outline: none; }
+.wset .hint { margin: 0; min-height: 0; line-height: 1.45; } .wset h2 + .hint { margin-top: -8px; }
+.wset .chk { white-space: normal; align-items: flex-start; } .wset .chk input { flex: none; margin-top: 3px; }
+.wset .fld { font-size: 13px; } .wset .fld > span { font-size: 12px; font-weight: 500; color: var(--muted); }
+.wset .fld :is(input, select) { width: 100%; box-sizing: border-box; height: 34px; padding: 0 10px; border: 1px solid var(--line2); border-radius: 8px; background: var(--bg); color: var(--text); font: inherit; }
+.wset .fld select:disabled { color: var(--muted); }
+.wset a:not(.b) { color: var(--accent); }
+body:has(.ws.web[data-view="page"]:not(.has-sel)) #inspBtn { visibility: hidden; }
+.wrow { display: flex; flex-wrap: wrap; gap: 8px; } .wset .b.danger { color: var(--danger); } .wset a.b { text-decoration: none; }
+.wst { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; border: 1px solid var(--line2); border-radius: 10px; }
+.wst p { margin: 0; font-size: 13.5px; } .wst small { color: var(--muted); font-size: 12px; }
+.wst.old { border-color: var(--warn, #b45309); } .wst.live { border-color: var(--accent); }
+.wgh { border: 0; border-top: 1px solid var(--line); margin: 0; padding: 14px 0 0; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.wgh legend { float: left; width: 100%; padding: 0; font-size: 13.5px; font-weight: 600; } .wgh legend + * { clear: both; }
+.wgh i { font-style: normal; font-weight: 400; }
+#pubBtn i { font-style: normal; }
+body:has(.ws.web[data-view="page"]:not(.has-sel):not(.styling)) #pubBtn { display: none; }   /* (its settings have the button) */
+@media (max-width: 1599px) { .vtabs:not(.single) #vaddBtn span, #pubBtn i { display: none; } }
+/* (room for the tabs: Highlight recent, then Style, by their icons; their names are still there to be read out) */
+@media (min-width: 900px) and (max-width: 1599px) { .bar:has(.hasweb) #hlBtn > span:first-of-type { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
+@media (min-width: 900px) and (max-width: 1180px) { .bar:has(.hasweb) #styleBtn > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
+#vnFit[hidden] { display: none; }
+@media (max-width: 1099px) { .webpane { grid-template-columns: minmax(0, 1fr) 300px; } }
+@media (max-width: 899px) {
+  .ws .webpane { display: flex; flex-direction: column; overflow-y: auto; } .webpane[hidden] { display: none !important; }
+  .wset { order: -1; overflow: visible; border-left: 0; border-bottom: 1px solid var(--line); flex: none; padding-bottom: 20px; }
+  .ws.has-sel .wset { display: flex; } .wview { flex: none; height: 78vh; }
+}
+@media (pointer: coarse) {
+  .wset .chk { min-height: 44px; align-items: center; } .wset .chk input { margin-top: 0; width: 20px; height: 20px; }
+  .wset :is(.b, .fld input, .fld select), .wbar .seg button { min-height: 44px; } .wset .fld input, .wset .fld select { font-size: 16px; }
+  .wset .linkish { min-height: 44px; padding: 0 6px; }
 }
