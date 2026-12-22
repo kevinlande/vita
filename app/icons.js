@@ -25,6 +25,7 @@ const P = {
   subgroup: '<path d="M4 5h9" stroke-width="2.4"/><path d="M8 10h8" stroke-dasharray="2 2"/><path d="M11 14.5h9M11 19h7"/>',
   marker: '<path d="M14.5 3.5l6 6-7 7-6-6z"/><path d="M7.5 10.5L5 16l3 3 5.5-2.5"/><path d="M5 16l-2.5 2.5L4 20h3"/><path d="M14 21h7"/>',
   download: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
+  tidy: '<path d="M4 6.5l2 2 3.5-4M4 15.5l2 2 3.5-4M13 7h7M13 16h7"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
   play: '<path d="M8 5l11 7-11 7z" fill="currentColor"/>',
   pause: '<path d="M9 5v14M15 5v14" stroke-width="3"/>',
