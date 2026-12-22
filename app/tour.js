@@ -2,7 +2,7 @@
 // spotlight on one part of Vita at a time). Both open from the foot of the sidebar.
 // Keep FEATURES and TOUR_STEPS up to date as features come and go.
 
-import { icon } from './icons.js?v=2026-12-21.08';
+import { icon } from './icons.js?v=2026-12-21.09';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -29,7 +29,7 @@ export const FEATURES = [
     ['The page', 'The CV as it will print, page by page. Click any line to edit, highlight, leave out or move it.', 'Edit | Both | Page at the top (P switches to and from Page)', 'page', 'preview print view pages'],
     ['Both, on a wide screen', 'Your entries and the page side by side: select an entry in either and it’s marked in both, with its details rising from the bottom of the entries. Drag the page’s edge to give it more room, and the details’ grip to raise them; Vita remembers both.', 'Edit | Both | Page at the top (1400 px wide or more)', 'page', 'side by side split wide screen preview layout'],
     ['Your details', 'Name, the name to bold in author lists, address, e-mail, website and ORCID iD.', 'Your details, at the top of the sidebar', 'person', 'name address email website orcid'],
-    ['Publications', 'Authors, year, title, journal, volume and pages, DOI. Paste a citation, or just its DOI, and the fields are filled in from Crossref.', 'A publications section; Paste a citation', 'book', 'references doi crossref paste journal'],
+    ['Publications', 'Authors, year, title, journal, volume and pages, DOI. Paste a citation, or just its DOI, and the fields are filled in from Crossref.', 'A new publication; Paste a citation or DOI', 'book', 'references doi crossref paste journal'],
     ['Talks', 'Each talk with its presentations: date, event, format, co-presenters, peer reviewed. Typing suggests talks and venues you’ve given before. Join two talks, or move a presentation to another. Print by date or by talk.', 'A talks section', 'mic', 'presentations conferences colloquium invited refereed'],
     ['Show and hide', 'The eye on a section or entry takes it out of the printed CV without deleting it; in the Edit column it fades.', 'The eye beside each row', 'eye', 'hide hidden leave out'],
     ['Find', 'Find a section or entry by any words in it, or by its badge: refereed, chapter, keynote.', 'Find, at the top of the sidebar', 'search', 'search filter'],

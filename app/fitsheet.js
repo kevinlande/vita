@@ -3,9 +3,9 @@
 // The filter lives on the CV while the version is open (cv.since; model.js sinceOut), the limit
 // on the version's record (pageLimit: a warning on the page, nothing is cut).
 
-import { currentVersion } from './versions.js?v=2026-12-21.08';
-import { datable, filterByDefault, sinceOut, secTitle } from './model.js?v=2026-12-21.08';
-import { toPlain } from './text.js?v=2026-12-21.08';
+import { currentVersion } from './versions.js?v=2026-12-21.09';
+import { datable, filterByDefault, sinceOut, secTitle } from './model.js?v=2026-12-21.09';
+import { toPlain } from './text.js?v=2026-12-21.09';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 

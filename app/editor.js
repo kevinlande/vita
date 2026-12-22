@@ -5,19 +5,19 @@
 //   inspector - the fields of whatever is selected, or a form (add a presentation, settings)
 // The same selection drives click-to-edit on the page view (main.js).
 
-import { dashDate, KINDS, formatPub, blankItem, newId, slug, sortNewestFirst, sortInGroups, eventsByDate, sinceOut, isLit, lastKey, today, inlineSep, splitInlineSection, secTitle } from './model.js?v=2026-12-21.08';
-import { toPlain, toHtml } from './text.js?v=2026-12-21.08';
-import { parsePub } from './importtex.js?v=2026-12-21.08';
-import { cleanOrcid, crossrefWork, toRef, normDoi, authorList } from './orcid.js?v=2026-12-21.08';
-import { knownKind } from './importfind.js?v=2026-12-21.08';
-import { icon, KIND_ICON } from './icons.js?v=2026-12-21.08';
-import { currentVersion, inVersion, setIn, talkIn, counts, isFirst } from './versions.js?v=2026-12-21.08';
-import { runAt, places, moveTo, stepItem, stepRun, drop } from './groups.js?v=2026-12-21.08';
-import { headMode, setHeads, placeByType, placeByStage, typeFromHead, headRenamed } from './bytype.js?v=2026-12-21.08';
-import { FIELDSETS, MORE, fieldsetOf, applyParts, splitEntry } from './parts.js?v=2026-12-21.08';
-import { addedText, setAdded } from './history.js?v=2026-12-21.08';
-import { pubLine, matchText, countOf, eventsFound, foundIn, marked, badgesHtml } from './rows.js?v=2026-12-21.08';
-import { PUB_TYPES, inBook, isBook, authorMatches, formatPubStyled } from './cvstyle.js?v=2026-12-21.08';
+import { dashDate, KINDS, formatPub, blankItem, newId, slug, sortNewestFirst, sortInGroups, eventsByDate, sinceOut, isLit, lastKey, today, inlineSep, splitInlineSection, secTitle } from './model.js?v=2026-12-21.09';
+import { toPlain, toHtml } from './text.js?v=2026-12-21.09';
+import { parsePub } from './importtex.js?v=2026-12-21.09';
+import { cleanOrcid, crossrefWork, toRef, normDoi, authorList } from './orcid.js?v=2026-12-21.09';
+import { knownKind } from './importfind.js?v=2026-12-21.09';
+import { icon, KIND_ICON } from './icons.js?v=2026-12-21.09';
+import { currentVersion, inVersion, setIn, talkIn, counts, isFirst } from './versions.js?v=2026-12-21.09';
+import { runAt, places, moveTo, stepItem, stepRun, drop } from './groups.js?v=2026-12-21.09';
+import { headMode, setHeads, placeByType, placeByStage, typeFromHead, headRenamed } from './bytype.js?v=2026-12-21.09';
+import { FIELDSETS, MORE, fieldsetOf, applyParts, splitEntry } from './parts.js?v=2026-12-21.09';
+import { addedText, setAdded } from './history.js?v=2026-12-21.09';
+import { pubLine, matchText, countOf, eventsFound, foundIn, marked, badgesHtml } from './rows.js?v=2026-12-21.09';
+import { PUB_TYPES, inBook, isBook, authorMatches, formatPubStyled } from './cvstyle.js?v=2026-12-21.09';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const LABELS = {
@@ -55,7 +55,6 @@ const isBlank = (it, kind) => KINDS[kind].fields.every((f) => !String(it[f] ?? '
 // Hints under publication fields: the form the CV expects.
 const HINTS = {
   authors: 'As “Last, F.M., & Last, F.”. Your name is bolded however it’s written.',
-  journal: 'Printed in italics.',
   venue: 'As “133(4), 1–20”.',
   editors: 'As “B. Jones & C. Wu”.',
   pages: 'As “12–34”.',
@@ -100,10 +99,13 @@ function fieldsSetting(s) {
 function pubFields(it, cv) {
   const t = it.type || '', f = (k, label) => field(k, it[k], label, 'publications');
   const typeSel = '<label class="fld"><span>Type</span><select data-f="type">' + PUB_TYPES.map(([k, l]) => '<option value="' + k + '"' + (k === t ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label>';
+  // Title and authors first, then the short ones side by side.
+  const row = (...x) => '<div class="prow">' + x.join('') + '</div>', two = (...x) => '<div class="prow even">' + x.join('') + '</div>';
+  const ref = '<label class="chk"><input type="checkbox" data-f="refereed"' + (it.refereed ? ' checked' : '') + '> Refereed (peer-reviewed)</label>';
   let rest;
-  if (inBook(it)) rest = f('authors') + f('year') + f('title', 'Chapter title') + f('editors') + f('book', t === 'conference' ? 'Proceedings or book title' : 'Book title') + f('pages') + f('publisher');
-  else if (isBook(it)) rest = f('authors', t === 'edited' ? 'Editors' : 'Authors') + f('year') + f('title', 'Book title') + f('publisher');
-  else rest = f('authors') + f('year') + f('title') + f('journal', t === 'review' || t === 'other' ? 'Journal or venue' : 'Journal') + f('venue');
+  if (inBook(it)) rest = f('title', 'Chapter title') + f('authors') + row(f('year'), typeSel, f('book', t === 'conference' ? 'Proceedings or book title' : 'Book title')) + two(f('editors'), f('pages')) + two(f('publisher'), ref);
+  else if (isBook(it)) rest = f('title', 'Book title') + f('authors', t === 'edited' ? 'Editors' : 'Authors') + row(f('year'), typeSel, f('publisher')) + ref;
+  else rest = f('title') + f('authors') + row(f('year'), typeSel, f('journal', t === 'review' || t === 'other' ? 'Journal or venue' : 'Journal')) + two(f('venue'), ref);
   // Co-authors who are students: a † after the name, explained under the section.
   const me = cv.person.citeName, all = authorMatches(it.authors);
   const others = all.map((m, i) => ({ m, i })).filter(({ m }) => !(me && toPlain(m[0]).replace('†', '').startsWith(me.split(',')[0] + ',')));
@@ -111,15 +113,14 @@ function pubFields(it, cv) {
     ? '<fieldset class="fld stu"><legend>Student co-authors</legend><div class="chips">' + others.map(({ m, i }) => '<label class="chk"><input type="checkbox" data-stu="' + i + '"' + (m[3] ? ' checked' : '') + '> ' + esc(m[1] + ', ' + m[2].trim()) + '</label>').join('') +
       '</div><span class="hint">Marked † on the CV, with a note under the section.</span></fieldset>'
     : '<p class="hint">To mark a student co-author, put † after the name, as “Smith, A.†”.</p>';
-  return typeSel + rest + '<label class="chk"><input type="checkbox" data-f="refereed"' + (it.refereed ? ' checked' : '') + '> Refereed (peer-reviewed)</label>' + stu +
-    f('doi');
+  return rest + stu;
 }
 // What's used now and then, folded under the rest: open when any of it is set, or once it's been opened.
 function foldBox(name, open, body) { return '<details class="morebox"' + (open ? ' open' : '') + '><summary>' + name + '</summary><div class="morein">' + body + '</div></details>'; }
-function pasteBox(open) {
-  return '<details class="paste"' + (open ? ' open' : '') + '><summary>Paste a citation</summary><div class="fld"><label for="f-paste">A reference copied from anywhere, or just its DOI</label>' +
-    '<textarea id="f-paste" data-paste rows="3" aria-describedby="h-paste" placeholder="Last, F. (2024). Title. *Journal, 12*(3), 1–20. https://doi.org/10…"></textarea>' +
-    '<div class="acts">' + btn('paste-fill', 'Fill the empty fields') + '</div><p class="hint" id="h-paste" aria-live="polite">Only empty fields are filled; nothing you typed is replaced.</p></div></details>';
+// One line: a pasted reference fills the empty fields at once; typed, Enter or Fill does.
+function pasteBox() {
+  return '<div class="fld pasteln"><label for="f-paste">Paste a citation or DOI</label><div class="mvrow"><input type="text" id="f-paste" data-paste autocomplete="off" aria-describedby="h-paste" placeholder="Last, F. (2024). Title. Journal, 12(3), 1–20.">' +
+    btn('paste-fill', 'Fill') + '</div><p class="hint" id="h-paste" aria-live="polite">Fills the empty fields; nothing you typed is replaced.</p></div>';
 }
 // The heading over an entry's details: a publication's title alone (its fields hold the rest).
 const headOf = (it, kind, cv) => (kind === 'publications' && toPlain(it.title || '').trim()) || summary(it, kind, cv).main;
@@ -156,7 +157,6 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
   // CV, section and talk (empty for a new one) -> the form's fields.
   const drafts = new Map();
   const newIds = new Set();   // entries added and still being filled in
-  let pasting = null;         // the new publication whose "Paste a citation" is open
   let findFrom = null;   // where the list was before Find
   const draftKey = (sec, title) => [cvId ? cvId() : '', sec, title || ''].join('\u0001');
   function keepDraft(form) {
@@ -386,7 +386,7 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
     return '<li class="newh' + (g ? '' : ' sub') + '" data-naming><label><span>' + esc(label) + '</span><input type="text" data-name-new placeholder="' + (g ? 'e.g. Degrees' : 'e.g. Summer schools') + '" aria-describedby="nmHint"></label>' +
       '<p class="hint" id="nmHint">' + esc(hint) + '</p><div class="acts end">' + btn('nm-cancel', 'Cancel', '', 'ghost') + btn('nm-save', g ? 'Add group' : 'Add subgroup', '', 'pri') + '</div></li>';
   }
-  function isNew(n, s) { newIds.add(n.id); pasting = s.kind === 'publications' ? n.id : null; if (onNew) onNew(n.id); }
+  function isNew(n, s) { newIds.add(n.id); if (onNew) onNew(n.id); }
   // + Add in the bar: the sections an entry can go in, and adding one (a paragraph has room for one).
   const addable = () => S().filter((s) => s.kind !== 'text' || !s.items.length).map((s) => ({ id: s.id, title: toPlain(secTitle(s)), kind: s.kind, hidden: !!s.hidden }));
   function addTo(id) {
@@ -401,8 +401,9 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
     if (s.byType) { if (at) typeFromHead(s, n); else { placeByType(s, n); at = idxOf(s, n.id); } }
     change(); setSel({ t: 'item', sec: s.id, id: n.id }); cur = s.id; isNew(n, s);
     spyOff = true; render();
-    if (at === 0) { const el = list.querySelector('#ls-' + CSS.escape(s.id)); if (el && el.getBoundingClientRect().top < list.getBoundingClientRect().top) scrollToSec(s.id); }
-    else showRow(n.id);
+    { const y = list.scrollTop, el = list.querySelector('#ls-' + CSS.escape(s.id)); showRow(n.id);
+      // (First in its section, and not in sight: the section comes to the top.)
+      if (at === 0 && el && (list.scrollTop !== y || el.getBoundingClientRect().top < list.getBoundingClientRect().top)) scrollToSec(s.id); }
     requestAnimationFrame(() => { spyOff = false; });
     focusInsp();
   }
@@ -483,9 +484,19 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
 
   /* ------------------------------------------------------------ inspector */
   const ihead = (kind, title) => '<div class="ihead"><button type="button" class="b icon ghost back" data-act="back-main" aria-label="Back to the list">' + icon('back') + '</button>' +
-    '<div class="ihwrap"><span class="ikind">' + esc(kind) + '</span><h2 class="ititle">' + esc(title) + '</h2></div>' +
+    '<div class="ihwrap"><h2 class="ititle">' + esc(title) + '</h2><span class="ikind">' + esc(kind) + '</span></div>' +
     '<button type="button" class="b icon ghost" data-act="deselect" aria-label="Close" title="Close (Esc)">' + icon('x') + '</button></div>';
 
+  // An entry's: what it is until it has a title, then the title; the section under it.
+  const NEW = { publications: 'New publication', list: 'New item', text: 'New paragraph' };
+  function headParts(it, s, cv) {
+    const h = headOf(it, s.kind, cv), none = h === '(empty)', isNewOne = newIds.has(it.id), sec = toPlain(s.title);
+    return [none ? (isNewOne ? NEW[s.kind] || 'New entry' : 'Empty entry') : h, isNewOne && !none ? 'New in ' + sec : sec];
+  }
+  function setHead(it, s, cv) {
+    const h = insp.querySelector('.ititle'), k = insp.querySelector('.ikind'), p = headParts(it, s, cv);
+    if (h) h.textContent = p[0]; if (k) k.textContent = p[1];
+  }
   function addForm(s, pre) {
     const d = drafts.get(draftKey(s.id, pre)) || { title: pre }, val = (k) => ' value="' + esc(d[k] || '') + '"';
     const fmts = FORMATS.map((f) => '<option value="' + f + '"' + (f && f === d.format ? ' selected' : '') + '>' + (f || '—') + '</option>').join('');
@@ -545,7 +556,7 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
   insp.addEventListener('input', (e) => { if (e.target.closest('.morebox')) extrasOpen = true; }, true);   // (doesn't fold up under your hands)
   function extras(x, kind, more = '') {
     const pub = kind === 'publications', set = x.hl === true || x.hl === false || (pub && (x.note || x.status));
-    return foldBox(pub ? 'Note, status and highlighting' : more ? 'Highlighting, or move to another talk' : 'Highlighting', set || extrasOpen, (pub ? field('note', x.note, null, kind) + field('status', x.status, null, kind) : '') + hlSelect(x) + more);
+    return foldBox(pub ? 'More details<span class="mwhat">DOI, note, status, highlighting</span>' : more ? 'Highlighting, or move to another talk' : 'Highlighting', set || extrasOpen, (pub ? field('doi', x.doi, null, kind) + field('note', x.note, null, kind) + field('status', x.status, null, kind) : '') + hlSelect(x) + more);
   }
   // Which versions an entry is in, each a toggle; shared text, so said once.
   function vchips(cv, x, isTalk) {
@@ -604,9 +615,10 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
         '<option value="\u0001"' + (here === '\u0001' ? ' selected' : '') + '>' + (pl.length ? 'No group' : 'No group yet') + '</option>' +
         pl.map((p) => { const v = p.group + '\u0001' + p.subgroup; return '<option value="' + esc(v) + '"' + (v === here ? ' selected' : '') + '>' + esc(plName(p)) + '</option>'; }).join('') +
         '</select><span class="hint" id="h-in">' + (pl.length ? 'Choose another to move the entry there. Add, rename or move groups in the list.' : 'Groups are headings over entries, such as Degrees: Add above the list makes one.') + '</span></label>';
-      return ihead(toPlain(s.title), headOf(it, s.kind, cv)) +
+      const pub = s.kind === 'publications', isNewOne = newIds.has(it.id);
+      return ihead(...headParts(it, s, cv).reverse()) +
         '<div class="iform" data-key="insp-' + it.id + '" data-sec="' + esc(s.id) + '" data-item="' + it.id + '">' +
-        (s.kind === 'publications' ? pasteBox(pasting === it.id) : '') + itemFields(it, s) + groupFields + extras(it, s.kind) + vchips(cv, it) + addedLine(it) +
+        (pub && isNewOne ? pasteBox() : '') + itemFields(it, s) + (pub ? '' : groupFields) + extras(it, s.kind, pub ? groupFields + (isNewOne ? '' : pasteBox()) : '') + vchips(cv, it) + addedLine(it) +
         '<div class="acts sep">' + btn('dup', 'Duplicate', 'copy', 'ghost') + delActs(cv, !!it.hidden, 'del', 'Delete') + '</div></div>';
     }
     if (r.talk && sel.t === 'talk') {
@@ -689,10 +701,21 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
     side.innerHTML = renderSide(cv, f);
     list.innerHTML = listHtml;
     insp.innerHTML = renderInsp(cv) + datalists(cv);
-    ws.classList.toggle('has-sel', !!sel);
+    ws.classList.toggle('has-sel', !!sel); fitSheet();
     [side.scrollTop, list.scrollTop, insp.scrollTop] = ys;
     if (refocus) { const el = ws.querySelector(refocus); refocus = null; if (el) el.focus(); }
     else restoreFocus(plan);
+  }
+  // In Both, the details open as tall as the main fields need, leaving some of the list in sight. A height
+  // the user dragged to is kept; a new entry gets at least the room it needs, until it's dragged (main.js).
+  let sized = null;
+  function fitSheet() {
+    const id = sel ? sel.t + (sel.id || sel.sec || '') : null, form = sel && ws.dataset.view === 'both' && insp.querySelector('.iform');
+    if (id !== sized) { sized = id; ws.classList.toggle('is-new', !!sel && (sel.t === 'add' || newIds.has(sel.id))); }
+    if (!form || !form.offsetHeight) return;
+    const more = form.querySelector(':scope > .morebox > summary'), top = insp.getBoundingClientRect().top - insp.scrollTop;
+    const need = (more ? more.getBoundingClientRect().bottom + 14 : form.getBoundingClientRect().bottom) - top;
+    ws.style.setProperty('--sheetauto', Math.round(Math.max(240, Math.min(ws.clientHeight - 230, need))) + 'px');
   }
   // While typing in the inspector, redraw the list and sidebar only (focus stays put).
   function renderSoon() {
@@ -704,7 +727,7 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
     }, 200);
   }
   function focusInsp() {
-    // (The first one on screen: a publication starts with a closed "Paste a citation".)
+    // (The first one on screen, not in a closed fold.)
     const seen = (q) => [...insp.querySelectorAll(q)].find((x) => x.getClientRects().length && !x.closest('details:not([open])'));
     const el = seen('.iform input:not([type=checkbox]), .iform textarea') || seen('.iform select');
     if (el) el.focus({ preventScroll: true });
@@ -724,8 +747,14 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
   /* ------------------------------------------------------------ typing */
   // A citation pasted into a new publication's box fills it in at once.
   ws.addEventListener('paste', (e) => {
-    const r = e.target.matches('[data-paste]') && resolve();
-    if (r && r.item && isBlank(r.item, 'publications')) setTimeout(() => { const b = insp.querySelector('[data-act="paste-fill"]'); if (b) b.click(); }, 0);
+    if (!e.target.matches('[data-paste]')) return;
+    // (A reference copied over several lines goes in as one.)
+    const text = e.clipboardData && e.clipboardData.getData('text/plain');
+    if (text) { e.preventDefault(); e.target.setRangeText(text.replace(/\s+/g, ' ').trim(), e.target.selectionStart, e.target.selectionEnd, 'end'); }
+    setTimeout(() => { const b = insp.querySelector('[data-act="paste-fill"]'); if (b) b.click(); }, 0);
+  });
+  ws.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.isComposing && e.target.matches('[data-paste]')) { e.preventDefault(); insp.querySelector('[data-act="paste-fill"]').click(); }
   });
   ws.addEventListener('input', (e) => {
     const t = e.target;
@@ -800,13 +829,13 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
     if (pv) { pv.hidden = !hasMd(v); pv.lastElementChild.innerHTML = hasMd(v) ? mdPreview(v) : ''; }
     const wc = k === 'text' && t.closest('.fld').querySelector('[data-words]'); if (wc) wc.textContent = words(v);
     if (s.kind === 'publications' && (k === 'status' || k === 'year')) it.statusAt = thisYM();
-    const h = insp.querySelector('.ititle'); if (h) h.textContent = headOf(it, s.kind, cv);
+    setHead(it, s, cv);
     change('typing'); renderSoon();
   });
 
   function partsPreview(it, s, cv) {
     const pv = insp.querySelector('[data-ptprev]'); if (pv) pv.innerHTML = (it.date ? esc(it.date) + ' · ' : '') + (mdPreview(it.text || '') || '…');
-    const h = insp.querySelector('.ititle'); if (h) h.textContent = headOf(it, s.kind, cv);
+    setHead(it, s, cv);
   }
   function addHint(input, s) {
     const form = input.closest('[data-addform]');
@@ -958,7 +987,7 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
         }).catch(() => {});
         if (!filled.length && !doi) { hint.textContent = 'Couldn’t read that as a reference. Try “Authors (Year). Title. *Journal*…”, or paste just the DOI.'; return; }
         if (filled.length) placeByStage(r.s, it);
-        if (filled.length) { change('Filled ' + filled.join(', ') + ' from the citation'); refocus = '#insp [data-act="paste-fill"]'; render(); }
+        if (filled.length) { change('Filled ' + filled.join(', ') + ' from the citation'); refocus = '#insp [data-f="title"]'; render(); }
         if (it.doi && ['authors', 'year', 'title', 'venue'].some((k) => !String(it[k] || '').trim())) { insp.querySelector('#h-paste') && (insp.querySelector('#h-paste').textContent = 'Asking Crossref for the rest…'); viaDoi(); }
         else if (!filled.length) hint.textContent = 'Nothing to fill: those fields aren’t empty.';
         return;
@@ -1056,7 +1085,7 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
       change((on ? 'Put in ' : 'Left out of ') + v.name); render(); return;
     }
     switch (act) {
-      case 'select': { setSel(selFromRow(b, s)); render(); focusInsp(); return; }   // (Enter too: straight to the fields; Esc goes back)
+      case 'select': { setSel(selFromRow(b, s)); render(); if (sel && sel.id) showRow(sel.id); focusInsp(); return; }   // (Enter too: straight to the fields; Esc goes back)
       // Fold a section, or with ⌥ (Alt) every section: all folded unless all already are.
       case 'fold': {
         if (e.altKey) { const all = cv.sections.every((x) => folded.has(x.id)); for (const x of cv.sections) { if (all) folded.delete(x.id); else folded.add(x.id); } }

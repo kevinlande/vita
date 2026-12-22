@@ -21,6 +21,7 @@
   --cyan: #0b6f6f; --cyan-bg: #d6f5f5; --ok: #2e7d32;
   --shadow: 0 10px 30px rgba(28,20,40,.16);
   --paper-sel: #6a5a82; --paper-hover: #eeebf3;
+  --insp: #efecf5; --fldline: #8a8595;   /* the details panel, and its fields' edges (3:1) */
   --sidew: 248px;
   /* older names, kept so every rule reads the same tokens */
   --ink: var(--text); --hover: var(--side-hover); --sel: var(--accent-soft); --sel-ink: var(--text);
@@ -33,6 +34,7 @@
     --accent: #b8acd0; --accent-ink: #18161d; --accent-soft: #2d2a36; --warn: #e08a70;
     --cyan: #6fe0e0; --cyan-bg: #123a3b; --ok: #81c784;
     --shadow: 0 10px 30px rgba(0,0,0,.5);
+    --insp: #25222c; --fldline: #7a7686;
   }
 }
 * { box-sizing: border-box; }
@@ -158,10 +160,10 @@ body.resizing .paper, body.resizing .list { pointer-events: none; }
 @media (min-width: 900px) and (max-width: 1480px) { .pagewrap .paper { zoom: .86; } }
 .side { overflow-y: auto; background: var(--side); border-right: 1px solid var(--line); padding: 10px 8px 40px; }
 .main { min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--bg); }
-.list { flex: 1; overflow-y: auto; padding-bottom: 80px; }
+.list { flex: 1; overflow-y: auto; padding-bottom: 80px; scroll-padding-top: 62px; }   /* (under a section's heading, which stays at the top) */
 .pagewrap { flex: 1; overflow: auto; position: relative; background: var(--side); }
 .ws[data-view="list"] .pagewrap, .ws[data-view="page"] .list { display: none; }
-.insp { overflow-y: auto; background: var(--bg); border-left: 1px solid var(--line); }
+.insp { overflow-y: auto; background: var(--insp); border-left: 1px solid var(--line2); }
 .back, .mback, .ph { display: none; }
 
 /* sidebar */
@@ -295,16 +297,26 @@ body.moving, body.moving * { -webkit-user-select: none !important; user-select: 
 
 /* inspector */
 .ihead { position: sticky; top: 0; z-index: 2; display: flex; align-items: flex-start; gap: 6px; padding: 14px 12px 12px 18px;
-  background: var(--bg); border-bottom: 1px solid var(--line); }
+  background: var(--insp); border-bottom: 1px solid var(--line2); }
 .ihwrap { flex: 1; min-width: 0; }
-.ikind { display: block; font-size: 11px; font-weight: 600; color: var(--muted); letter-spacing: .06em; text-transform: uppercase; margin-bottom: 3px; }
-.ititle { font-size: 14px; font-weight: 600; margin: 0; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.ikind { display: block; font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+.ititle { font-size: 16px; font-weight: 600; margin: 0; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .iform { display: flex; flex-direction: column; gap: 14px; padding: 16px 18px 40px; }
 .fld { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
 .fld > span, .fld > label { font-size: 12px; font-weight: 500; color: var(--muted); }
 .iform input[type=text], .iform input[type=email], .iform textarea, .iform select, .newsec input, .newsec select {
   width: 100%; font-size: 14px; padding: 7px 10px; border: 1px solid var(--line2); border-radius: 8px; background: var(--bg); color: var(--ink); }
 .iform textarea { resize: vertical; line-height: 1.4; }
+.insp .iform :is(input[type=text], input[type=email], input[type=date], textarea, select) { border-color: var(--fldline); }
+.insp .iform textarea { field-sizing: content; min-height: 56px; max-height: 40vh; }
+.insp .iform :is(input, textarea, select):focus { border-color: var(--accent); }
+.insp :is(.morebox, .acts.sep) { border-color: var(--line2); }
+/* A publication's short fields side by side (three across where there's room). */
+.prow { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 12px 10px; align-items: start; }
+.prow > :nth-child(3) { grid-column: 1 / -1; }
+.prow.even { grid-template-columns: minmax(0, 1fr); }
+.pasteln { padding-bottom: 14px; border-bottom: 1px solid var(--line2); }
+.mwhat { margin-left: 8px; font-weight: 400; font-size: 12px; }
 .iform input:focus, .iform textarea:focus, .iform select:focus, .newsec input:focus, .newsec select:focus, .hlpop select:focus, .hlsave input:focus {
   outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
 .iform ::placeholder, .newsec ::placeholder { color: var(--faint); }
@@ -852,10 +864,6 @@ body.moving, body.moving * { -webkit-user-select: none !important; user-select: 
 .inone p:first-of-type { font-size: 15px; color: var(--text); }
 .mdprev { display: block; } .mdprev[hidden] { display: none; }
 .mdprev > span { color: var(--text); }
-details.paste { margin: 0 0 12px; border: 1px solid var(--line); border-radius: 8px; padding: 0 10px; }
-details.paste > summary { cursor: pointer; padding: 8px 0; font-size: 13px; font-weight: 500; color: var(--accent); }
-details.paste[open] { padding-bottom: 10px; }
-details.paste .acts { margin-top: 6px; }
 /* Skip link: out of sight until it has the keyboard. */
 .skip { position: fixed; left: 12px; top: -60px; z-index: 200; background: var(--bg); color: var(--ink); border: 2px solid var(--accent); border-radius: 8px; padding: 8px 14px; font-weight: 600; text-decoration: none; }
 .skip:focus { top: 10px; }
@@ -1100,7 +1108,8 @@ body.splashing { overflow: hidden; }
 @media (min-width: 1400px) {
   #view .vboth { display: inline-flex; align-items: center; }
   .ws[data-view="both"], .ws[data-view="both"].insp-closed { grid-template-columns: 248px minmax(0, 1fr) var(--pagew, 700px); --sheeth: 52px; }
-  .ws[data-view="both"].has-sel { --sheeth: var(--sheetpx, 44%); }
+  .ws[data-view="both"].has-sel { --sheeth: var(--sheetpx, var(--sheetauto, 44%)); }
+  .ws[data-view="both"].has-sel.is-new { --sheeth: max(var(--sheetpx, 0px), var(--sheetauto, 44%)); }
   .ws[data-view="both"].has-sel.sheet-up { --sheeth: 86%; }
   .ws[data-view="both"] > .main { grid-column: 2 / 4; display: grid; grid-template-columns: minmax(0, 1fr) var(--pagew, 700px); grid-template-rows: auto minmax(0, 1fr); }
   .ws[data-view="both"] .mback, .ws[data-view="both"] .peekbar { display: none; }
@@ -1111,7 +1120,7 @@ body.splashing { overflow: hidden; }
   /* (Room above the page for the page count, which would otherwise sit on its corner.) */
   .ws[data-view="both"] .pagewrap .paper { margin-top: 56px; }
   .ws[data-view="both"] > .insp, .ws[data-view="both"].insp-closed > .insp { display: block; position: absolute; left: 248px; right: var(--pagew, 700px); bottom: 0; height: var(--sheeth);
-    z-index: 6; border: 0; border-top: 1px solid var(--line2); border-radius: 14px 14px 0 0; box-shadow: 0 -10px 30px rgba(28, 20, 40, .12); transition: height .18s ease; }
+    z-index: 6; border: 0; border-top: 2px solid var(--accent); border-radius: 14px 14px 0 0; box-shadow: 0 -8px 28px rgba(28, 20, 40, .2); transition: height .18s ease; }
   .ws[data-view="both"]:not(.has-sel) > .insp { overflow: hidden; }
   .ws[data-view="both"] > .inspgrip, .ws[data-view="both"].insp-closed > .inspgrip { display: block; right: calc(var(--pagew, 700px) - 4px); }
   body:has(.ws[data-view="both"]) #inspBtn { visibility: hidden; }   /* (keeps its place, so nothing in the bar moves) */
@@ -1127,6 +1136,11 @@ body.splashing { overflow: hidden; }
   .sheetgrip:focus-visible { outline: 0; } .sheetgrip:focus-visible::after, .sheetgrip:hover::after { background: var(--accent); }
   .ws[data-view="both"].has-sel .insp .ihead { padding-top: 16px; }
   .ws[data-view="both"] .insp .iform { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px 16px; align-items: start; padding-bottom: 24px; }
+  .ws[data-view="both"] .insp .prow { grid-template-columns: 90px 170px minmax(0, 1fr); gap: 12px; }
+  .ws[data-view="both"] .insp .prow > :nth-child(3) { grid-column: auto; }
+  .ws[data-view="both"] .insp .prow.even { grid-template-columns: 1fr 1fr; }
+  .ws[data-view="both"] .insp .prow > .chk { margin-top: 28px; }
+  .ws[data-view="both"] .insp .iform :is([data-f="title"], [data-f="authors"], [data-f="venue"]) { min-height: 36px; }
   .ws[data-view="both"] .insp .iform select { width: 100%; max-width: 100%; }
   .ws[data-view="both"] .insp .iform > .fld:has(select) { grid-column: span 2; }
   .ws[data-view="both"] .insp .iform > :not(.fld), .ws[data-view="both"] .insp .iform > .fld:has(textarea), .ws[data-view="both"] .insp .iform > .fld:has(.vchips),
