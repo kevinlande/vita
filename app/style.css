@@ -1565,3 +1565,8 @@ body:has(.ws.web[data-view="page"]:not(.has-sel):not(.styling)) #pubBtn { displa
   .wset :is(.b, .fld input, .fld select), .wbar .seg button { min-height: 44px; } .wset .fld input, .wset .fld select { font-size: 16px; }
   .wset .linkish { min-height: 44px; padding: 0 6px; }
 }
+
+/* ---- your name, asked on the set-up screen ---- */
+.setup .stname { display: flex; flex-direction: column; align-items: stretch; gap: 5px; padding: 0; margin: 0 0 14px; font-size: 13px; color: var(--muted); }
+.setup .stname input { height: 40px; padding: 0 12px; border: 1px solid var(--line2); border-radius: 8px; background: var(--bg); color: var(--text); font: inherit; font-size: 16px; }
+@media (pointer: coarse) { .setup .stname input { height: 44px; } }

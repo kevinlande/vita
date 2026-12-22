@@ -3,10 +3,10 @@
 // offers, where it goes, and publishing it. (Which entries are on it: Edit, as in any version.)
 // The settings are the version's: v.publish.gh (publish.js).
 
-import { pageHtml, versionCv, pagePdf, pdfSource, pdfLink, pagesUrl, pageAddress, embedBase, repoOk, ghSite, takeDownPage, isLive, ghToken, TOKEN } from './publish.js?v=2026-12-22.09';
-import { embedSnippet } from './embed.js?v=2026-12-22.09';
-import { currentVersion, printVersions, ownStyle } from './versions.js?v=2026-12-22.09';
-import { say } from './place.js?v=2026-12-22.09';
+import { pageHtml, versionCv, pagePdf, pdfSource, pdfLink, pagesUrl, pageAddress, embedBase, repoOk, ghSite, takeDownPage, isLive, ghToken, TOKEN } from './publish.js?v=2026-12-22.10';
+import { embedSnippet } from './embed.js?v=2026-12-22.10';
+import { currentVersion, printVersions, ownStyle } from './versions.js?v=2026-12-22.10';
+import { say } from './place.js?v=2026-12-22.10';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const WIDE = 1160, PHONE = 390;

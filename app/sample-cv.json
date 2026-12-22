@@ -11,9 +11,12 @@
   "email": "amoreno@example.edu",
   "website": "https://example.edu/~amoreno"
  },
- "style": { "base": "margin@2", "set": {} },
+ "style": {
+  "base": "margin@2",
+  "set": {}
+ },
  "highlight": {
-  "on": true,
+  "on": false,
   "from": "2022-01",
   "to": "2030-12",
   "mode": "started"
@@ -60,13 +63,23 @@
      "id": "e1",
      "date": "2021–present",
      "text": "Assistant Professor, University of Somewhere",
-     "parts": {"role": "Assistant Professor", "org": "University of Somewhere", "from": "2021", "now": true}
+     "parts": {
+      "role": "Assistant Professor",
+      "org": "University of Somewhere",
+      "from": "2021",
+      "now": true
+     }
     },
     {
      "id": "e2",
      "date": "2019–21",
-     "text": "Postdoctoral Fellow, Rotman Institute of Philosophy, Western University, with a long line that wraps onto a second line of the page",
-     "parts": {"role": "Postdoctoral Fellow", "org": "Rotman Institute of Philosophy, Western University", "more": "with a long line that wraps onto a second line of the page", "from": "2019", "to": "2021"}
+     "text": "Postdoctoral Fellow, Rotman Institute of Philosophy, Western University",
+     "parts": {
+      "role": "Postdoctoral Fellow",
+      "org": "Rotman Institute of Philosophy, Western University",
+      "from": "2019",
+      "to": "2021"
+     }
     }
    ]
   },
@@ -79,14 +92,24 @@
      "id": "d1",
      "date": "2019",
      "text": "Ph.D., Philosophy, University of Elsewhere",
-     "parts": {"degree": "Ph.D.", "field": "Philosophy", "org": "University of Elsewhere", "from": "2019"},
+     "parts": {
+      "degree": "Ph.D.",
+      "field": "Philosophy",
+      "org": "University of Elsewhere",
+      "from": "2019"
+     },
      "group": "Degrees"
     },
     {
      "id": "d2",
      "date": "2013",
      "text": "B.A., Philosophy, Small College",
-     "parts": {"degree": "B.A.", "field": "Philosophy", "org": "Small College", "from": "2013"},
+     "parts": {
+      "degree": "B.A.",
+      "field": "Philosophy",
+      "org": "Small College",
+      "from": "2013"
+     },
      "group": "Degrees"
     },
     {
@@ -104,22 +127,47 @@
    "kind": "publications",
    "items": [
     {
+     "id": "p4",
+     "authors": "Moreno, A., Lee, B., & Haddad, R.",
+     "year": "2025",
+     "title": "What Contours Carry",
+     "journal": "Philosophical Studies",
+     "venue": "182(3), 701–724",
+     "group": "Articles",
+     "refereed": true
+    },
+    {
      "id": "p1",
      "authors": "Moreno, A.",
      "year": "2024",
      "title": "Seeing Shapes",
      "journal": "Mind & Language",
      "venue": "39(4), 518–539",
-     "doi": "10.1111/mila.00000",
-     "group": "Articles"
+     "group": "Articles",
+     "refereed": true
     },
     {
      "id": "p2",
      "authors": "Moreno, A., & Lee, B.",
      "year": "2020",
      "title": "Attention and Shape",
-     "journal": "Noûs", "venue": "54(1), 3–30",
-     "group": "Articles"
+     "journal": "Noûs",
+     "venue": "54(1), 3–30",
+     "group": "Articles",
+     "refereed": true
+    },
+    {
+     "id": "p5",
+     "type": "chapter",
+     "authors": "Moreno, A.",
+     "year": "2022",
+     "title": "Depth Without Pictures",
+     "editors": "B. Lee & C. Wu",
+     "book": "New Essays on Perception",
+     "pages": "88–110",
+     "publisher": "University Press",
+     "group": "Chapters",
+     "refereed": true
     },
     {
      "id": "p3",
@@ -193,7 +241,36 @@
      "id": "g1",
      "date": "2023",
      "text": "Insight Development Grant, $60,000",
-     "parts": {"title": "Insight Development Grant", "amount": "$60,000", "from": "2023"}
+     "parts": {
+      "title": "Insight Development Grant",
+      "amount": "$60,000",
+      "from": "2023"
+     }
+    },
+    {
+     "id": "g2",
+     "date": "2019",
+     "text": "Dissertation Prize, University of Elsewhere",
+     "parts": {
+      "title": "Dissertation Prize",
+      "funder": "University of Elsewhere",
+      "from": "2019"
+     }
+    }
+   ]
+  },
+  {
+   "id": "service",
+   "title": "Service",
+   "kind": "list",
+   "items": [
+    {
+     "id": "s1",
+     "text": "Referee for *Mind & Language*, *Noûs* and *Synthese*"
+    },
+    {
+     "id": "s2",
+     "text": "Organizer, Perception Reading Group, 2022–present"
     }
    ]
   },
@@ -209,5 +286,94 @@
    ]
   }
  ],
- "title": "Sample CV"
+ "title": "Sample CV",
+ "current": "full",
+ "versions": [
+  {
+   "id": "full",
+   "name": "Full",
+   "mode": "all",
+   "hide": [],
+   "order": [
+    "aos",
+    "aoc",
+    "emp",
+    "edu",
+    "pubs",
+    "talks",
+    "teach",
+    "grants",
+    "service",
+    "refs"
+   ],
+   "highlight": {
+    "on": false,
+    "from": "2022-01",
+    "to": "2030-12",
+    "mode": "started"
+   }
+  },
+  {
+   "id": "grant",
+   "name": "Grant",
+   "mode": "all",
+   "hide": [
+    "aoc",
+    "teach",
+    "service",
+    "refs",
+    "d3"
+   ],
+   "order": [
+    "aos",
+    "emp",
+    "edu",
+    "grants",
+    "pubs",
+    "talks",
+    "aoc",
+    "teach",
+    "service",
+    "refs"
+   ],
+   "highlight": null,
+   "titles": {
+    "pubs": "Recent Publications"
+   },
+   "since": {
+    "from": 2022,
+    "secs": [
+     "pubs",
+     "talks",
+     "grants"
+    ]
+   },
+   "pageLimit": 2
+  },
+  {
+   "id": "job",
+   "name": "Job market",
+   "mode": "all",
+   "hide": [
+    "p2",
+    "d3"
+   ],
+   "order": [
+    "aos",
+    "aoc",
+    "emp",
+    "edu",
+    "pubs",
+    "teach",
+    "talks",
+    "grants",
+    "service",
+    "refs"
+   ],
+   "highlight": null,
+   "titles": {
+    "pubs": "Selected Publications"
+   }
+  }
+ ]
 }

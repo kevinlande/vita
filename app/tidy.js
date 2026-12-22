@@ -4,11 +4,11 @@
 // In the file:  cv.tidy = { no: ['doi:<id>', …], looked: { 'out:<id>': '2026-12-21' } }
 //   no: not to be asked again; looked: asked Crossref then and it knew nothing (asked again later).
 
-import { splitVenue, pubVenue, sortInGroups, dashDate } from './model.js?v=2026-12-22.09';
-import { splitDate, applyParts } from './parts.js?v=2026-12-22.09';
-import { crossrefWork, crossrefSearch, changesFor, toRef, normDoi } from './orcid.js?v=2026-12-22.09';
-import { toPlain } from './text.js?v=2026-12-22.09';
-import { placeByType, placeByStage } from './bytype.js?v=2026-12-22.09';
+import { splitVenue, pubVenue, sortInGroups, dashDate } from './model.js?v=2026-12-22.10';
+import { splitDate, applyParts } from './parts.js?v=2026-12-22.10';
+import { crossrefWork, crossrefSearch, changesFor, toRef, normDoi } from './orcid.js?v=2026-12-22.10';
+import { toPlain } from './text.js?v=2026-12-22.10';
+import { placeByType, placeByStage } from './bytype.js?v=2026-12-22.10';
 
 const str = (x) => String(x ?? '').trim();
 const AGAIN = 90;   // days before Crossref is asked about the same thing again

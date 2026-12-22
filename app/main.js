@@ -1,45 +1,45 @@
 // Vita: open the CV (Drive, or ?local for a test copy in this browser), edit it,
 // preview it, save it, and export it.
-import { renderCv, printCss } from './render.js?v=2026-12-22.09';
-import { layPages, clearPages } from './pages.js?v=2026-12-22.09';
-import { toTexFile } from './tex.js?v=2026-12-22.09';
-import { importTex } from './importtex.js?v=2026-12-22.09';
-import { today, upgrade, rangePresets, isLit, HL_COLORS, hlHex } from './model.js?v=2026-12-22.09';
-import { store } from './store.js?v=2026-12-22.09';
-import { placeNow, setPlace, placeName, say, dropboxOffered } from './place.js?v=2026-12-22.09';
-import { makeAuth, makeDrive } from './google.js?v=2026-12-22.09';
-import { makeDropboxAuth, makeDropbox, makeChooser } from './dropbox.js?v=2026-12-22.09';
-import { makeDropboxStorage } from './storage-dropbox.js?v=2026-12-22.09';
-import { makeDriveStorage, makeLocalStorage, decode, FIRST_TITLE } from './storage.js?v=2026-12-22.09';
-import { toDocx } from './docx.js?v=2026-12-22.09';
-import { defaultStyle } from './importtex.js?v=2026-12-22.09';
-import { makeEditor } from './editor.js?v=2026-12-22.09';
-import { makeAddMenu } from './addmenu.js?v=2026-12-22.09';
-import { makeStylePanel } from './stylepanel.js?v=2026-12-22.09';
-import { resolveStyle, metrics, styleUpdate, updateStyle } from './cvstyle.js?v=2026-12-22.09';
-import { makeTimeline } from './timeline.js?v=2026-12-22.09';
-import { record, begin, backfill, takeBackfill } from './history.js?v=2026-12-22.09';
-import { ensureVersions, syncIn, currentVersion, isFirst, addVersion, removeVersion, setMode, forSave, exportName, versionFromSnapshot, snapshotOf, ownStyle, setOwnStyle, addWebsite, printVersions, webVersions } from './versions.js?v=2026-12-22.09';
-import { icon } from './icons.js?v=2026-12-22.09';
-import { docxLines } from './importdocx.js?v=2026-12-22.09';
-import { pdfLines } from './importpdf.js?v=2026-12-22.09';
-import { checkOrcid, suggestOrcid, orcidOk } from './orcid.js?v=2026-12-22.09';
-import { makeOrcidSheet } from './orcidsheet.js?v=2026-12-22.09';
-import { makeTidySheet, things } from './tidysheet.js?v=2026-12-22.09';
-import { makeYearSheet } from './yearsheet.js?v=2026-12-22.09';
-import { makeSnapside } from './snapside.js?v=2026-12-22.09';
-import { makeHelp } from './tour.js?v=2026-12-22.09';
-import { makeRail } from './rail.js?v=2026-12-22.09';
-import { makeSettings } from './settings.js?v=2026-12-22.09';
-import { makeSplash, remember, recent } from './splash.js?v=2026-12-22.09';
-import { texLines, isVitaTex } from './importtexlines.js?v=2026-12-22.09';
-import { makeReview } from './importreview.js?v=2026-12-22.09';
-import { mergeInto } from './importfind.js?v=2026-12-22.09';
-import { publishVersion, cvCss, isPublished, isLive, contentKey, pageAddress, pdfLink, pageHtml, versionCv, pagePdf, splitWebsite, ghToken } from './publish.js?v=2026-12-22.09';
-import { makeWebPane } from './webpane.js?v=2026-12-22.09';
-import { makePublishSheet } from './publishsheet.js?v=2026-12-22.09';
-import { askConflict } from './conflict.js?v=2026-12-22.09';
-import { makeFitSheet, fitSummary, PURPOSES, yearOptions, limitOptions, fitTo } from './fitsheet.js?v=2026-12-22.09';
+import { renderCv, printCss } from './render.js?v=2026-12-22.10';
+import { layPages, clearPages } from './pages.js?v=2026-12-22.10';
+import { toTexFile } from './tex.js?v=2026-12-22.10';
+import { importTex } from './importtex.js?v=2026-12-22.10';
+import { today, upgrade, citeForm, rangePresets, isLit, HL_COLORS, hlHex } from './model.js?v=2026-12-22.10';
+import { store } from './store.js?v=2026-12-22.10';
+import { placeNow, setPlace, placeName, say, dropboxOffered } from './place.js?v=2026-12-22.10';
+import { makeAuth, makeDrive } from './google.js?v=2026-12-22.10';
+import { makeDropboxAuth, makeDropbox, makeChooser } from './dropbox.js?v=2026-12-22.10';
+import { makeDropboxStorage } from './storage-dropbox.js?v=2026-12-22.10';
+import { makeDriveStorage, makeLocalStorage, decode, FIRST_TITLE } from './storage.js?v=2026-12-22.10';
+import { toDocx } from './docx.js?v=2026-12-22.10';
+import { defaultStyle } from './importtex.js?v=2026-12-22.10';
+import { makeEditor } from './editor.js?v=2026-12-22.10';
+import { makeAddMenu } from './addmenu.js?v=2026-12-22.10';
+import { makeStylePanel } from './stylepanel.js?v=2026-12-22.10';
+import { resolveStyle, metrics, styleUpdate, updateStyle } from './cvstyle.js?v=2026-12-22.10';
+import { makeTimeline } from './timeline.js?v=2026-12-22.10';
+import { record, begin, backfill, takeBackfill } from './history.js?v=2026-12-22.10';
+import { ensureVersions, syncIn, currentVersion, isFirst, addVersion, removeVersion, setMode, forSave, exportName, versionFromSnapshot, snapshotOf, ownStyle, setOwnStyle, addWebsite, printVersions, webVersions } from './versions.js?v=2026-12-22.10';
+import { icon } from './icons.js?v=2026-12-22.10';
+import { docxLines } from './importdocx.js?v=2026-12-22.10';
+import { pdfLines } from './importpdf.js?v=2026-12-22.10';
+import { checkOrcid, suggestOrcid, orcidOk } from './orcid.js?v=2026-12-22.10';
+import { makeOrcidSheet } from './orcidsheet.js?v=2026-12-22.10';
+import { makeTidySheet, things } from './tidysheet.js?v=2026-12-22.10';
+import { makeYearSheet } from './yearsheet.js?v=2026-12-22.10';
+import { makeSnapside } from './snapside.js?v=2026-12-22.10';
+import { makeHelp } from './tour.js?v=2026-12-22.10';
+import { makeRail } from './rail.js?v=2026-12-22.10';
+import { makeSettings } from './settings.js?v=2026-12-22.10';
+import { makeSplash, remember, recent } from './splash.js?v=2026-12-22.10';
+import { texLines, isVitaTex } from './importtexlines.js?v=2026-12-22.10';
+import { makeReview } from './importreview.js?v=2026-12-22.10';
+import { mergeInto } from './importfind.js?v=2026-12-22.10';
+import { publishVersion, cvCss, isPublished, isLive, contentKey, pageAddress, pdfLink, pageHtml, versionCv, pagePdf, splitWebsite, ghToken } from './publish.js?v=2026-12-22.10';
+import { makeWebPane } from './webpane.js?v=2026-12-22.10';
+import { makePublishSheet } from './publishsheet.js?v=2026-12-22.10';
+import { askConflict } from './conflict.js?v=2026-12-22.10';
+import { makeFitSheet, fitSummary, PURPOSES, yearOptions, limitOptions, fitTo } from './fitsheet.js?v=2026-12-22.10';
 
 const $ = (id) => document.getElementById(id);
 // ?local: a test copy in this browser; ?sample: the made-up sample CV, kept in this browser apart from it.
@@ -331,6 +331,7 @@ function markWeb() {
   if (show) webPane.update();
 }
 function openWeb() {
+  if (!cv) return;
   const w = webVersions(cv)[0];
   if (!w) { togglePop($('vnew'), $('waddBtn')); const r = document.querySelector('input[name="vnFor"][value="web"]'); r.checked = true; vnPick('web'); return; }
   openVersion(w.id); preview(); if ($('ws').dataset.view !== 'page') setView('page'); webPane.focus();
@@ -1444,7 +1445,7 @@ async function createNewCv() {
   if (other) next.person = blankPerson;
   if (from === 'file') withStyle(next);
   $('ncCreate').disabled = true;
-  if (await makeCv(uniqueTitle(name), next)) { $('newcv').hidden = true; ncBack = null; }
+  if (await makeCv(uniqueTitle(name), next)) { $('newcv').hidden = true; ncBack = null; if (!cv.person.name) editor.details('[data-p="name"]'); }
   $('ncCreate').disabled = false;
 }
 // Save next as a new CV called title and open it. -> true when made.
@@ -1470,6 +1471,8 @@ function show(next, where) {
   if (wideMQ.matches && localStorage.getItem('vita.both') === '1' && $('ws').dataset.view === 'list') setView('both', true);
   editor.render(); preview();
   $('status').title = 'Kept in ' + where; keptIn = where;
+  // (The sample opens on the page, beside its entries where there's room.)
+  if (sample && localStorage.getItem('vita.both') == null) setView(wideMQ.matches ? 'both' : 'page', true);
   loadSnaps(); loadCvs();
   setTimeout(orcidDaily, 3000);
   setTimeout(styleNews, 1500);
@@ -1491,7 +1494,7 @@ function blankCv(t = 'faculty') {
 }
 // Until there's a CV, the tools that act on one are greyed out.
 function cvTools(on) {
-  for (const b of [$('addBtn'), $('styleBtn'), $('hlBtn'), $('moreBtn'), $('vaddBtn'), $('inspBtn'), ...document.querySelectorAll('#view button')]) if (b) b.disabled = !on;
+  for (const b of [$('addBtn'), $('styleBtn'), $('hlBtn'), $('moreBtn'), $('vaddBtn'), $('waddBtn'), $('inspBtn'), ...document.querySelectorAll('#view button')]) if (b) b.disabled = !on;
 }
 // First run: nothing found. Choose where cv.json goes and what it starts from.
 let setupFolder = null;   // {id, name} chosen in the picker; null: a new "Vita" folder
@@ -1519,17 +1522,21 @@ function showSetup() {
     [['faculty', 'Academic faculty'], ['grad', 'Graduate student'], ['philosophy', 'Philosophy (AOS/AOC)'], ['short', 'Short CV'], ['narrative', 'Narrative CV'], ['empty', 'No sections']].map(([v, l], i) =>
       '<label><input type="radio" name="stTmpl" value="' + v + '"' + (i ? '' : ' checked') + '><span>' + l + '</span></label>').join('') + '</div>' +
     '<p class="secprev" id="stPrev">' + stPrev('faculty') + '</p>' +
+    '<label class="fld stname"><span>Your name</span><input type="text" id="stName" autocomplete="name" placeholder="As it should appear at the top"></label>' +
     '<button type="button" class="b" data-start="blank">Start with these sections</button></fieldset></section>';
   cvTools(false);
 }
 function stPrev(t) { return TEMPLATES[t].length ? TEMPLATES[t].map((x) => x[0]).join(' · ') : 'Add your own sections.'; }
-async function firstCv(next, from) {
+$('list').addEventListener('keydown', (e) => { if (e.target.id === 'stName' && e.key === 'Enter') { e.preventDefault(); document.querySelector('[data-start="blank"]').click(); } });
+// (blank, or no name found: Your details come first, ready to fill in.)
+async function firstCv(next, from, blank) {
   working('Setting up…');
   try {
     begin(ensureVersions(upgrade(next)), today());
     const where = await storage.setup(setupFolder, forSave(ensureVersions(upgrade(next))));
     show(next, where); status(local ? LOCAL_NAME : 'Saved', local ? '' : 'ok');
     toast((from ? 'Made your CV from ' + from + '. ' : '') + 'It’s kept in ' + where + '.', 7000);
+    if (blank || !cv.person.name) { editor.details(cv.person.name ? '[data-p="address"]' : '[data-p="name"]'); return; }
     const first = document.querySelector('#side [data-act="pick"], #side button'); if (first) first.focus();
   } catch (e) { status('Couldn’t set up: ' + e.message, 'bad'); }
 }
@@ -1548,7 +1555,11 @@ $('list').addEventListener('click', async (e) => {
   const b = e.target.closest('[data-start]'); if (!b || cv) return;
   if (b.dataset.start === 'elsewhere') { signOut(); return; }
   if (b.dataset.start === 'file') { $('open').click(); return; }
-  if (b.dataset.start === 'blank') { firstCv(blankCv(document.querySelector('input[name="stTmpl"]:checked').value), null); return; }
+  if (b.dataset.start === 'blank') { 
+    const next = blankCv(document.querySelector('input[name="stTmpl"]:checked').value), name = $('stName').value.trim();
+    if (name) next.person = { ...next.person, name, citeName: citeForm(name) };
+    firstCv(next, null, true); return;
+  }
   const got = await fromDrive(); if (got) importInto(got.name, got.bytes);
 });
 

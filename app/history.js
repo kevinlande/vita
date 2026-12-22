@@ -15,7 +15,7 @@
 // way of changing the CV, undo included, is covered. Old records and dates come from the daily
 // backups and snapshots, once (backfill).
 
-import { dashDate } from './model.js?v=2026-12-22.09';
+import { dashDate } from './model.js?v=2026-12-22.10';
 
 const clone = (x) => (x == null ? x : JSON.parse(JSON.stringify(x)));
 // Not the entry's words: how it shows, what's worked out from other fields, and these dates.

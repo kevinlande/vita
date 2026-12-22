@@ -16,7 +16,7 @@
 // added (YYYY-MM-DD, when it went on the CV; with about or via, see history.js) and statusAt (YYYY-MM, when a reference's status changed).
 // cv.highlight = { on, from: 'YYYY-MM', to: 'YYYY-MM', mode: 'started'|'active'|'added'|'picked', saved: [{name, from, to, mode}] }
 // ('picked': no date range, only entries highlighted by hand.)
-import { upgradeStyle } from './cvstyle.js?v=2026-12-22.09';
+import { upgradeStyle } from './cvstyle.js?v=2026-12-22.10';
 
 export const KINDS = {
   text: { label: 'Paragraph', fields: ['text'] },
@@ -39,9 +39,17 @@ export function slug(s) {
 // "**Lande, K.J.**" is bolded automatically: the person's name in authors, however it's
 // written ("Lande, K.J.", "Lande, Kevin J.", "Kevin J. Lande", "K. J. Lande"), found by the
 // family name and first initial in citeName ("Lande, K.J.").
+// (Given as "Kevin J. Lande" instead, it's turned round first.)
+export function citeForm(name) {
+  const w = String(name || '').replace(/\*+/g, '').replace(/(?:,\s*[\p{Lu}][\p{L}.]{1,6}|,?\s+(?:Ph\.?\s?D|M\.?D|Ed\.?D|Jr|Sr|II|III|IV)\.?)+\s*$/u, '').replace(/^\s*(?:Dr|Prof|Professor|Mr|Ms|Mrs|Mx)\b\.?\s*/i, '').replace(/,/g, ' ').trim().split(/\s+/).filter(Boolean);
+  if (w.length < 2 || !/^\p{L}/u.test(w[0]) || /[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}\p{sc=Hangul}]/u.test(name)) return '';   // (no telling which is the family name)
+  let i = w.length - 1; while (i > 1 && /^\p{Ll}/u.test(w[i - 1])) i--;   // ("Ludwig van Beethoven": van Beethoven)
+  const ini = w.slice(0, i).map((x) => x.split('-').filter(Boolean).map((y) => (/^(?:\p{Lu}\.){2,}$/u.test(y) ? y : [...y][0].toUpperCase() + '.')).join('-')).join('');
+  return w.slice(i).join(' ') + ', ' + ini;
+}
 const reEsc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 export function meFinder(citeName) {
-  const m = /^\s*([^,]+?)\s*,\s*(\p{L})/u.exec(citeName || '');
+  const m = /^\s*([^,]+?)\s*,\s*(\p{L})/u.exec(/,/.test(citeName || '') ? citeName : citeForm(citeName));
   if (!m) return null;
   const fam = reEsc(m[1]), ini = m[2];
   const apa = new RegExp('(?<![\\p{L}])' + fam + ',\\s*' + ini + '\\p{L}*\\.?(?:[\\s-]*\\p{Lu}\\p{L}*\\.?)*', 'u');

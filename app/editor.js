@@ -5,20 +5,20 @@
 //   inspector - the fields of whatever is selected, or a form (add a presentation, settings)
 // The same selection drives click-to-edit on the page view (main.js).
 
-import { dashDate, KINDS, formatPub, blankItem, newId, slug, sortNewestFirst, sortInGroups, eventsByDate, sinceOut, isLit, lastKey, today, inlineSep, splitInlineSection, secTitle } from './model.js?v=2026-12-22.09';
-import { toPlain, toHtml } from './text.js?v=2026-12-22.09';
-import { parsePub } from './importtex.js?v=2026-12-22.09';
-import { cleanOrcid, crossrefWork, toRef, normDoi, authorList } from './orcid.js?v=2026-12-22.09';
-import { knownKind } from './importfind.js?v=2026-12-22.09';
-import { icon, KIND_ICON } from './icons.js?v=2026-12-22.09';
-import { currentVersion, inVersion, setIn, talkIn, counts, isFirst } from './versions.js?v=2026-12-22.09';
-import { runAt, places, moveTo, stepItem, stepRun, drop } from './groups.js?v=2026-12-22.09';
-import { headMode, setHeads, placeByType, placeByStage, typeFromHead, headRenamed } from './bytype.js?v=2026-12-22.09';
-import { FIELDSETS, MORE, SECTION_TYPES, typeOfName, partsOf, guessFields, fieldsetOf, applyParts, splitEntry } from './parts.js?v=2026-12-22.09';
-import { notShown } from './details.js?v=2026-12-22.09';
-import { addedText, setAdded } from './history.js?v=2026-12-22.09';
-import { pubLine, matchText, countOf, eventsFound, foundIn, marked, badgesHtml } from './rows.js?v=2026-12-22.09';
-import { PUB_TYPES, inBook, isBook, authorMatches, formatPubStyled, CONTACT, resolveStyle, metrics, setStyleValue } from './cvstyle.js?v=2026-12-22.09';
+import { citeForm, splitVenue, dashDate, KINDS, formatPub, blankItem, newId, slug, sortNewestFirst, sortInGroups, eventsByDate, sinceOut, isLit, lastKey, today, inlineSep, splitInlineSection, secTitle } from './model.js?v=2026-12-22.10';
+import { toPlain, toHtml } from './text.js?v=2026-12-22.10';
+import { parsePub } from './importtex.js?v=2026-12-22.10';
+import { cleanOrcid, crossrefWork, toRef, normDoi, authorList } from './orcid.js?v=2026-12-22.10';
+import { knownKind } from './importfind.js?v=2026-12-22.10';
+import { icon, KIND_ICON } from './icons.js?v=2026-12-22.10';
+import { currentVersion, inVersion, setIn, talkIn, counts, isFirst } from './versions.js?v=2026-12-22.10';
+import { runAt, places, moveTo, stepItem, stepRun, drop } from './groups.js?v=2026-12-22.10';
+import { headMode, setHeads, placeByType, placeByStage, typeFromHead, headRenamed } from './bytype.js?v=2026-12-22.10';
+import { FIELDSETS, MORE, SECTION_TYPES, typeOfName, partsOf, guessFields, fieldsetOf, applyParts, splitEntry } from './parts.js?v=2026-12-22.10';
+import { notShown } from './details.js?v=2026-12-22.10';
+import { addedText, setAdded } from './history.js?v=2026-12-22.10';
+import { pubLine, matchText, countOf, eventsFound, foundIn, marked, badgesHtml } from './rows.js?v=2026-12-22.10';
+import { PUB_TYPES, inBook, isBook, authorMatches, formatPubStyled, CONTACT, resolveStyle, metrics, setStyleValue } from './cvstyle.js?v=2026-12-22.10';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const LABELS = {
@@ -60,7 +60,7 @@ const isBlank = (it, kind) => KINDS[kind].fields.every((f) => !String(it[f] ?? '
 
 // Hints under publication fields: the form the CV expects.
 const HINTS = {
-  authors: 'As “Last, F.M., & Last, F.”. Your name is bolded however it’s written.',
+  authors: 'As “Last, F.M., & Last, F.”. Your name is bolded, given in full or by initials.',
   venue: 'As “133(4), 1–20”.',
   editors: 'As “B. Jones & C. Wu”.',
   pages: 'As “12–34”.',
@@ -121,7 +121,8 @@ function pubFields(it, cv) {
     ? '<fieldset class="fld stu"><legend>Student co-authors</legend><div class="chips">' + others.map(({ m, i }) => '<label class="chk"><input type="checkbox" data-stu="' + i + '"' + (m[3] ? ' checked' : '') + '> ' + esc(m[1] + ', ' + m[2].trim()) + '</label>').join('') +
       '</div><span class="hint">Marked † on the CV, with a note under the section.</span></fieldset>'
     : '<p class="hint">To mark a student co-author, put † after the name, as “Smith, A.†”.</p>';
-  return rest + stu;
+  const who = me ? '' : '<p class="hint">Your name isn’t bolded yet: Vita needs to know it. <button type="button" class="linkish" data-act="my-name">Add your name</button></p>';
+  return rest + who + stu;
 }
 // What's used now and then, folded under the rest: open when any of it is set, or once it's been opened.
 function foldBox(name, open, body) { return '<details class="morebox"' + (open ? ' open' : '') + '><summary>' + name + '</summary><div class="morein">' + body + '</div></details>'; }
@@ -612,7 +613,7 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
       return ihead('Your details', p.name) + '<div class="iform" data-key="insp-person">' +
         '<label class="fld"><span>Name</span><input type="text" data-p="name" value="' + esc(p.name) + '"></label>' +
         '<label class="fld"><span>Pronouns</span><input type="text" data-p="pronouns" value="' + esc(p.pronouns || '') + '" placeholder="Optional; printed after your name"></label>' + leftOut('pronouns') +
-        '<label class="fld"><span>Name in author lists (bolded)</span><input type="text" data-p="citeName" value="' + esc(p.citeName) + '"></label>' +
+        '<label class="fld"><span>Name in author lists (bolded)</span><input type="text" data-p="citeName" value="' + esc(p.citeName) + '" placeholder="' + esc(citeForm(p.name) || 'Last, F.M.') + '" aria-describedby="h-cite"><span class="hint" id="h-cite">As “Last, F.M.” or “First Last”: found in full or by initials. Empty: no name is bolded.</span></label>' +
         '<label class="fld"><span>Address (one line each)</span><textarea data-p="address" rows="5">' + esc(p.address.join('\n')) + '</textarea></label>' + leftOut('address') +
         ((p.address2 || []).length || address2 ? '<label class="fld"><span>Second address or affiliation</span><textarea data-p="address2" rows="4">' + esc((p.address2 || []).join('\n')) + '</textarea></label>'
           : '<div class="acts">' + btn('addr2', 'Add a second address', 'plus', 'ghost') + '</div>') +
@@ -826,6 +827,10 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
         return;
       }
       const k = t.dataset.p, v = k.startsWith('address') ? t.value.split('\n').map((x) => x.trim()).filter(Boolean) : t.value;
+      // The name in author lists follows the name, until it's written some other way.
+      if (k === 'name' && (cv.person.citeName || '') === citeForm(cv.person.name)) {
+        cv.person.citeName = citeForm(v); const c = insp.querySelector('[data-p="citeName"]'); if (c) c.value = cv.person.citeName;
+      }
       if (['pronouns', 'phone', 'address2'].includes(k) && !v.length) delete cv.person[k]; else cv.person[k] = v;
       detailsOut(cv); change('typing'); return;
     }
@@ -1005,6 +1010,7 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
     switch (act) {
       case 'person': setSel({ t: 'person' }); render(); focusInsp(); return;
       case 'orcid-check': orcid.check(b); return;
+      case 'my-name': details('[data-p="' + (getCv().person.name ? 'citeName' : 'name') + '"]'); return;
       case 'paste-fill': {
         const r = resolve(), it = r.item, hint = insp.querySelector('#h-paste'); if (!it) return;
         const text = insp.querySelector('[data-paste]').value.trim();
@@ -1017,10 +1023,12 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
           const m = /^(.+?[.?!])\s+([^.]+?),\s*(\d+.*?)\.?$/.exec(ref.title);
           if (m) { ref.title = m[1].replace(/\.$/, ''); ref.journal = m[2].trim(); ref.venue = m[3].trim(); }
         }
+        Object.assign(ref, splitVenue(ref)); if (String(it.venue || '').trim()) delete ref.journal;
         for (const k of ['authors', 'year', 'title', 'journal', 'venue', 'doi', 'note', 'status']) if (ref[k] && !String(it[k] || '').trim()) { it[k] = ref[k]; filled.push(LABELS[k].split(' (')[0].toLowerCase()); }
         const viaDoi = () => crossrefWork(normDoi(it.doi)).then((m) => {
-          const cr = toRef({ doi: it.doi, title: '', year: '' }, m), more = [];
-          for (const k of ['authors', 'year', 'title', 'venue']) if (cr[k] && !String(it[k] || '').trim()) { it[k] = cr[k]; more.push(LABELS[k].toLowerCase()); }
+          const cr = splitVenue(toRef({ doi: it.doi, title: '', year: '' }, m)), more = [];
+          if (String(it.venue || '').trim()) delete cr.journal;   // (a venue already there may have the journal in it)
+          for (const k of ['authors', 'year', 'title', 'journal', 'venue']) if (cr[k] && !String(it[k] || '').trim()) { it[k] = cr[k]; more.push(LABELS[k].toLowerCase()); }
           if (more.length) { change('Filled ' + more.join(', ') + ' from Crossref'); render(); }
         }).catch(() => {});
         if (!filled.length && !doi) { hint.textContent = 'Couldn’t read that as a reference. Try “Authors (Year). Title. *Journal*…”, or paste just the DOI.'; return; }
@@ -1036,7 +1044,8 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
         if (!doi) { hint.textContent = 'Type or paste the DOI first.'; insp.querySelector('#f-doi').focus(); return; }
         hint.textContent = 'Asking Crossref…';
         crossrefWork(doi).then((m) => {
-          const ref = toRef({ doi, title: '', year: '' }, m), filled = [];
+          const ref = splitVenue(toRef({ doi, title: '', year: '' }, m)), filled = [];
+          if (String(it.venue || '').trim()) delete ref.journal;
           // A chapter, paper in proceedings or book (and no venue typed yet): its type and fields.
           const kind = /chapter|book-part|reference-entry/.test(m.type) ? 'chapter' : m.type === 'proceedings-article' ? 'conference'
             : /^(book|monograph)$/.test(m.type) ? 'book' : m.type === 'edited-book' ? 'edited' : '';
@@ -1047,7 +1056,7 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
             for (const k of inBook(it) ? ['editors', 'book', 'pages', 'publisher'] : ['publisher']) if (got[k] && !String(it[k] || '').trim()) { it[k] = got[k]; filled.push(LABELS[k].toLowerCase()); }
             if (isBook(it) && m.editors && m.editors.length && !(m.authors || []).length && !String(it.authors || '').trim()) ref.authors = authorList(m.editors);
           }
-          for (const k of it.type && it.type !== 'review' && it.type !== 'other' ? ['authors', 'year', 'title'] : ['authors', 'year', 'title', 'venue']) if (ref[k] && !String(it[k] || '').trim()) { it[k] = ref[k]; filled.push(LABELS[k].split(' (')[0].toLowerCase()); }
+          for (const k of it.type && it.type !== 'review' && it.type !== 'other' ? ['authors', 'year', 'title'] : ['authors', 'year', 'title', 'journal', 'venue']) if (ref[k] && !String(it[k] || '').trim()) { it[k] = ref[k]; filled.push(LABELS[k].split(' (')[0].toLowerCase()); }
           it.doi = doi;
           if (!filled.length) { hint.textContent = 'Nothing to fill: those fields aren’t empty. (Crossref has: ' + toPlain(ref.venue || ref.title) + '.)'; return; }
           change('Filled ' + filled.join(', ') + ' from the DOI'); refocus = '#insp [data-act="doi-fill"]'; render();

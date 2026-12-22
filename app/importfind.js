@@ -13,10 +13,10 @@
 // as: name | contact | title | heading | dated | entry | ref | talk | group | joined |
 //     unplaced | dropped
 
-import { EMAIL, URL, bareUrl, contactParts, contactPart, takePronouns } from './importcontact.js?v=2026-12-22.09';
-import { fieldsetOf } from './parts.js?v=2026-12-22.09';
-import { newId, slug, upgrade, splitVenue } from './model.js?v=2026-12-22.09';
-import { parsePub } from './importtex.js?v=2026-12-22.09';
+import { EMAIL, URL, bareUrl, contactParts, contactPart, takePronouns } from './importcontact.js?v=2026-12-22.10';
+import { fieldsetOf } from './parts.js?v=2026-12-22.10';
+import { newId, slug, upgrade, splitVenue, citeForm } from './model.js?v=2026-12-22.10';
+import { parsePub } from './importtex.js?v=2026-12-22.10';
 
 export const plain = (md) => String(md || '').replace(/\\([*\[\]\\])/g, '$1').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/\*+/g, '').replace(/\s+/g, ' ').trim();
 const unbold = (md) => String(md || '').replace(/^\*\*([\s\S]*)\*\*$/, '$1').replace(/\*\*/g, '').trim();
@@ -54,11 +54,8 @@ export function respace(t) {
   return /[a-z]/.test(t) ? hit.replace(/\b\w/g, (c) => c.toUpperCase()) : hit.toUpperCase();
 }
 const norm = (t) => respace(plain(t)).toLowerCase().replace(/&/g, 'and').replace(/\(.*?\)/g, '').replace(/[:.]\s*$/, '').replace(/\s+/g, ' ').trim();
-export function knownKind(title) {
-  const n = norm(title);
-  for (const [re, kind] of KNOWN) if (re.test(n)) return kind;
-  return null;
-}
+const knownAt = (title) => { const n = norm(title); return KNOWN.findIndex(([re]) => re.test(n)); };
+export function knownKind(title) { const i = knownAt(title); return i < 0 ? null : KNOWN[i][1]; }
 
 // "AREAS OF SPECIALIZATION" -> "Areas of Specialization" (only when it's all capitals).
 const SMALL = new Set(['of', 'and', 'the', 'in', 'on', 'for', 'to', 'a', 'an', 'at', 'by', 'with', 'or']);
@@ -106,10 +103,13 @@ export const isDate = (t) => DATE_ONLY.test(plain(t));
 // Teaching, supervision or service usually makes a plain list; with most lines' dates set out (in a
 // column, or first on the line) they are dated entries.
 function datesSetOut(lines) {
-  const own = lines.filter(({ l }) => !l.join);
+  const own = lines.filter(({ l }) => !l.join && !l.grp);
   const n = own.filter(({ l }) => { const d = splitDate(l); return d.date && d.text && (l.date || d.at === 'start' || (l.cols && l.cols.length > 1 && !d.at)); }).length;
   return n > 0 && n >= own.length / 2;
 }
+
+// Words that need the date after them ("expires 08/2027", "Issued 12 March 2024"): it stays in the line.
+const NEEDS_DATE = /(?:^|[\s(,;:–—-])(?:expir(?:es|ed|y|ing|ation)|exp\.?|renew(?:ed|als?|s)?|re-?certified|issued|granted|filed|due|valid|until|through|thru|since)(?:\s+(?:date|on|in|until|through|thru|to|by))?\s*:?\s*$/i;
 
 // A line's date and the rest: from a column, then the start, then the end.
 function splitDate(line) {
@@ -126,6 +126,7 @@ function splitDate(line) {
   let m = AT_START.exec(p);
   if (m) return { date: tidyDate(m[1]), raw: m[1], at: 'start', text: cutPlain(t, m[0].length, 0) };
   m = AT_END.exec(p);
+  if (m && m.index > 3 && NEEDS_DATE.test(p.slice(0, m.index))) return { date: '', text: t, own: p.slice(0, m.index).replace(NEEDS_DATE, '').trim().length > 3 };
   if (m && m.index > 3) return { date: tidyDate(m[1]), raw: m[1], at: 'end', text: cutPlain(t, 0, p.length - m.index).replace(/[,;:\s]+$/, '') };
   return { date: '', text: t };
 }
@@ -329,10 +330,17 @@ export function findCv(lines, fix = {}) {
       if (l.cols) for (const part of contactParts({ ...l, cols: l.cols.slice(1) })) contactPart(part, person, 'sure');
       person.name = nameCase(takePronouns(unbold(plain(l.cols ? l.cols[0] : l.text)), person).replace(/^([A-Z]{2,})([A-Z])\.(?=[A-Z])/, '$1 $2. ').replace(/\.(?=[A-Z]{2})/g, '. ')); info[i].as = 'name'; return;
     }
+    // A Word heading a level down ("Active" under "Research Funding") is a group in its section, unless it
+    // names a kind of section of its own.
+    if (isHead(i) && F.head[i] == null && l.head && sec && sec.level && l.head > sec.level && !l.cols && !leadHead(l) &&
+      (F.kind[sec.key] || knownKind(sec.title)) !== 'talks' && (knownAt(l.p) < 0 || knownAt(l.p) === knownAt(sec.title))) {
+      const grp = !sec.gl || l.head <= sec.gl ? 1 : 2; if (grp === 1) sec.gl = l.head;
+      sec.lines.push({ i, l: { ...l, grp, text: titleCase(unbold(plain(l.text)).replace(/:$/, '')) } }); return;
+    }
     if (isHead(i)) {
       const lead = leadHead(l) && F.head[i] !== false;
       const title = F.title[i] ?? titleCase(respace(unbold(plain(lead && l.cols ? l.cols[0] : l.text)).replace(/:$/, '')).replace(/(\S)&(\S)/g, '$1 & $2'));
-      sec = { key: i, title, lines: [], lead };
+      sec = { key: i, title, lines: [], lead, level: l.head || 0 };
       secs.push(sec);
       info[i].as = 'heading'; info[i].sec = i; headTail = i;
       if (lead && l.cols) sec.lines.push({ i, l: { ...l, lead: null, cols: l.cols.length > 2 ? l.cols.slice(1) : undefined, text: l.cols.slice(1).join('\t'), p: plain(l.cols.slice(1).join(' ')) } });
@@ -414,10 +422,11 @@ export function findCv(lines, fix = {}) {
     return sec;
   });
   const pubs = cvSecs.filter((s) => s.kind === 'publications').flatMap((s) => s.items);
-  person.citeName = citeNameFor(person.name, pubs);
+  person.citeName = citeNameFor(person.name, pubs) || citeForm(person.name);
   for (const p of pubs) if (p.authors) p.authors = p.authors.replace(/\*\*/g, '').replace(/\s+,/g, ',');
   person.address = [...new Set(person.address.map((a) => a.replace(/^[\s·|•,]+|[\s·|•,]+$/g, '')))].filter((a) => a && a !== person.name && !/^(curriculum vitae|cv|résumé|resume)$/i.test(a));
   const cv = upgrade({ version: 1, person, sections: cvSecs });
+  delete cv.style;   // (a file brings none: it takes the CV's it's opened beside, or the usual one)
   for (const s of sections) delete s.items;
   const placed = L.filter((_, i) => info[i].as && !['dropped', 'unplaced'].includes(info[i].as)).length;
   return {
@@ -444,7 +453,7 @@ function joinText(a, b, sep = ' ') {
 
 // Unknown headings: by what the lines look like.
 function guessKind(lines) {
-  const ls = lines.map((x) => x.l);
+  const ls = lines.map((x) => x.l).filter((l) => !l.grp);
   if (!ls.length) return 'list';
   const dated = ls.filter((l) => splitDate(l).date).length;
   const refs = ls.filter((l) => parseRef(l.text)).length;
@@ -475,6 +484,13 @@ function build(s, kind, info, F) {
   for (const { i, l, also } of s.lines) {
     for (const j of also || []) { info[j].as = 'joined'; info[j].sec = s.key; }
     if (info[i].as === 'heading' && !s.lead && !s.fromHeader) continue;
+    if (l.grp) {
+      for (const x of pending) { const it = kind === 'list' ? { text: x.text } : { date: '', text: x.text }; if (group) it.group = group; if (subgroup) it.subgroup = subgroup; items.push(it); mark(x.i, 'entry'); }
+      pending = [];
+      if (kind === 'text') items.push({ text: '**' + l.text + '**' });
+      else if (l.grp === 1) { group = l.text; subgroup = ''; } else subgroup = l.text;
+      mark(i, 'group'); last = null; lastLine = l; talkTitle = null; continue;
+    }
     const p = l.p ?? plain(l.text);
     const asHeadLine = info[i].as === 'heading';
     // Joining to the line above: told to, or it starts in lower case, or the same Word paragraph.
@@ -521,7 +537,7 @@ function build(s, kind, info, F) {
       raws.set(it, text);
       items.push(last = it); if (!asHeadLine) mark(i, r ? 'ref' : 'entry', it.year); lastLine = l; continue;
     }
-    const { date, text, more, raw } = splitDate(l);
+    const { date, text, more, raw, own } = splitDate(l);
     if (more && last && last.date != null) { last.date = tidyDate(last.date + more); last.text += '\n' + text; mark(i, 'joined'); lastLine = l; continue; }
     if (kind === 'talks') {
       // The venue on the line under a dated title.
@@ -545,9 +561,9 @@ function build(s, kind, info, F) {
       else mark(i, 'group');
       lastLine = l; continue;
     }
-    if (dateAfter && !date && !l.cols && F.join[i] !== true) { pending.push({ i, text }); lastLine = l; continue; }
+    if (dateAfter && !date && !own && !l.cols && F.join[i] !== true) { pending.push({ i, text }); lastLine = l; continue; }
     // An undated line under a dated entry belongs to it (dissertation, supervisor).
-    if (kind === 'entries' && !date && last && last.date && !l.cols && !subgroup && F.join[i] !== false) {
+    if (kind === 'entries' && !date && !own && last && last.date && !l.cols && !subgroup && F.join[i] !== false) {
       last.text = last.text ? last.text + '\n' + text : text; mark(i, 'joined'); lastLine = l; continue;
     }
     let body = text;
