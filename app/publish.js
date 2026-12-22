@@ -3,15 +3,17 @@
 //             link stays the same (made from the version's Word file by Google Drive).
 //   GitHub Pages: a web page (index.html, and cv.pdf if wanted) in a folder of your site's
 //             repository, written with a token kept only in this browser.
-// In the file, on the version: v.publish = { pdf: { on, id }, gh: { on, repo, folder, withPdf, side }, auto }
-//   (side: the page has a sidebar with the CV's sections, webpage.js; without it, just the CV).
+// In the file, on the version: v.publish = { pdf: { on, id }, gh: { on, repo, folder, withPdf, side, embed }, auto }
+//   (side: the page has a sidebar with the CV's sections, webpage.js; without it, just the CV;
+//   embed: with embed.js beside it, to put the CV inside a page of the site, embed.js).
 // Publishing again only happens when the page would change (a hash kept in this browser).
 
-import { renderCv } from './render.js?v=2026-12-22.02';
-import { resolveStyle, metrics } from './cvstyle.js?v=2026-12-22.02';
-import { sideBody, SIDE_CSS } from './webpage.js?v=2026-12-22.02';
-import { fullUrl } from './text.js?v=2026-12-22.02';
-import { syncIn, forSave, ensureVersions } from './versions.js?v=2026-12-22.02';
+import { renderCv } from './render.js?v=2026-12-22.03';
+import { resolveStyle, metrics } from './cvstyle.js?v=2026-12-22.03';
+import { embedFile } from './embed.js?v=2026-12-22.03';
+import { sideBody, SIDE_CSS } from './webpage.js?v=2026-12-22.03';
+import { fullUrl } from './text.js?v=2026-12-22.03';
+import { syncIn, forSave, ensureVersions } from './versions.js?v=2026-12-22.03';
 
 const clone = (x) => JSON.parse(JSON.stringify(x));
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -89,6 +91,12 @@ export function pageAddress(gh) {
   if (u) return (/^https?:\/\//i.test(u) ? u : 'https://' + u).replace(/\/?$/, '/');
   return pagesUrl(gh.repo, gh.folder ?? 'cv', gh.site);
 }
+// The page's folder as a page of the site should name it: on your own site just its path (so www. or
+// not doesn't matter); a GitHub Pages address in full, as pages anywhere may load from it.
+export function embedBase(gh) {
+  const u = pageAddress(gh);
+  try { return String(gh.url || '').trim() ? new URL(u).pathname : u; } catch { return u; }
+}
 export function pagesUrl(repo, folder, base) {
   const [o, r] = String(repo).trim().split('/'), f = cleanFolder(folder);
   const root = base ? base.replace(/\/?$/, '/') : 'https://' + o.toLowerCase() + '.github.io/' + (r.toLowerCase() === o.toLowerCase() + '.github.io' ? '' : r + '/');
@@ -127,7 +135,7 @@ export async function ghDelete(token, repo, path, message, fetchFn = fetch) {
 export async function takeDownPage(gh, token, fetchFn = fetch) {
   if (!token) throw new Error('Add the GitHub token first: Vita needs it to remove the page.');
   const f = cleanFolder(gh.folder), at = (n) => (f ? f + '/' : '') + n;
-  for (const n of ['index.html', 'cv.pdf']) await ghDelete(token, gh.repo, at(n), 'Vita: take the CV ' + (n === 'cv.pdf' ? 'PDF' : 'page') + ' down', fetchFn);
+  for (const n of ['index.html', 'cv.pdf', 'embed.js']) await ghDelete(token, gh.repo, at(n), 'Vita: take the CV ' + (n === 'cv.pdf' ? 'PDF' : n === 'embed.js' ? 'embed script' : 'page') + ' down', fetchFn);
 }
 
 // The site's address if GitHub knows it (a custom domain), else null.
@@ -165,6 +173,7 @@ export async function publishVersion(cv, vid, deps) {
     const f = cleanFolder(p.gh.folder), at = (n) => (f ? f + '/' : '') + n;
     await ghPut(deps.token, p.gh.repo, at('index.html'), utf8(html), 'Vita: update the CV page', deps.fetchFn);
     if (p.gh.withPdf && pdf) await ghPut(deps.token, p.gh.repo, at('cv.pdf'), pdf, 'Vita: update the CV PDF', deps.fetchFn);
+    if (p.gh.embed) await ghPut(deps.token, p.gh.repo, at('embed.js'), utf8(embedFile()), 'Vita: the script that puts the CV in a page', deps.fetchFn);
     out.pageUrl = pageAddress({ ...p.gh, folder: f });
     out.did.push('the web page');
   }

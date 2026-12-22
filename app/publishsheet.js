@@ -1,8 +1,9 @@
 // The Publish online sheet, for the open version: a PDF link, a GitHub Pages page, publishing
 // again after each save, and Publish now. The work is in publish.js; main.js publishes after saves.
 
-import { driveLink, pagesUrl, pageAddress, repoOk, ghSite, takeDownPage } from './publish.js?v=2026-12-22.02';
-import { currentVersion } from './versions.js?v=2026-12-22.02';
+import { embedSnippet } from './embed.js?v=2026-12-22.03';
+import { driveLink, pagesUrl, pageAddress, embedBase, repoOk, ghSite, takeDownPage } from './publish.js?v=2026-12-22.03';
+import { currentVersion } from './versions.js?v=2026-12-22.03';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const TOKEN = 'vita.ghToken';
@@ -47,6 +48,11 @@ export function makePublishSheet(root, { getCv, change, announce, toast, getDriv
         '<fieldset class="publay"><legend>Page layout</legend><label class="chk"><input type="radio" name="publay" data-p="side" value="1"' + (gh.side ? ' checked' : '') + '> With a sidebar listing the sections</label>' +
         '<label class="chk"><input type="radio" name="publay" data-p="side" value=""' + (gh.side ? '' : ' checked') + '> Just the CV</label>' +
         '<button type="button" class="b" data-p="preview">Preview</button></fieldset>' +
+        '<label class="chk"><input type="checkbox" data-p="embed"' + (gh.embed ? ' checked' : '') + '> Also put it inside a page of your site</label>' +
+        '<p class="hint">Keeps your site’s own menu and footer around the CV.' + (gh.embed ? ' Publish, then paste this into that page once, where the CV should go. It shows the latest CV from then on.' : '') + '</p>' +
+        (!gh.embed ? '' : !repoOk(gh.repo) ? '<p class="hint">Add the repository above to get the code to paste.</p>' :
+          '<div class="pubcode"><textarea readonly rows="4" spellcheck="false" aria-label="Code for your page">' + esc(embedSnippet(embedBase(gh))) + '</textarea><button type="button" class="b" data-p="copycode">Copy code</button></div>' +
+          (gh.url ? '<p class="hint">For a page on the same site as the address above.</p>' : '')) +
         (repoOk(gh.repo) ? '<p class="hint">The page: <a href="' + esc(pageAddress(gh)) + '" target="_blank" rel="noopener">' + esc(pageAddress(gh)) + '</a></p>' : '') +
         '</div>' : '') +
       (gh.live && repoOk(gh.repo) ? '<div class="pubdown">' + btn('takedown', 'ghost danger', 'Take the page down', 'Taking it down…') + '</div>' : '') + '</div>' +
@@ -70,6 +76,7 @@ export function makePublishSheet(root, { getCv, change, announce, toast, getDriv
     const k = b.dataset.p;
     if (k === 'close' && b.tagName === 'BUTTON') { close(); return; }
     if (k === 'copy') { try { await navigator.clipboard.writeText(b.dataset.url); announce('Link copied'); b.textContent = 'Copied'; } catch { root.querySelector('.publink input').select(); } return; }
+    if (k === 'copycode') { const x = root.querySelector('.pubcode textarea'); try { await navigator.clipboard.writeText(x.value); announce('Code copied'); b.textContent = 'Copied'; } catch { x.focus(); x.select(); } return; }
     if (k === 'preview') { preview(v().id); return; }
     if (k === 'forget') { localStorage.removeItem(TOKEN); draw('[data-p="token"]'); announce('Token forgotten'); return; }
     // Taking things down: the PDF private (kept), or to Drive's trash; the page out of the repository.
@@ -88,7 +95,7 @@ export function makePublishSheet(root, { getCv, change, announce, toast, getDriv
     }
     if (k === 'takedown') {
       const p = pub();
-      if (!confirm('Take the page down? Vita removes index.html and cv.pdf from ' + p.gh.repo + (p.gh.folder ? '/' + p.gh.folder : '') + ' (GitHub keeps them in the repository’s history).')) return;
+      if (!confirm('Take the page down? Vita removes index.html, cv.pdf and embed.js from ' + p.gh.repo + (p.gh.folder ? '/' + p.gh.folder : '') + ' (GitHub keeps them in the repository’s history).')) return;
       doing = k; draw('[data-p="takedown"]'); working('Taking the page down…');
       try { await takeDownPage(p.gh, ghToken()); p.gh = { ...p.gh, on: false, live: false }; forget(v().id); change(); finished('The page is down'); }
       catch (err) { toast(err.message, 8000); restStatus(); }
@@ -111,6 +118,7 @@ export function makePublishSheet(root, { getCv, change, announce, toast, getDriv
     } else if (k === 'gh') { p.gh = { folder: 'cv', ...(p.gh || { side: true }), on: t.checked };   // (a new page starts with the sidebar)
       forget(v().id); }
     else if (k === 'withPdf') p.gh.withPdf = t.checked;
+    else if (k === 'embed') { if (t.checked) p.gh.embed = true; else delete p.gh.embed; }
     else if (k === 'side') { if (t.value) p.gh.side = true; else delete p.gh.side; }
     else if (k === 'auto') p.auto = t.checked;
     else if (k === 'url') p.gh.url = t.value.trim();
