@@ -3,9 +3,9 @@
 // The filter lives on the CV while the version is open (cv.since; model.js sinceOut), the limit
 // on the version's record (pageLimit: a warning on the page, nothing is cut).
 
-import { currentVersion } from './versions.js?v=2026-12-22.03';
-import { datable, filterByDefault, sinceOut, secTitle } from './model.js?v=2026-12-22.03';
-import { toPlain } from './text.js?v=2026-12-22.03';
+import { currentVersion } from './versions.js?v=2026-12-22.04';
+import { datable, filterByDefault, sinceOut, secTitle } from './model.js?v=2026-12-22.04';
+import { toPlain } from './text.js?v=2026-12-22.04';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -77,7 +77,7 @@ export function makeFitSheet(root, { getCv, change, announce }) {
       // The page limit
       '<section class="fitopt"><h3>Page limit</h3>' +
       '<label class="fld"><span>Fit on</span><select data-x="limit">' + limitOptions(v.pageLimit) + '</select></label>' +
-      '<p class="hint">In Page view the page count turns amber when it’s over, and the pages past the limit are marked. Nothing is cut: leave out entries, or choose a tighter style, to fit.</p></section>' +
+      '<p class="hint">In Page view the page count turns amber when it’s over, and the pages past the limit are marked. Nothing is cut: leave out entries, or choose a tighter style, to fit.' + (getCv().versions.length > 1 ? ' (In Style, this version can have its own.)' : '') + '</p></section>' +
       '</div></div>';
   }
   function draw(focus) {

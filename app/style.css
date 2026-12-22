@@ -1456,3 +1456,9 @@ body.splashing { overflow: hidden; }
 .pubcode { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .pubcode textarea { width: 100%; box-sizing: border-box; resize: vertical; font: 12px/1.5 ui-monospace, Menlo, monospace; padding: 8px 10px; border: 1px solid var(--line2); border-radius: 8px; background: var(--bg); color: var(--text); }
 @media (pointer: coarse) { .pubcode textarea { font-size: 16px; } }
+
+/* ---- Style panel: the shared style or the version's own ---- */
+.stylep .whose { border: 1px solid var(--line); border-radius: 10px; background: var(--panel); margin: 0 0 12px; padding: 8px 12px 10px; display: flex; flex-direction: column; gap: 6px; }
+.stylep .whose legend { font-size: 12.5px; font-weight: 600; padding: 0 4px; margin-left: -4px; max-width: 100%; overflow-wrap: anywhere; }
+.stylep .whose .chk { white-space: normal; font-size: 13px; } .stylep .whose .chk span { min-width: 0; overflow-wrap: anywhere; } .stylep .whose .hint { margin: 0; }
+@media (pointer: coarse) { .stylep .whose .chk { min-height: 44px; } }

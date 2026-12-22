@@ -1,6 +1,8 @@
 // When saving finds the CV changed elsewhere (another device or tab): a sheet that says what
 // differs and offers Keep mine, Use the copy in Drive, or Keep both (mine as a CV of its own).
 
+import { stylesOf } from './versions.js?v=2026-12-22.04';
+
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 // Entries by id, with their text (the details, ordering and showing aside).
@@ -19,7 +21,7 @@ export function diffCvs(mine, theirs) {
   for (const [id, x] of a) { if (!b.has(id)) out.onlyHere.push(x.title); else if (b.get(id).body !== x.body) out.changed.push(x.title); }
   for (const [id, x] of b) if (!a.has(id)) out.onlyThere.push(x.title);
   out.details = JSON.stringify(mine.person || {}) !== JSON.stringify(theirs.person || {});
-  out.style = JSON.stringify(mine.style || {}) !== JSON.stringify(theirs.style || {});
+  out.style = JSON.stringify(stylesOf(mine)) !== JSON.stringify(stylesOf(theirs));
   out.versions = JSON.stringify((mine.versions || []).map((v) => v.name)) !== JSON.stringify((theirs.versions || []).map((v) => v.name));
   return out;
 }

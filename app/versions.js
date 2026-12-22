@@ -1,6 +1,6 @@
-// Versions: ways of printing one CV. All versions share the CV's sections, entries and style
-// (cv.style: one look for every version, set in Full); each has its own selection (what's left
-// out), section order and highlighting.
+// Versions: ways of printing one CV. All versions share the CV's sections and entries; each has
+// its own selection (what's left out), section order and highlighting. They share one style too,
+// except a version given its own.
 //
 // In the file:  cv.versions = [{ id, name, mode, hide | show, order, highlight, titles }],
 //               cv.current = the open version's id.
@@ -8,6 +8,8 @@
 //   (while open: cv.since; see model.js sinceOut). pageLimit: pages it should fit on (a warning only).
 //   titles: { sectionId: 'Selected publications' }, a section's own title in this version
 //   (never in the first, whose titles are the sections' own). While open: s.vtitle.
+//   look: the version's own style, if it has one. The open version's style is always cv.style, so
+//   nothing else need know; while one with its own is open, the shared style waits in cv.baseStyle.
 //   mode 'all':    everything is in it except the ids in hide (new entries come in);
 //   mode 'picked': only the ids in show are in it (new entries stay out until ticked).
 //
@@ -17,7 +19,7 @@
 // syncIn() brings another version's in. The open version's own record may lag behind until
 // then: always read it through these functions.
 
-import { newId, sinceOut } from './model.js?v=2026-12-22.03';
+import { newId, sinceOut } from './model.js?v=2026-12-22.04';
 
 const clone = (x) => (x == null ? x : JSON.parse(JSON.stringify(x)));
 
@@ -35,6 +37,7 @@ function* things(cv) {
 // A CV from before versions gets one, "Full", holding what it had.
 export function ensureVersions(cv) {
   if (!cv) return cv;
+  if (!(Array.isArray(cv.versions) && cv.versions.length)) delete cv.baseStyle;
   if (!(Array.isArray(cv.versions) && cv.versions.length && cv.versions.some((v) => v.id === cv.current))) {
     if (Array.isArray(cv.versions) && cv.versions.length) { cv.current = cv.versions[0].id; syncIn(cv, cv.current, true); }
     else { cv.versions = [{ id: 'full', name: 'Full', mode: 'all', hide: [], order: [], highlight: null }]; cv.current = 'full'; syncOut(cv); }
@@ -47,7 +50,27 @@ function shareStyle(cv) {
   const full = cv.versions[0];
   if (cv.current !== full.id && full.style) cv.style = clone(full.style);
   for (const v of cv.versions) delete v.style;
+  // (A copy of Vita from before versions could have their own style may have saved it without
+  // moving them: put the open version's style and the shared one back in their places.)
+  const own = currentVersion(cv).look;
+  if (own && !('baseStyle' in cv)) { cv.baseStyle = clone(cv.style); cv.style = clone(own); }
+  else if (!own && 'baseStyle' in cv) { cv.style = cv.baseStyle; delete cv.baseStyle; }
   return cv;
+}
+
+// Does version v have its own style; the versions that use the shared one; all the styles.
+export const ownStyle = (v) => !!(v && v.look);
+export const sharing = (cv) => cv.versions.filter((v) => !v.look);
+export function stylesOf(cv) {
+  const own = {};
+  for (const v of cv.versions || []) if (v.look) own[v.id] = v.id === cv.current ? cv.style : v.look;
+  return { shared: 'baseStyle' in cv ? cv.baseStyle : cv.style, own };
+}
+// Give the open version its own style (starting as it looks now), or put it back on the shared one.
+export function setOwnStyle(cv, on) {
+  const v = currentVersion(cv); if (!v || !!v.look === !!on) return;
+  if (on) { cv.baseStyle = clone(cv.style); v.look = clone(cv.style); }
+  else { cv.style = cv.baseStyle; delete cv.baseStyle; delete v.look; }
 }
 
 export const currentVersion = (cv) => cv.versions.find((v) => v.id === cv.current);
@@ -64,6 +87,7 @@ export function syncOut(cv) {
   const { saved, ...hl } = cv.highlight || {};
   v.highlight = cv.highlight ? hl : null;
   if (cv.since && cv.since.from) v.since = clone(cv.since); else delete v.since;
+  if (v.look && 'baseStyle' in cv) v.look = clone(cv.style);
   return cv;
 }
 
@@ -88,6 +112,8 @@ export function syncIn(cv, id, keepCurrent) {
     cv.sections = [...cv.sections].sort((a, b) => key.get(a) - key.get(b));
   }
   if (v.since) cv.since = clone(v.since); else delete cv.since;
+  const shared = 'baseStyle' in cv ? cv.baseStyle : cv.style;
+  if (v.look) { cv.baseStyle = shared; cv.style = clone(v.look); } else { cv.style = shared; delete cv.baseStyle; }
   const saved = cv.highlight && cv.highlight.saved;
   cv.highlight = v.highlight ? clone(v.highlight) : (saved && saved.length ? { on: false, from: cv.highlight.from, to: cv.highlight.to, mode: cv.highlight.mode } : null);
   if (cv.highlight && saved) cv.highlight.saved = saved;
@@ -134,7 +160,10 @@ export function removeVersion(cv, id) {
   if (cv.versions.length < 2) return null;
   const i = cv.versions.findIndex((v) => v.id === id); if (i < 0) return null;
   if (cv.current === id) syncIn(cv, cv.versions[i ? i - 1 : 1].id, true);
-  return cv.versions.splice(i, 1)[0];
+  const gone = cv.versions.splice(i, 1)[0];
+  // One left: its style is simply the CV's.
+  if (cv.versions.length === 1 && cv.versions[0].look) { delete cv.versions[0].look; delete cv.baseStyle; }
+  return gone;
 }
 
 // Switch the open version's mode, keeping what's in it.

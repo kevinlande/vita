@@ -2,16 +2,17 @@
 // choices a style is made of, in groups (Page, Type, Layout, Entries). "Exact sizes" adds number
 // fields for the margins, spacing and columns, in mm, inches or points. Every change is a change
 // to cv.style (a preset plus what you changed, see cvstyle.js), with undo, and the page redraws.
-// The style is the CV's: every version uses it.
+// The style is the open version's: the one all versions share, or its own (versions.js).
 
+import { currentVersion, ownStyle, sharing, setOwnStyle } from './versions.js?v=2026-12-22.04';
 import { OPTIONS, PRESETS, SIZES, resolveStyle, matchPreset, styleFor, styleFrom, styleUpdate, updateStyle,
   sizeNow, setSize, resetSize, resetStyle, changes, limitsOf, upgradeStyle, MM_PER, ACCENTS,
   setRunning, runningOf, slotParts, fieldText, TOKENS, SECTION_SIZES, SECTION_PLACES, withSection, setSectionValue, sectionSizeNow, aosSections,
-  styleFile, readStyleFile, applyStyle, sameStyle, HEAD_KEYS, CONTACT, styleValueNow, setStyleValue, fitHeads, metrics, accentContrast } from './cvstyle.js?v=2026-12-22.03';
-import { today, visibleSections, hlHex, secTitle } from './model.js?v=2026-12-22.03';
-import { toPlain } from './text.js?v=2026-12-22.03';
-import { renderCv } from './render.js?v=2026-12-22.03';
-import { icon } from './icons.js?v=2026-12-22.03';
+  styleFile, readStyleFile, applyStyle, sameStyle, HEAD_KEYS, CONTACT, styleValueNow, setStyleValue, fitHeads, metrics, accentContrast } from './cvstyle.js?v=2026-12-22.04';
+import { today, visibleSections, hlHex, secTitle } from './model.js?v=2026-12-22.04';
+import { toPlain } from './text.js?v=2026-12-22.04';
+import { renderCv } from './render.js?v=2026-12-22.04';
+import { icon } from './icons.js?v=2026-12-22.04';
 
 const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 const OPT = Object.fromEntries(OPTIONS.flatMap((g) => g.items).map((x) => [x.k, x]));
@@ -219,6 +220,15 @@ export function makeStylePanel(el, { getCv, change, onClose, onPeek }) {
         '</details>';
     }).join('') + sectionGroup(o, getCv());
   }
+  // Which style this is: the one the versions share, or this version's own.
+  function whose(cv) {
+    const v = currentVersion(cv), own = ownStyle(v), rest = sharing(cv).filter((x) => x !== v).map((x) => x.name);
+    const names = rest.length > 3 ? rest.length + ' other versions' : rest.length > 1 ? rest.slice(0, -1).join(', ') + ' and ' + rest[rest.length - 1] : rest[0];
+    return '<fieldset class="whose"><legend>Style for “' + esc(v.name) + '”</legend>' +
+      '<label class="chk"><input type="radio" name="whose" data-whose="shared"' + (own ? '' : ' checked') + '> <span>Shared' + (names ? ' with ' + esc(names) : '') + '</span></label>' +
+      '<label class="chk"><input type="radio" name="whose" data-whose="own"' + (own ? ' checked' : '') + '> <span>Its own</span></label>' +
+      '<p class="hint">' + (own ? 'Changes here affect only this version.' : names ? 'Changes here affect ' + (rest.length > 3 ? 'them all' : esc(names) + ' too') + '.' : 'No other version uses the shared style.') + '</p></fieldset>';
+  }
   // fresh: redraw the thumbnails too. While a size field is being typed in, the panel isn't
   // redrawn under the cursor (the page still is); force redraws it when the field is done.
   function render(fresh, force) {
@@ -227,7 +237,7 @@ export function makeStylePanel(el, { getCv, change, onClose, onPeek }) {
     if (!force && !fresh && a && a.matches('input[type=number], input[type=text]')) return;
     const again = a && (a.dataset.sv ? '[data-sv="' + a.dataset.sv + '"][data-v="' + a.dataset.v + '"]' : a.dataset.sb ? '[data-sb="' + a.dataset.sb + '"]'
       : a.dataset.cshow ? '[data-cshow="' + a.dataset.cshow + '"]' : a.dataset.cmove ? '[data-cmove="' + a.dataset.cmove + '"]' : a.dataset.preset ? '[data-preset="' + a.dataset.preset + '"]' : a.dataset.k ? '[data-k="' + a.dataset.k + '"][data-v="' + a.dataset.v + '"]'
-      : a.dataset.path ? '[data-path="' + a.dataset.path + '"]' : a.dataset.run ? '[data-run="' + a.dataset.run + '"]' : a.dataset.spath ? '[data-spath="' + a.dataset.spath + '"]' : a.dataset.sreset ? '[data-spath="' + a.dataset.sreset + '"]' : a.dataset.sp ? '[data-sp="' + a.dataset.sp + '"][data-v="' + a.dataset.v + '"]' : a.matches('[data-snew]') ? '[data-snew]' : a.dataset.runb ? '[data-runb="' + a.dataset.runb + '"]' : a.dataset.tok ? '[data-tok="' + a.dataset.tok + '"]' : a.dataset.reset ? '[data-path="' + a.dataset.reset + '"]' : a.id ? '#' + a.id : null);
+      : a.dataset.path ? '[data-path="' + a.dataset.path + '"]' : a.dataset.run ? '[data-run="' + a.dataset.run + '"]' : a.dataset.spath ? '[data-spath="' + a.dataset.spath + '"]' : a.dataset.sreset ? '[data-spath="' + a.dataset.sreset + '"]' : a.dataset.sp ? '[data-sp="' + a.dataset.sp + '"][data-v="' + a.dataset.v + '"]' : a.dataset.whose ? '[data-whose="' + a.dataset.whose + '"]' : a.matches('[data-snew]') ? '[data-snew]' : a.dataset.runb ? '[data-runb="' + a.dataset.runb + '"]' : a.dataset.tok ? '[data-tok="' + a.dataset.tok + '"]' : a.dataset.reset ? '[data-path="' + a.dataset.reset + '"]' : a.id ? '#' + a.id : null);
     const top = el.scrollTop;
     if (fresh) thumbs = '';
     const st = upgradeStyle(cv.style), o = resolveStyle(st), base = st.base.split('@')[0];
@@ -235,7 +245,8 @@ export function makeStylePanel(el, { getCv, change, onClose, onPeek }) {
     const several = cv.versions && cv.versions.length > 1, saved = changes(st).length ? library().find((x) => sameStyle(st, x)) : null;
     el.innerHTML = '<div class="shead">' +
       '<h2 id="styleH" tabindex="-1">Style</h2><button type="button" class="b ghost speek" data-peek>Preview</button><button type="button" class="b" data-close>Done</button></div>' +
-      '<p class="lead">Start from a style, then adjust it. Used for the page, the PDF, Word and the .tex.' + (several ? ' Every version uses this style.' : '') + '</p>' +
+      '<p class="lead">Start from a style, then adjust it. Used for the page, the PDF, Word and the .tex.</p>' +
+      (several ? whose(cv) : '') +
       '<p class="now">Now: <b>' + esc(pre ? pre.name : 'Margin') + '</b>' + (saved ? ' as “' + esc(saved.name) + '”' : '') + (n ? ', ' + n + (n === 1 ? ' change' : ' changes') + ' <button type="button" class="linkish" data-resetall>Reset</button>' : '') + '</p>' +
       (upd ? '<p class="supd" role="status">A style update for ' + esc(upd.name) + ' is available' + (upd.what ? ': ' + esc(upd.what.charAt(0).toLowerCase() + upd.what.slice(1)) : '.') + ' <button type="button" class="linkish" data-supd>Update</button></p>' : '') +
       '<div class="presets" role="group" aria-label="Styles">' + cards(cv, n ? null : base) + '</div>' + mine(cv) +
@@ -419,6 +430,11 @@ export function makeStylePanel(el, { getCv, change, onClose, onPeek }) {
       change(x.l + ' (one section): ' + shown); render(false, true);
       if (r.held) say(x.l + ' kept at ' + shown + ', the ' + (r.value === limitsOf(x.path)[1] ? 'most' : 'least') + ' allowed.');
       return;
+    }
+    if (e.target.matches('[data-whose]')) {
+      const own = e.target.dataset.whose === 'own', name = currentVersion(cv).name;
+      setOwnStyle(cv, own); thumbs = '';
+      change(own ? name + ' has its own style now' : name + ' uses the shared style again'); render(false, true); return;
     }
     if (e.target.matches('[data-sb]')) { cv.style = setStyleValue(cv.style, e.target.dataset.sb, e.target.checked); change(e.target.parentElement.textContent.trim() + (e.target.checked ? ': on' : ': off')); render(false, true); return; }
     if (e.target.matches('[data-cshow]')) {

@@ -1,9 +1,9 @@
 // The Publish online sheet, for the open version: a PDF link, a GitHub Pages page, publishing
 // again after each save, and Publish now. The work is in publish.js; main.js publishes after saves.
 
-import { embedSnippet } from './embed.js?v=2026-12-22.03';
-import { driveLink, pagesUrl, pageAddress, embedBase, repoOk, ghSite, takeDownPage } from './publish.js?v=2026-12-22.03';
-import { currentVersion } from './versions.js?v=2026-12-22.03';
+import { embedSnippet } from './embed.js?v=2026-12-22.04';
+import { driveLink, pagesUrl, pageAddress, embedBase, repoOk, ghSite, takeDownPage } from './publish.js?v=2026-12-22.04';
+import { currentVersion } from './versions.js?v=2026-12-22.04';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const TOKEN = 'vita.ghToken';
