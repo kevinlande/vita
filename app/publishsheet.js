@@ -1,9 +1,10 @@
 // The Publish online sheet, for the open version: a PDF link, a GitHub Pages page, publishing
 // again after each save, and Publish now. The work is in publish.js; main.js publishes after saves.
 
-import { embedSnippet } from './embed.js?v=2026-12-22.07';
-import { driveLink, pagesUrl, pageAddress, embedBase, repoOk, ghSite, takeDownPage } from './publish.js?v=2026-12-22.07';
-import { currentVersion } from './versions.js?v=2026-12-22.07';
+import { embedSnippet } from './embed.js?v=2026-12-22.08';
+import { pdfLink, pagesUrl, pageAddress, embedBase, repoOk, ghSite, takeDownPage } from './publish.js?v=2026-12-22.08';
+import { say, placeNow } from './place.js?v=2026-12-22.08';
+import { currentVersion } from './versions.js?v=2026-12-22.08';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const TOKEN = 'vita.ghToken';
@@ -28,10 +29,10 @@ export function makePublishSheet(root, { getCv, change, announce, toast, getDriv
       '<p class="hint">This version, kept up to date where others can see it. Another version (say, “Website”) can choose what shows.</p>' +
       // The PDF link
       '<div class="pubopt"><label class="chk"><input type="checkbox" data-p="pdf"' + (pdf.on ? ' checked' : '') + (drive ? '' : ' disabled') + '> <b>A link to the latest PDF</b></label>' +
-      '<p class="hint">Link to it once from any website: your own, your department’s page, Squarespace, WordPress. Publishing again changes the PDF, not the link. (A PDF in your Google Drive that anyone with the link can see.)' + (drive ? '' : ' Needs Google sign-in.') + '</p>' +
-      (pdf.on && pdf.id ? '<div class="publink"><input type="text" readonly value="' + esc(driveLink(pdf.id)) + '" aria-label="Link to the PDF"><button type="button" class="b" data-p="copy" data-url="' + esc(driveLink(pdf.id)) + '">Copy</button></div>' : '') +
+      '<p class="hint">Link to it once from any website: your own, your department’s page, Squarespace, WordPress. Publishing again changes the PDF, not the link. (A PDF in your ' + say('Google Drive') + ' that anyone with the link can see.)' + (drive ? '' : ' Needs Google sign-in.') + '</p>' +
+      (pdf.on && pdf.id ? '<div class="publink"><input type="text" readonly value="' + esc(pdfLink(pdf)) + '" aria-label="Link to the PDF"><button type="button" class="b" data-p="copy" data-url="' + esc(pdfLink(pdf)) + '">Copy</button></div>' : '') +
       (pdf.on && !pdf.id ? '<p class="hint">The link appears once it’s published.</p>' : '') +
-      (!pdf.on && pdf.id ? '<p class="hint">Private: the PDF is still in your Drive, but its link no longer opens it.</p>' : '') +
+      (!pdf.on && pdf.id ? '<p class="hint">Private: the PDF is still in your ' + say('Drive') + ', but its link no longer opens it.' + (placeNow() === 'dropbox' ? ' Publishing it again makes a new link.' : '') + '</p>' : '') +
       (pdf.id && drive ? '<div class="pubdown">' + (pdf.on ? btn('private', 'ghost', 'Make private', 'Making it private…') : '') +
         btn('delpdf', 'ghost danger', 'Delete the PDF', 'Deleting…') + '</div>' : '') + '</div>' +
       // GitHub Pages
@@ -41,7 +42,7 @@ export function makePublishSheet(root, { getCv, change, announce, toast, getDriv
         '<label class="fld"><span>Repository</span><input type="text" data-p="repo" value="' + esc(gh.repo || '') + '" placeholder="username/username.github.io" spellcheck="false" autocapitalize="off"></label>' +
         '<label class="fld"><span>Folder</span><input type="text" data-p="folder" value="' + esc(gh.folder ?? 'cv') + '" placeholder="cv" spellcheck="false" autocapitalize="off"></label>' +
         '<label class="fld"><span>Access token' + (tok ? ' (saved in this browser)' : '') + '</span><input type="password" data-p="token" value="" placeholder="' + (tok ? '••••••••  (type a new one to replace it)' : 'github_pat_…') + '" autocomplete="off" spellcheck="false"></label>' +
-        '<p class="hint">Make a <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">fine-grained token</a> for this repository only, with Contents: Read and write. It stays in this browser, never in your CV or Drive.' + (tok ? ' <button type="button" class="linkish" data-p="forget">Forget the token</button>' : '') + '</p>' +
+        '<p class="hint">Make a <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">fine-grained token</a> for this repository only, with Contents: Read and write. It stays in this browser, never in your CV or ' + say('Drive') + '.' + (tok ? ' <button type="button" class="linkish" data-p="forget">Forget the token</button>' : '') + '</p>' +
         '<label class="chk"><input type="checkbox" data-p="withPdf"' + (gh.withPdf ? ' checked' : '') + (drive ? '' : ' disabled') + '> Put the PDF beside the page (cv.pdf)</label>' +
         '<label class="fld"><span>Page address <i>(if not on GitHub Pages)</i></span><input type="url" data-p="url" value="' + esc(gh.url || '') + '" placeholder="' + esc(repoOk(gh.repo) ? pagesUrl(gh.repo, gh.folder ?? 'cv', gh.site) : 'https://www.example.com/cv/') + '" spellcheck="false" autocapitalize="off"></label>' +
         '<p class="hint">For a site built from the repository, or copied from it to another host: where visitors will find the page.</p>' +
@@ -82,13 +83,13 @@ export function makePublishSheet(root, { getCv, change, announce, toast, getDriv
     // Taking things down: the PDF private (kept), or to Drive's trash; the page out of the repository.
     if (k === 'private' || k === 'delpdf') {
       const p = pub(), id = p.pdf.id;
-      if (k === 'delpdf' && !confirm('Delete the published PDF? It goes to your Google Drive’s trash, and its link stops working.')) return;
+      if (k === 'delpdf' && !confirm(say('Delete the published PDF? It goes to your Google Drive’s trash, and its link stops working.'))) return;
       doing = k; draw('[data-p="' + k + '"]'); working(k === 'private' ? 'Making the PDF private…' : 'Deleting the PDF…');
       try {
         if (k === 'private') await getDrive().unpublishPdf(id); else await getDrive().deletePdf(id);
         p.pdf = { on: false, ...(k === 'private' ? { id } : {}) };
         forget(v().id); change();
-        toast(k === 'private' ? 'The PDF is private again (it stays in your Drive).' : 'The PDF is in your Drive’s trash.', 5000);
+        toast(say(k === 'private' ? 'The PDF is private again (it stays in your Drive).' : 'The PDF is in your Drive’s trash.'), 5000);
         finished(k === 'private' ? 'The PDF is private' : 'The PDF is deleted', true);
       } catch (err) { toast(err.message, 7000); restStatus(); }
       doing = ''; draw(k === 'private' ? '[data-p="delpdf"]' : '[data-p="pdf"]'); return;
@@ -113,7 +114,7 @@ export function makePublishSheet(root, { getCv, change, announce, toast, getDriv
     if (k === 'pdf') {
       p.pdf = { ...(p.pdf || {}), on: t.checked };
       // Off: the file stays in Drive but is private again (ticked again, the next publish shares it again).
-      if (!t.checked && p.pdf.id && getDrive()) { try { await getDrive().unpublishPdf(p.pdf.id); toast('The PDF is private again (it stays in your Drive).', 5000); } catch (err) { toast(err.message, 6000); } }
+      if (!t.checked && p.pdf.id && getDrive()) { try { await getDrive().unpublishPdf(p.pdf.id); delete p.pdf.url; toast(say('The PDF is private again (it stays in your Drive).'), 5000); } catch (err) { toast(err.message, 6000); } }
       forget(v().id);
     } else if (k === 'gh') { p.gh = { folder: 'cv', ...(p.gh || { side: true }), on: t.checked };   // (a new page starts with the sidebar)
       forget(v().id); }

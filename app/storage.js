@@ -1,4 +1,4 @@
-// Where the CV lives. Two backends with one interface:
+// Where the CV lives. Three backends (Drive, this browser, and Dropbox in storage-dropbox.js) with one interface:
 //   open()              -> { cv, where } or { cv: null, setup: true } (nothing found: first run)
 //   setup(folder, cv)   -> makes cv.json (in `folder` {id,name} chosen in the picker, or a new
 //                          "Vita" folder in My Drive) and resolves to where it is
@@ -19,13 +19,13 @@
 // beside it (last 30 kept).
 // Local (?local): this browser only, seeded from data/cv.json, for trying things out.
 
-import { today } from './model.js?v=2026-12-22.07';
+import { today } from './model.js?v=2026-12-22.08';
 
 export const FILE = 'cv.json';
 export const APP_FOLDER = 'Vita';
 export const TEX_OUT = 'Curriculum Vitae (Vita).tex';
 export const DOCX_OUT = 'Curriculum Vitae (Vita).docx';
-const BACKUPS = 'Vita backups';
+export const BACKUPS = 'Vita backups';
 export const SNAPS = 'Vita snapshots';
 // "2026-12-04 Sent to Toronto.json" <-> { date, name }
 export const snapFile = (date, name) => date + ' ' + name.replace(/[\\/:*?"<>|]/g, '-') + '.json';
@@ -33,8 +33,8 @@ export function snapInfo(file) {
   const m = /^(\d{4}-\d{2}-\d{2}) (.*)\.json$/.exec(file.name || ''); if (!m) return null;
   return { id: file.id, date: m[1], name: m[2] };
 }
-const newestFirst = (a, b) => (a.date === b.date ? (a.id < b.id ? 1 : -1) : a.date < b.date ? 1 : -1);
-const KEEP = 30;
+export const newestFirst = (a, b) => (a.date === b.date ? (a.id < b.id ? 1 : -1) : a.date < b.date ? 1 : -1);
+export const KEEP = 30;
 const CV_MARK = { vita: 'cv' }, FOLDER_MARK = { vita: 'folder' }, BACKUP_MARK = { vita: 'backup' };
 export const FIRST_TITLE = 'Curriculum Vitae';
 const safe = (t) => String(t).replace(/[\\/:*?"<>|]/g, '-').trim() || 'CV';

@@ -5,8 +5,8 @@
 // In the file:  s.byType = { mode: 'type' | 'refereed', names?: { chapter: 'Chapters' } }
 //   'refereed': articles in two groups, refereed first; names: headings renamed by the user.
 
-import { runAt } from './groups.js?v=2026-12-22.07';
-import { dateKey } from './model.js?v=2026-12-22.07';
+import { runAt } from './groups.js?v=2026-12-22.08';
+import { dateKey } from './model.js?v=2026-12-22.08';
 
 // In the order they're put on the CV.
 const HEADS = [['book', 'Books'], ['edited', 'Edited volumes'], ['refereed', 'Refereed articles'], ['article', 'Journal articles'], ['chapter', 'Book chapters'],

@@ -4,16 +4,13 @@
 // cv.json is an ordinary file in a folder of yours (a "Vita" folder Vita makes, or one
 // you choose), marked with appProperties vita=cv so Vita finds it again.
 
+import { store } from './store.js?v=2026-12-22.08';
+
 const SCOPE = 'https://www.googleapis.com/auth/drive.file';
 const DRIVE = 'https://www.googleapis.com/drive/v3/';
 const UPLOAD = 'https://www.googleapis.com/upload/drive/v3/';
 const RENEW_AFTER = 50 * 60 * 1000;
 const FOLDER_MIME = 'application/vnd.google-apps.folder';
-
-export const store = {
-  get(k, d) { try { const v = localStorage.getItem('vita.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
-  set(k, v) { try { if (v == null) localStorage.removeItem('vita.' + k); else localStorage.setItem('vita.' + k, JSON.stringify(v)); } catch (e) { /* private mode */ } },
-};
 
 /* ------------------------------------------------------------ sign-in */
 // Google opens its window only straight after a tap, so a missing or expired
@@ -76,7 +73,7 @@ export function makeAuth({ clientId, onNeed }) {
   // (On the sign-in page only its buttons sign in: [data-quiet] marks a part a tap mustn't.)
   function onTap(e) {
     if (asking || !navigator.onLine) return;
-    if (e && e.target.closest && e.target.closest('[data-quiet]') && !e.target.closest('[data-signin]')) return;
+    if (e && e.target.closest && e.target.closest('[data-quiet]') && !e.target.closest('[data-signin="drive"]')) return;
     if (waiters.length || (token && age() > RENEW_AFTER)) ask();
   }
   document.addEventListener('click', onTap, true);

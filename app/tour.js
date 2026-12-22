@@ -2,7 +2,8 @@
 // spotlight on one part of Vita at a time). Both open from the foot of the sidebar.
 // Keep FEATURES and TOUR_STEPS up to date as features come and go.
 
-import { icon } from './icons.js?v=2026-12-22.07';
+import { icon } from './icons.js?v=2026-12-22.08';
+import { say } from './place.js?v=2026-12-22.08';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -92,8 +93,8 @@ export function makeHelp(root, { getView, setView, closePops }) {
       '<h2 id="featH">Features</h2><button type="button" class="b pri" data-f="tour">Take the tour</button></div>' +
       '<div class="sbody"><input type="search" class="featfind" id="featFind" placeholder="Find a feature (' + n + ')" aria-label="Find a feature" autocomplete="off">' +
       FEATURES.map((a) => '<section class="featarea"><h3>' + esc(a.area) + '</h3><ul>' + a.items.map(([name, what, where, ic, words]) =>
-        '<li data-words="' + esc(words || '') + '"><span class="featic">' + icon(ic) + '</span><div><b>' + esc(name) + '</b> <span class="featwhat">' + esc(what) + '</span>' +
-        (where ? '<span class="featwhere">' + esc(where) + '</span>' : '') + '</div></li>').join('') + '</ul></section>').join('') +
+        '<li data-words="' + esc(words || '') + '"><span class="featic">' + icon(ic) + '</span><div><b>' + esc(name) + '</b> <span class="featwhat">' + esc(say(what)) + '</span>' +
+        (where ? '<span class="featwhere">' + esc(say(where)) + '</span>' : '') + '</div></li>').join('') + '</ul></section>').join('') +
       '<p class="featnone" hidden>No feature matches.</p><p class="sr-only" id="featCount" role="status"></p></div></div>';
     root.hidden = false;
     root.querySelector('#featFind').focus();
@@ -200,7 +201,7 @@ export function makeHelp(root, { getView, setView, closePops }) {
     const before = [...T.passed].filter((x) => x < i).length;
     card.querySelector('.tourcount').textContent = (i + 1 - before) + ' of ' + (TOUR_STEPS.length - T.passed.size);
     card.querySelector('.tourtitle').textContent = s.title;
-    card.querySelector('.tourtext').textContent = s.text;
+    card.querySelector('.tourtext').textContent = say(s.text);
     card.querySelector('[data-t="back"]').disabled = i === 0;
     const next = card.querySelector('[data-t="next"]');
     next.textContent = i === TOUR_STEPS.length - 1 ? 'Done' : 'Next';

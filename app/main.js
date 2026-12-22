@@ -1,40 +1,44 @@
 // Vita: open the CV (Drive, or ?local for a test copy in this browser), edit it,
 // preview it, save it, and export it.
-import { renderCv, printCss } from './render.js?v=2026-12-22.07';
-import { layPages, clearPages } from './pages.js?v=2026-12-22.07';
-import { toTexFile } from './tex.js?v=2026-12-22.07';
-import { importTex } from './importtex.js?v=2026-12-22.07';
-import { today, upgrade, rangePresets, isLit, HL_COLORS, hlHex } from './model.js?v=2026-12-22.07';
-import { makeAuth, makeDrive, store } from './google.js?v=2026-12-22.07';
-import { makeDriveStorage, makeLocalStorage, decode, FIRST_TITLE } from './storage.js?v=2026-12-22.07';
-import { toDocx } from './docx.js?v=2026-12-22.07';
-import { defaultStyle } from './importtex.js?v=2026-12-22.07';
-import { makeEditor } from './editor.js?v=2026-12-22.07';
-import { makeAddMenu } from './addmenu.js?v=2026-12-22.07';
-import { makeStylePanel } from './stylepanel.js?v=2026-12-22.07';
-import { resolveStyle, metrics, styleUpdate, updateStyle } from './cvstyle.js?v=2026-12-22.07';
-import { makeTimeline } from './timeline.js?v=2026-12-22.07';
-import { record, begin, backfill, takeBackfill } from './history.js?v=2026-12-22.07';
-import { ensureVersions, syncIn, currentVersion, isFirst, addVersion, removeVersion, setMode, forSave, exportName, versionFromSnapshot, snapshotOf, ownStyle } from './versions.js?v=2026-12-22.07';
-import { icon } from './icons.js?v=2026-12-22.07';
-import { docxLines } from './importdocx.js?v=2026-12-22.07';
-import { pdfLines } from './importpdf.js?v=2026-12-22.07';
-import { checkOrcid, suggestOrcid, orcidOk } from './orcid.js?v=2026-12-22.07';
-import { makeOrcidSheet } from './orcidsheet.js?v=2026-12-22.07';
-import { makeTidySheet, things } from './tidysheet.js?v=2026-12-22.07';
-import { makeYearSheet } from './yearsheet.js?v=2026-12-22.07';
-import { makeSnapside } from './snapside.js?v=2026-12-22.07';
-import { makeHelp } from './tour.js?v=2026-12-22.07';
-import { makeRail } from './rail.js?v=2026-12-22.07';
-import { makeSettings } from './settings.js?v=2026-12-22.07';
-import { makeSplash, remember, recent } from './splash.js?v=2026-12-22.07';
-import { texLines, isVitaTex } from './importtexlines.js?v=2026-12-22.07';
-import { makeReview } from './importreview.js?v=2026-12-22.07';
-import { mergeInto } from './importfind.js?v=2026-12-22.07';
-import { publishVersion, cvCss, isPublished, isLive, contentKey, pageAddress, driveLink, pageHtml, versionCv } from './publish.js?v=2026-12-22.07';
-import { makePublishSheet, ghToken } from './publishsheet.js?v=2026-12-22.07';
-import { askConflict } from './conflict.js?v=2026-12-22.07';
-import { makeFitSheet, fitSummary, PURPOSES, yearOptions, limitOptions, fitTo } from './fitsheet.js?v=2026-12-22.07';
+import { renderCv, printCss } from './render.js?v=2026-12-22.08';
+import { layPages, clearPages } from './pages.js?v=2026-12-22.08';
+import { toTexFile } from './tex.js?v=2026-12-22.08';
+import { importTex } from './importtex.js?v=2026-12-22.08';
+import { today, upgrade, rangePresets, isLit, HL_COLORS, hlHex } from './model.js?v=2026-12-22.08';
+import { store } from './store.js?v=2026-12-22.08';
+import { placeNow, setPlace, placeName, say, dropboxOffered } from './place.js?v=2026-12-22.08';
+import { makeAuth, makeDrive } from './google.js?v=2026-12-22.08';
+import { makeDropboxAuth, makeDropbox, makeChooser } from './dropbox.js?v=2026-12-22.08';
+import { makeDropboxStorage } from './storage-dropbox.js?v=2026-12-22.08';
+import { makeDriveStorage, makeLocalStorage, decode, FIRST_TITLE } from './storage.js?v=2026-12-22.08';
+import { toDocx } from './docx.js?v=2026-12-22.08';
+import { defaultStyle } from './importtex.js?v=2026-12-22.08';
+import { makeEditor } from './editor.js?v=2026-12-22.08';
+import { makeAddMenu } from './addmenu.js?v=2026-12-22.08';
+import { makeStylePanel } from './stylepanel.js?v=2026-12-22.08';
+import { resolveStyle, metrics, styleUpdate, updateStyle } from './cvstyle.js?v=2026-12-22.08';
+import { makeTimeline } from './timeline.js?v=2026-12-22.08';
+import { record, begin, backfill, takeBackfill } from './history.js?v=2026-12-22.08';
+import { ensureVersions, syncIn, currentVersion, isFirst, addVersion, removeVersion, setMode, forSave, exportName, versionFromSnapshot, snapshotOf, ownStyle } from './versions.js?v=2026-12-22.08';
+import { icon } from './icons.js?v=2026-12-22.08';
+import { docxLines } from './importdocx.js?v=2026-12-22.08';
+import { pdfLines } from './importpdf.js?v=2026-12-22.08';
+import { checkOrcid, suggestOrcid, orcidOk } from './orcid.js?v=2026-12-22.08';
+import { makeOrcidSheet } from './orcidsheet.js?v=2026-12-22.08';
+import { makeTidySheet, things } from './tidysheet.js?v=2026-12-22.08';
+import { makeYearSheet } from './yearsheet.js?v=2026-12-22.08';
+import { makeSnapside } from './snapside.js?v=2026-12-22.08';
+import { makeHelp } from './tour.js?v=2026-12-22.08';
+import { makeRail } from './rail.js?v=2026-12-22.08';
+import { makeSettings } from './settings.js?v=2026-12-22.08';
+import { makeSplash, remember, recent } from './splash.js?v=2026-12-22.08';
+import { texLines, isVitaTex } from './importtexlines.js?v=2026-12-22.08';
+import { makeReview } from './importreview.js?v=2026-12-22.08';
+import { mergeInto } from './importfind.js?v=2026-12-22.08';
+import { publishVersion, cvCss, isPublished, isLive, contentKey, pageAddress, pdfLink, pageHtml, versionCv } from './publish.js?v=2026-12-22.08';
+import { makePublishSheet, ghToken } from './publishsheet.js?v=2026-12-22.08';
+import { askConflict } from './conflict.js?v=2026-12-22.08';
+import { makeFitSheet, fitSummary, PURPOSES, yearOptions, limitOptions, fitTo } from './fitsheet.js?v=2026-12-22.08';
 
 const $ = (id) => document.getElementById(id);
 // ?local: a test copy in this browser; ?sample: the made-up sample CV, kept in this browser apart from it.
@@ -243,7 +247,7 @@ async function lookBack() {
   while (saving && run === showRun) await new Promise((r) => setTimeout(r, 200));
   if (run !== showRun || !cv) return;
   takeBackfill(base, found); quietly(() => takeBackfill(cv, found));
-  if (storage.kind === 'drive') scheduleSave(true);
+  if (storage.kind !== 'local') scheduleSave(true);
 }
 let saveTimer = null, saving = false, again = false, dirty = false, loud = false;
 // (quiet: bookkeeping, like what was published, saved without "Edited" and "Saving…" over what's shown)
@@ -259,6 +263,8 @@ async function save(force) {
     quietly(() => record(base, cv, today()));
     const body = forSave(cv);
     await storage.save(body, force === true);
+    // (Deleted in Dropbox meanwhile: saved as a new file.)
+    if (storage.currentId && storage.currentId() !== cvId) { cvId = storage.currentId(); loadCvs(); loadSnaps(); }
     base = body; dirty = false; if (show) status('Saved', 'ok'); checkStale(); publishSoon();
   } catch (e) {
     if (e.conflict) {
@@ -310,7 +316,7 @@ const fitSheet = makeFitSheet($('fit'), { getCv: () => cv, change: (k) => { chan
 // The web page as it would go up, in a tab of its own (nothing is published).
 function previewPage(vid) {
   const p = (cv.versions.find((x) => x.id === vid) || {}).publish || {}, gh = p.gh || {};
-  const pdf = gh.withPdf ? (gh.repo ? pageAddress(gh) + 'cv.pdf' : '#cv') : p.pdf && p.pdf.on && p.pdf.id ? driveLink(p.pdf.id) : null;
+  const pdf = gh.withPdf ? (gh.repo ? pageAddress(gh) + 'cv.pdf' : '#cv') : p.pdf && p.pdf.on && p.pdf.id ? pdfLink(p.pdf) : null;
   const url = URL.createObjectURL(new Blob([pageHtml(versionCv(cv, vid), { css: cvCss(), date: today(), pdf, side: !!gh.side })], { type: 'text/html' }));
   const a = document.createElement('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener'; a.click();
   setTimeout(() => URL.revokeObjectURL(url), 60000);
@@ -329,7 +335,7 @@ async function publishOne(vid, force, auto) {
   if (out.same) { const v = cv.versions.find((x) => x.id === vid); if (v.publish.key !== contentKey(cv, vid)) { v.publish.key = contentKey(cv, vid); scheduleSave(true); } checkStale(); return out; }
   localStorage.setItem(pubKey(vid), out.key);
   const v = cv.versions.find((x) => x.id === vid);
-  if (out.pdfId) v.publish.pdf.id = out.pdfId;
+  if (out.pdfId) { v.publish.pdf = { ...v.publish.pdf, id: out.pdfId, url: out.pdfAt }; if (!out.pdfAt) delete v.publish.pdf.url; }
   if (out.pageUrl) v.publish.gh.live = true;   // (so it can be taken down)
   v.publish.last = Date.now(); v.publish.key = contentKey(cv, vid);
   scheduleSave(true);   // (the PDF's file, the time and what went up, kept with the version; no undo step)
@@ -344,7 +350,7 @@ let shareFile = null, shareRun = 0;
 function shareNow() {
   const v = currentVersion(cv), p = (v && v.publish) || {}, title = shownName(), el = $('share');
   const url = p.gh && p.gh.on && p.gh.live && p.gh.repo ? pageAddress(p.gh)
-    : p.pdf && p.pdf.on && p.pdf.id ? driveLink(p.pdf.id) : null;
+    : p.pdf && p.pdf.on && p.pdf.id ? pdfLink(p.pdf) : null;
   const pdf = storage.pdfOf ? true : false, back = document.activeElement;
   shareFile = pdf ? null : new File([toDocx(shownCv())], title + '.docx', { type: DOCX });
   const close = () => { el.hidden = true; el.innerHTML = ''; shareFile = null; shareRun++; if (back && back.isConnected) back.focus(); };
@@ -423,7 +429,7 @@ document.addEventListener('input', (e) => { if (e.target.matches('input, textare
 let keptIn = '';
 const settings = makeSettings($('settings'), { announce,
   account: () => (local ? { place: sample ? 'A sample CV, kept in this browser' : 'A test copy, kept in this browser' }
-    : { place: 'Google Drive', who: auth && auth.email, where: keptIn, signOut } ) });
+    : { place: placeName(), who: auth && auth.email, where: keptIn, signOut } ) });
 document.addEventListener('keydown', (e) => {
   if (e.key !== ',' || !(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey || document.querySelector('.scrim:not([hidden]), #tour')) return;
   e.preventDefault(); closePops(); settings.open(document.activeElement);
@@ -883,7 +889,7 @@ $('snapbar').addEventListener('click', async (e) => {
       const id = viewing.id, body = { snapshot: s, cv: forSave(viewing.cv) };
       try { await storage.trashSnapshot(id); } catch (err) { toast('Couldn’t delete it: ' + err.message, 7000); return; }
       snaps = snaps.filter((x) => x.id !== id); closeSnap(true); setView('page');
-      toast('Deleted the snapshot “' + s.name + '”' + (local ? '' : ' (in Drive’s trash)') + '.', 8000, async () => {
+      toast('Deleted the snapshot “' + s.name + '”' + (local ? '' : say(' (in Drive’s trash)')) + '.', 8000, async () => {
         try { const r = await storage.saveSnapshot(s.name, s.date, body); snaps = [{ id: r.id, name: r.name, date: r.date }, ...snaps].sort((a, b2) => (a.date < b2.date ? 1 : -1)); editor.render(); toast('Snapshot back.', 3000); }
         catch (err) { toast('Couldn’t bring it back: ' + err.message, 7000); }
       });
@@ -1066,8 +1072,8 @@ $('more').addEventListener('click', async (e) => {
     case 'snap': snapFrom = $('moreBtn'); setTimeout(() => togglePop($('snapnew'), snapFrom), 0); break;
     case 'texDrive': case 'docxDrive': {
       const tex = b.dataset.do === 'texDrive';
-      working('Saving to Drive…');
-      try { toast('Saved to ' + await storage.saveOut(driveName(tex ? 'tex' : 'docx'), tex ? toTexFile(shownCv()) : toDocx(shownCv()), tex ? 'application/x-tex' : DOCX), 5000); finished('Saved to Drive', true); }
+      working(say('Saving to Drive…'));
+      try { toast('Saved to ' + await storage.saveOut(driveName(tex ? 'tex' : 'docx'), tex ? toTexFile(shownCv()) : toDocx(shownCv()), tex ? 'application/x-tex' : DOCX), 5000); finished(say('Saved to Drive'), true); }
       catch (err) { toast(err.message, 6000); restStatus(); }
       break;
     }
@@ -1076,8 +1082,8 @@ $('more').addEventListener('click', async (e) => {
 // Sign out (Settings › Account): save first, forget this browser's CV, back to the sign-in page.
 async function signOut() {
   if (dirty) await save();
-  if (auth) auth.signOut();
-  store.set('cvId', null); remember(null);
+  if (auth) await auth.signOut();
+  store.set('cvId', null); remember(recent().filter((x) => (x.place || 'drive') !== placeNow())); setPlace('drive');
   location.reload();
 }
 const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
@@ -1116,7 +1122,7 @@ async function readFile(name, bytes) {
 }
 const review = makeReview($('review'), { announce });
 const baseName = (n) => n.replace(/\.(tex|json|docx|pdf)$/i, '');
-// A file chosen in Google's picker: { name, bytes }, or null if none.
+// A file chosen in Google's picker, or Dropbox's: { name, bytes }, or null if none.
 async function fromDrive() {
   try {
     const doc = await storage.pick('cv'); if (!doc) return null;
@@ -1166,8 +1172,10 @@ async function loadCvs() {
   const me = cvList.find((x) => x.id === cvId);
   // (Remembered for the sign-in page's "Welcome back": names and file ids only, on this device.)
   if (!local && cvList.length) {
-    const was = new Map(recent().map((x) => [x.title, x]));
-    remember(cvList.map((x) => x.id === cvId && cv ? { id: x.id, title: titleOf(), versions: cv.versions.map((v) => v.name), opened: today() } : { ...(was.get(x.title) || { title: x.title }), id: x.id })
+    const here = placeNow(), all = recent(), at = here === 'drive' ? {} : { place: here };
+    const was = new Map(all.filter((x) => (x.place || 'drive') === here).map((x) => [x.title, x]));
+    remember([...cvList.map((x) => x.id === cvId && cv ? { id: x.id, title: titleOf(), versions: cv.versions.map((v) => v.name), opened: today(), ...at } : { ...(was.get(x.title) || { title: x.title }), id: x.id, ...at }),
+      ...all.filter((x) => (x.place || 'drive') !== here)]
       .sort((a, b) => String(b.opened || '').localeCompare(String(a.opened || ''))));
   }
   if (me && cv && cv.title !== me.title && !(me.first && !cv.title && me.title === FIRST_TITLE)) cv.title = me.title;
@@ -1224,7 +1232,7 @@ function cvMenuFill(id) {
   const here = id === cvId || (!cvId && x.first);
   $('cvmenu').innerHTML = '<button type="button" data-cvdo="rename">Rename</button><button type="button" data-cvdo="dup">Duplicate</button>' +
     (here ? '<button type="button" data-cvdo="timeline">Timeline…</button>' : '') +
-    (here ? '<hr><button type="button" data-cvdo="import">Import a file (PDF, Word, .tex)…</button>' + (local ? '' : '<button type="button" data-cvdo="importDrive">Import from Google Drive…</button>') : '') +
+    (here ? '<hr><button type="button" data-cvdo="import">Import a file (PDF, Word, .tex)…</button>' + (!storage.pick ? '' : '<button type="button" data-cvdo="importDrive">' + say('Import from Google Drive…') + '</button>') : '') +
     (!x.first && cvList.length > 1 ? '<hr><button type="button" class="danger" data-cvdo="del">Delete “' + escH(x.title) + '”</button>' : '');
 }
 function openCvMenu(btn) {
@@ -1282,7 +1290,7 @@ $('cvmenu').addEventListener('click', async (e) => {
       try {
         if (id === cvId) { const other = cvList.find((c) => c.id !== id); await switchCv(other.id, true); if (cvId === id) return; }
         await storage.trashCv(id); await loadCvs();
-        toast('Deleted “' + x.title + '”' + (local ? '' : ' (in Drive’s trash)') + '.', 8000, async () => {
+        toast('Deleted “' + x.title + '”' + (local ? '' : say(' (in Drive’s trash)')) + '.', 8000, async () => {
           try { await storage.untrashCv(id); await loadCvs(); toast('“' + x.title + '” is back.', 3000); } catch (err) { toast('Couldn’t bring it back: ' + err.message, 7000); }
         });
       } catch (err) { toast('Couldn’t delete it: ' + err.message, 7000); }
@@ -1448,14 +1456,16 @@ function showSetup() {
   $('list').innerHTML = '<section class="setup" aria-labelledby="setupH">' +
     '<h2 id="setupH">Set up your CV</h2>' +
     (local ? '<p>This is a test copy kept in this browser only.</p>' :
+      storage.kind === 'dropbox' ? '<p>Vita keeps your CV as <b>cv.json</b> in a folder of its own in your Dropbox, <b>Apps › ' + escH(window.VITA_CONFIG.dropboxFolder || 'Vita') + '</b>. It can see only that folder and the files you choose; the rest of your Dropbox stays out of its reach.</p>' :
       '<p>Vita keeps your CV as <b>cv.json</b> in a folder in your Google Drive. It can see only the files it makes and the ones you choose in Google’s picker; the rest of your Drive stays out of its reach.</p>' +
       '<fieldset><legend>Keep it in</legend>' +
       '<label><input type="radio" name="sfold" value="new" checked> A new folder in My Drive called <b>Vita</b></label>' +
       '<label><input type="radio" name="sfold" value="pick"> A folder I choose in Google Drive… <span id="sfName" class="muted"></span></label>' +
       '</fieldset>') +
+    (!local && dropboxOffered(window.VITA_CONFIG) ? '<p>Is your CV already in Vita, in ' + (placeNow() === 'dropbox' ? 'Google Drive' : 'Dropbox') + '? <button type="button" class="linkish" data-start="elsewhere">Sign in there instead</button></p>' : '') +
     '<fieldset><legend>Start from</legend><div class="starts">' +
-    (local ? '' : '<button type="button" class="b pri" data-start="drive">My CV in Google Drive (PDF, Word, Google Doc, .tex)…</button>') +
-    '<button type="button" class="b' + (local ? ' pri' : '') + '" data-start="file">My CV on this computer (PDF, Word, .tex)…</button>' +
+    (!storage.pick ? '' : '<button type="button" class="b pri" data-start="drive">' + (storage.kind === 'dropbox' ? 'My CV in Dropbox (PDF, Word, .tex)…' : 'My CV in Google Drive (PDF, Word, Google Doc, .tex)…') + '</button>') +
+    '<button type="button" class="b' + (storage.pick ? '' : ' pri') + '" data-start="file">My CV on this computer (PDF, Word, .tex)…</button>' +
     '</div></fieldset>' +
     '<fieldset class="stmpl"><legend>Or start with empty sections, in the usual order for</legend>' +
     '<div class="tmpl" role="radiogroup" aria-label="Sections for">' +
@@ -1489,6 +1499,7 @@ $('list').addEventListener('change', async (e) => {
 });
 $('list').addEventListener('click', async (e) => {
   const b = e.target.closest('[data-start]'); if (!b || cv) return;
+  if (b.dataset.start === 'elsewhere') { signOut(); return; }
   if (b.dataset.start === 'file') { $('open').click(); return; }
   if (b.dataset.start === 'blank') { firstCv(blankCv(document.querySelector('input[name="stTmpl"]:checked').value), null); return; }
   const got = await fromDrive(); if (got) importInto(got.name, got.bytes);
@@ -1499,9 +1510,18 @@ function need(t) {
   const el = $('need');
   if (!t) { el.hidden = true; splash.hide(); return; }
   if (!cv) { splash.show(t); return; }
-  el.textContent = t; el.hidden = false;
+  // (Dropbox: a button that opens its page in a window of its own, so nothing here is lost.)
+  if (auth && auth.kind === 'dropbox') el.innerHTML = '<button type="button" class="needbtn">' + escH(t) + '</button>';
+  else el.textContent = t;
+  el.hidden = false;
 }
-const splash = makeSplash($('splash'), { returning: () => !!(auth && auth.email), onSignIn: () => auth && auth.ask(), onAnother: () => auth && auth.ask(true) });
+const splash = makeSplash($('splash'), { returning: () => !!(auth && auth.email), place: placeNow, offered: () => dropboxOffered(window.VITA_CONFIG, ''),
+  // to: 'drive' or 'dropbox', where the button chosen keeps CVs; another: a different account there.
+  onSignIn: (to, another) => {
+    if (to === 'dropbox') { (auth && auth.kind === 'dropbox' ? auth : dropboxAuth()).ask({ another }); return; }
+    if (placeNow() !== 'drive') { setPlace('drive'); useStorage(); start(); }
+    if (auth) auth.ask(another);
+  } });
 async function start() {
   status(local ? LOCAL_NAME : 'Opening…');
   try {
@@ -1515,13 +1535,31 @@ async function start() {
 }
 
 // (?local&fresh: an empty test copy, to try the first run.)
+let back = null;   // back from Dropbox's sign-in page: { ok, aside, error }
 if (sample) storage = makeLocalStorage('app/sample-cv.json', { prefix: 'vita.sample', where: 'this browser (a sample CV)' });
 else if (local) storage = makeLocalStorage(new URLSearchParams(location.search).has('fresh') ? null : undefined);
 else {
-  auth = makeAuth({ clientId: window.VITA_CONFIG.clientId, onNeed: need });
-  storage = makeDriveStorage(makeDrive(auth), store);
+  dropboxOffered(window.VITA_CONFIG, location.search);   // (?dropbox: remembered in this browser)
+  back = await dropboxAuth(true).comeBack();
+  if (back && back.ok) setPlace('dropbox');
+  useStorage();
 }
-if (local) for (const b of document.querySelectorAll('[data-drive]')) b.hidden = true;
+function dropboxAuth(quiet) { return makeDropboxAuth({ appKey: window.VITA_CONFIG.dropboxKey, onNeed: quiet ? () => {} : need }); }
+function useStorage() {
+  if (placeNow() === 'dropbox') { const chooser = makeChooser(window.VITA_CONFIG.dropboxKey); chooser.load(); auth = Object.assign(dropboxAuth(), { kind: 'dropbox' }); storage = makeDropboxStorage(makeDropbox(auth), { get: (k) => store.get('dbx.' + k), set: (k, v) => store.set('dbx.' + k, v) }, window.VITA_CONFIG.dropboxFolder, chooser); }
+  else { auth = makeAuth({ clientId: window.VITA_CONFIG.clientId, onNeed: need }); storage = makeDriveStorage(makeDrive(auth), store); }
+  placeWords();
+}
+// The buttons that name the place.
+function placeWords() {
+  for (const b of document.querySelectorAll('[data-drive]')) {
+    b.hidden = local || (b.dataset.drive === 'pick' && !storage.pick);
+    const t = b.querySelector('span') || b.lastChild; if (t) { t.vitaWords = t.vitaWords || t.textContent; t.textContent = say(t.vitaWords); }
+  }
+  for (const k of ['title', 'aria-label']) { const b = $('refreshBtn'), d = 'data-' + k; if (!b.getAttribute(d)) b.setAttribute(d, b.getAttribute(k)); b.setAttribute(k, say(b.getAttribute(d))); }
+}
+$('need').addEventListener('click', () => { if (auth && auth.kind === 'dropbox' && cv) auth.ask({ aside: true }); });
+if (local) placeWords();
 // The sample says what it is, and how to start your own.
 if (sample) {
   const el = $('need');
@@ -1531,4 +1569,11 @@ if (sample) {
 $('hlName').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('hlSave').click(); } });
 buttons();
 window.vitaReady = true;
-start();
+// A window opened only to sign in to Dropbox again: the first one has it now.
+if (back && back.aside) {
+  window.close();
+  splash.message(back.ok ? 'You’re signed in' : 'Sign-in didn’t finish', back.ok ? 'Close this tab and go back to your CV.' : back.error + ' Close this tab and try again from your CV.');
+} else {
+  start();
+  if (back && !back.ok) setTimeout(() => { if (!cv) need(back.error); }, 0);
+}

@@ -1,7 +1,8 @@
 // When saving finds the CV changed elsewhere (another device or tab): a sheet that says what
 // differs and offers Keep mine, Use the copy in Drive, or Keep both (mine as a CV of its own).
 
-import { stylesOf } from './versions.js?v=2026-12-22.07';
+import { stylesOf } from './versions.js?v=2026-12-22.08';
+import { say } from './place.js?v=2026-12-22.08';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -30,7 +31,7 @@ export function diffLines(d) {
   const n = (k, one, many) => (k === 1 ? one : k + ' ' + many);
   const out = [];
   if (d.onlyHere.length) out.push(n(d.onlyHere.length, 'An entry', 'entries') + ' only here: ' + list(d.onlyHere));
-  if (d.onlyThere.length) out.push(n(d.onlyThere.length, 'An entry', 'entries') + ' only in Drive: ' + list(d.onlyThere));
+  if (d.onlyThere.length) out.push(n(d.onlyThere.length, 'An entry', 'entries') + say(' only in Drive: ') + list(d.onlyThere));
   if (d.changed.length) out.push(n(d.changed.length, 'An entry', 'entries') + ' different: ' + list(d.changed));
   if (d.details) out.push('Your details differ');
   if (d.style) out.push('The style differs');
@@ -42,15 +43,15 @@ export function diffLines(d) {
 export function askConflict(root, { when, mine, theirs }) {
   const back = document.activeElement;
   const at = when ? new Date(when).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : 'just now';
-  const lines = theirs ? diffLines(diffCvs(mine, theirs)) : ['Vita couldn’t read the copy in Drive to compare.'];
+  const lines = theirs ? diffLines(diffCvs(mine, theirs)) : [say('Vita couldn’t read the copy in Drive to compare.')];
   root.innerHTML = '<div class="sheet cfs" role="alertdialog" aria-modal="true" aria-labelledby="cfH" aria-describedby="cfD">' +
     '<div class="shd"><h2 id="cfH">Your CV was changed somewhere else</h2></div><div class="sbody">' +
-    '<p id="cfD">The copy in Google Drive was saved at ' + esc(at) + ', perhaps on another device, while you were editing here. Your changes aren’t saved yet.</p>' +
+    '<p id="cfD">The copy in ' + say('Google Drive') + ' was saved at ' + esc(at) + ', perhaps on another device, while you were editing here. Your changes aren’t saved yet.</p>' +
     '<ul class="cfl">' + lines.map((l) => '<li>' + l + '</li>').join('') + '</ul>' +
     '<div class="cfch">' +
-    '<button type="button" class="b cfb" data-c="mine"><b>Keep mine</b><span>Save this one over the copy in Drive. (Vita’s daily backup keeps an earlier copy.)</span></button>' +
-    '<button type="button" class="b cfb" data-c="theirs"><b>Use the copy in Drive</b><span>Open it here. Your changes here since your last save are lost.</span></button>' +
-    '<button type="button" class="b cfb" data-c="both"><b>Keep both</b><span>Save this one as a CV of its own, then open the copy in Drive.</span></button>' +
+    '<button type="button" class="b cfb" data-c="mine"><b>Keep mine</b><span>Save this one over the copy in ' + say('Drive') + '. (Vita’s daily backup keeps an earlier copy.)</span></button>' +
+    '<button type="button" class="b cfb" data-c="theirs"><b>Use the copy in ' + say('Drive') + '</b><span>Open it here. Your changes here since your last save are lost.</span></button>' +
+    '<button type="button" class="b cfb" data-c="both"><b>Keep both</b><span>Save this one as a CV of its own, then open the copy in ' + say('Drive') + '.</span></button>' +
     '</div></div></div>';
   root.hidden = false;
   root.querySelector('[data-c="mine"]').focus();

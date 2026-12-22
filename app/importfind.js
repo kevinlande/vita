@@ -13,10 +13,10 @@
 // as: name | contact | title | heading | dated | entry | ref | talk | group | joined |
 //     unplaced | dropped
 
-import { EMAIL, URL, bareUrl, contactParts, contactPart, takePronouns } from './importcontact.js?v=2026-12-22.07';
-import { fieldsetOf } from './parts.js?v=2026-12-22.07';
-import { newId, slug, upgrade, splitVenue } from './model.js?v=2026-12-22.07';
-import { parsePub } from './importtex.js?v=2026-12-22.07';
+import { EMAIL, URL, bareUrl, contactParts, contactPart, takePronouns } from './importcontact.js?v=2026-12-22.08';
+import { fieldsetOf } from './parts.js?v=2026-12-22.08';
+import { newId, slug, upgrade, splitVenue } from './model.js?v=2026-12-22.08';
+import { parsePub } from './importtex.js?v=2026-12-22.08';
 
 export const plain = (md) => String(md || '').replace(/\\([*\[\]\\])/g, '$1').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/\*+/g, '').replace(/\s+/g, ' ').trim();
 const unbold = (md) => String(md || '').replace(/^\*\*([\s\S]*)\*\*$/, '$1').replace(/\*\*/g, '').trim();

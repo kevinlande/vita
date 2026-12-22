@@ -8,12 +8,12 @@
 //   embed: with embed.js beside it, to put the CV inside a page of the site, embed.js).
 // Publishing again only happens when the page would change (a hash kept in this browser).
 
-import { renderCv } from './render.js?v=2026-12-22.07';
-import { resolveStyle, metrics } from './cvstyle.js?v=2026-12-22.07';
-import { embedFile } from './embed.js?v=2026-12-22.07';
-import { sideBody, SIDE_CSS } from './webpage.js?v=2026-12-22.07';
-import { fullUrl } from './text.js?v=2026-12-22.07';
-import { syncIn, forSave, ensureVersions } from './versions.js?v=2026-12-22.07';
+import { renderCv } from './render.js?v=2026-12-22.08';
+import { resolveStyle, metrics } from './cvstyle.js?v=2026-12-22.08';
+import { embedFile } from './embed.js?v=2026-12-22.08';
+import { sideBody, SIDE_CSS } from './webpage.js?v=2026-12-22.08';
+import { fullUrl } from './text.js?v=2026-12-22.08';
+import { syncIn, forSave, ensureVersions } from './versions.js?v=2026-12-22.08';
 
 const clone = (x) => JSON.parse(JSON.stringify(x));
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -148,12 +148,13 @@ export async function ghSite(token, repo, fetchFn = fetch) {
 
 /* ---------------------------------------------------------------- publishing */
 // Publish version vid. deps: { storage, toDocx, css, date, token, fetchFn, force }.
-// -> { did: [...], pdfUrl, pageUrl, pdfId, same } ; pdfId: a new Drive file to remember.
+// -> { did: [...], pdfUrl, pageUrl, pdfId, pdfAt, same } ; pdfId: a new file to remember, and pdfAt its
+// link when that can't be told from the id (Dropbox).
 export async function publishVersion(cv, vid, deps) {
   const v = cv.versions.find((x) => x.id === vid), p = (v && v.publish) || {};
   const c = versionCv(cv, vid), out = { did: [] };
   const wantPdf = (p.pdf && p.pdf.on) || (p.gh && p.gh.on && p.gh.withPdf);
-  const pdfUrl = p.pdf && p.pdf.on && p.pdf.id ? driveLink(p.pdf.id) : null;
+  const pdfUrl = p.pdf && p.pdf.on && p.pdf.id ? pdfLink(p.pdf) : null;
   const html = pageHtml(c, { css: deps.css, date: deps.date, pdf: p.gh && p.gh.withPdf ? 'cv.pdf' : pdfUrl, side: !!(p.gh && p.gh.side) });
   const { last, key: _k, ...pk } = p;   // (when it was last published isn't part of what's published, nor whether it's live)
   if (pk.gh) pk.gh = { ...pk.gh, live: undefined };
@@ -165,8 +166,8 @@ export async function publishVersion(cv, vid, deps) {
     const name = (c.person.name || 'CV') + ' – CV (' + v.name + ', published by Vita).pdf';
     const r = await deps.storage.publishPdf(name, deps.toDocx(c), p.pdf && p.pdf.id);
     pdf = r.pdf;
-    if (!(p.pdf && p.pdf.id === r.id)) out.pdfId = r.id;
-    if (p.pdf && p.pdf.on) { out.pdfUrl = driveLink(r.id); out.did.push('the PDF link'); }
+    if (!(p.pdf && p.pdf.id === r.id && p.pdf.url === r.url)) { out.pdfId = r.id; if (r.url) out.pdfAt = r.url; }
+    if (p.pdf && p.pdf.on) { out.pdfUrl = pdfLink(r); out.did.push('the PDF link'); }
   }
   if (p.gh && p.gh.on) {
     if (!deps.token) throw new Error('Add a GitHub token in Publish online (it’s kept in each browser).');
@@ -177,7 +178,7 @@ export async function publishVersion(cv, vid, deps) {
     out.pageUrl = pageAddress({ ...p.gh, folder: f });
     out.did.push('the web page');
   }
-  out.key = hashOf(html + JSON.stringify({ ...pk, pdf: out.pdfId ? { ...p.pdf, id: out.pdfId } : p.pdf }));
+  out.key = hashOf(html + JSON.stringify({ ...pk, pdf: out.pdfId ? { ...p.pdf, id: out.pdfId, url: out.pdfAt } : p.pdf }));
   return out;
 }
 // What a version would publish, as a key, kept with the version when published (v.publish.key):
@@ -186,12 +187,14 @@ export async function publishVersion(cv, vid, deps) {
 // the sidebar counts by its setting, in pk, as it's made from the same content.)
 export function contentKey(cv, vid) {
   const v = cv.versions.find((x) => x.id === vid), p = (v && v.publish) || {};
-  const pdfUrl = p.pdf && p.pdf.on && p.pdf.id ? driveLink(p.pdf.id) : null;
+  const pdfUrl = p.pdf && p.pdf.on && p.pdf.id ? pdfLink(p.pdf) : null;
   const html = pageHtml(versionCv(cv, vid), { css: '', date: '', pdf: p.gh && p.gh.withPdf ? 'cv.pdf' : pdfUrl });
   const { last, key, auto, ...pk } = p;
   if (pk.gh) pk.gh = { ...pk.gh, live: undefined };
   return hashOf(html + JSON.stringify(pk));
 }
+// A published PDF's link: Dropbox's, kept with it, or Drive's, made from its id.
+export const pdfLink = (pdf) => pdf.url || driveLink(pdf.id);
 export const driveLink = (id) => 'https://drive.google.com/file/d/' + id + '/view';
 // Set to publish (and so published again after saves)…
 export const isPublished = (v) => !!(v.publish && ((v.publish.pdf && v.publish.pdf.on) || (v.publish.gh && v.publish.gh.on)));

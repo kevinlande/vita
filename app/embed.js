@@ -30,7 +30,7 @@ function place(script, CSS) {
     if (Math.min(...bg) >= 238) wrap.classList.add('flat');
     wrap.style.setProperty('--page', 'rgb(' + bg.join(',') + ')'); wrap.style.setProperty('--ink', look.color); wrap.style.setProperty('--face', look.fontFamily);
 
-    const secs = [...cv.querySelectorAll('.sec[id]')], pdf = page.querySelector('a.pdf, .meta a[href$=".pdf"], .meta a[href*="drive.google.com"]');
+    const secs = [...cv.querySelectorAll('.sec[id]')], pdf = page.querySelector('a.pdf, .meta a[href$=".pdf"], .meta a[href*="drive.google.com"], .meta a[href*="www.dropbox.com"]');
     const list = () => { const ol = el('ol'); for (const s of secs) ol.append(el('li', '', link('#' + s.id, (s.querySelector('h2 .tt') || s).textContent))); const nav = el('nav', '', ol); nav.setAttribute('aria-label', 'Sections of the CV'); return nav; };
     const pdfLink = () => pdf ? [link(new URL(pdf.getAttribute('href'), from).href, 'PDF', 'get')] : [];
     const upd = page.querySelector('.meta span'), when = () => upd ? [el('p', 'when', upd.textContent)] : [];

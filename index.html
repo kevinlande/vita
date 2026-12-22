@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="vita-version" content="2026-12-22.07">
+<meta name="vita-version" content="2026-12-22.08">
 <title>Vita</title>
 <meta name="description" content="Your CV as data: edit it, print it, export LaTeX.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Vita">
 <link rel="icon" href="app/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="app/icon-180.png">
-<link rel="stylesheet" href="app/style.css?v=2026-12-22.07">
-<script src="app/theme.js?v=2026-12-22.07"></script>
+<link rel="stylesheet" href="app/style.css?v=2026-12-22.08">
+<script src="app/theme.js?v=2026-12-22.08"></script>
 <style id="printcss"></style>
 <script src="config.js"></script>
 <script src="https://accounts.google.com/gsi/client" async></script>
@@ -37,7 +37,7 @@
   window.vitaLoadFail = fail;
 })();
 </script>
-<script type="module" src="app/main.js?v=2026-12-22.07" onerror="vitaLoadFail()"></script>
+<script type="module" src="app/main.js?v=2026-12-22.08" onerror="vitaLoadFail()"></script>
 </head>
 <body>
 <a class="skip" href="#list">Skip to entries</a>
@@ -112,14 +112,14 @@
       <button type="button" class="mwarn" data-do="hloff" id="hlNote" hidden><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9L2.4 17.5A2 2 0 0 0 4.1 20.5h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg><span>Highlighting is on, so exports are shaded. <u>Turn it off</u></span></button>
       <button type="button" data-do="print"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/></svg><span>Print or save as PDF</span></button>
       <button type="button" data-do="docx"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><span>Download Word (.docx)</span></button>
-      <button type="button" data-do="docxDrive" data-drive><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18a4.5 4.5 0 0 1-.6-9 6 6 0 0 1 11.6 1.5A3.8 3.8 0 0 1 17.5 18z"/><path d="M12 16v-5M9.5 13.5L12 11l2.5 2.5"/></svg><span>Save Word (.docx) to Drive</span></button>
+      <button type="button" data-do="docxDrive" data-drive="out"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18a4.5 4.5 0 0 1-.6-9 6 6 0 0 1 11.6 1.5A3.8 3.8 0 0 1 17.5 18z"/><path d="M12 16v-5M9.5 13.5L12 11l2.5 2.5"/></svg><span>Save Word (.docx) to Drive</span></button>
       <button type="button" data-do="tex"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><span>Download LaTeX (.tex)</span></button>
-      <button type="button" data-do="texDrive" data-drive><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18a4.5 4.5 0 0 1-.6-9 6 6 0 0 1 11.6 1.5A3.8 3.8 0 0 1 17.5 18z"/><path d="M12 16v-5M9.5 13.5L12 11l2.5 2.5"/></svg><span>Save LaTeX (.tex) to Drive</span></button>
+      <button type="button" data-do="texDrive" data-drive="out"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18a4.5 4.5 0 0 1-.6-9 6 6 0 0 1 11.6 1.5A3.8 3.8 0 0 1 17.5 18z"/><path d="M12 16v-5M9.5 13.5L12 11l2.5 2.5"/></svg><span>Save LaTeX (.tex) to Drive</span></button>
       <button type="button" data-do="json"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><span>Download data (.json)</span></button>
       <hr>
       <p class="mh" aria-hidden="true">Import</p>
       <button type="button" data-do="import"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M7 9l5-5 5 5M5 20h14"/></svg>Add from a file (PDF, Word, .tex)…</button>
-      <button type="button" data-do="importDrive" data-drive><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M7 9l5-5 5 5M5 20h14"/></svg>Add from Google Drive…</button>
+      <button type="button" data-do="importDrive" data-drive="pick"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M7 9l5-5 5 5M5 20h14"/></svg>Add from Google Drive…</button>
       <hr>
       <p class="mh" aria-hidden="true">Keep</p>
       <button type="button" data-do="snap"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Save a snapshot…</span></button>
@@ -189,7 +189,7 @@
         <div class="opt" data-opt="file">
           <label class="oh"><input type="radio" name="ncFrom" value="file"><b>Import a file</b></label>
           <p>A PDF, a Word file (.docx), a Google Doc, a LaTeX CV (.tex) or a Vita .json. You check how it was read before anything is saved.</p>
-          <div class="acts"><button type="button" class="b" id="ncPickLocal">On this computer…</button><button type="button" class="b" id="ncPickDrive" data-drive>From Google Drive…</button><span class="ncfile" id="ncFileName"></span></div>
+          <div class="acts"><button type="button" class="b" id="ncPickLocal">On this computer…</button><button type="button" class="b" id="ncPickDrive" data-drive="pick">From Google Drive…</button><span class="ncfile" id="ncFileName"></span></div>
           <input type="file" id="ncFile" accept=".pdf,.docx,.tex,.json" hidden>
         </div>
       </fieldset>
