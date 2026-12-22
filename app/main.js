@@ -1,37 +1,37 @@
 // Vita: open the CV (Drive, or ?local for a test copy in this browser), edit it,
 // preview it, save it, and export it.
-import { renderCv, printCss } from './render.js?v=2026-12-21.04';
-import { layPages, clearPages } from './pages.js?v=2026-12-21.04';
-import { toTexFile } from './tex.js?v=2026-12-21.04';
-import { importTex } from './importtex.js?v=2026-12-21.04';
-import { today, upgrade, rangePresets, isLit, HL_COLORS, hlHex } from './model.js?v=2026-12-21.04';
-import { makeAuth, makeDrive, store } from './google.js?v=2026-12-21.04';
-import { makeDriveStorage, makeLocalStorage, decode, FIRST_TITLE } from './storage.js?v=2026-12-21.04';
-import { toDocx } from './docx.js?v=2026-12-21.04';
-import { defaultStyle } from './importtex.js?v=2026-12-21.04';
-import { makeEditor } from './editor.js?v=2026-12-21.04';
-import { makeAddMenu } from './addmenu.js?v=2026-12-21.04';
-import { makeStylePanel } from './stylepanel.js?v=2026-12-21.04';
-import { resolveStyle, metrics, styleUpdate, updateStyle } from './cvstyle.js?v=2026-12-21.04';
-import { makeTimeline } from './timeline.js?v=2026-12-21.04';
-import { record, begin, backfill, takeBackfill } from './history.js?v=2026-12-21.04';
-import { ensureVersions, syncIn, currentVersion, isFirst, addVersion, removeVersion, setMode, forSave, exportName, versionFromSnapshot, snapshotOf } from './versions.js?v=2026-12-21.04';
-import { icon } from './icons.js?v=2026-12-21.04';
-import { docxLines } from './importdocx.js?v=2026-12-21.04';
-import { pdfLines } from './importpdf.js?v=2026-12-21.04';
-import { checkOrcid, suggestOrcid, orcidOk } from './orcid.js?v=2026-12-21.04';
-import { makeOrcidSheet } from './orcidsheet.js?v=2026-12-21.04';
-import { makeHelp } from './tour.js?v=2026-12-21.04';
-import { makeRail } from './rail.js?v=2026-12-21.04';
-import { makeSettings } from './settings.js?v=2026-12-21.04';
-import { makeSplash, remember, recent } from './splash.js?v=2026-12-21.04';
-import { texLines, isVitaTex } from './importtexlines.js?v=2026-12-21.04';
-import { makeReview } from './importreview.js?v=2026-12-21.04';
-import { mergeInto } from './importfind.js?v=2026-12-21.04';
-import { publishVersion, cvCss, isPublished, isLive, contentKey, pageAddress, driveLink } from './publish.js?v=2026-12-21.04';
-import { makePublishSheet, ghToken } from './publishsheet.js?v=2026-12-21.04';
-import { askConflict } from './conflict.js?v=2026-12-21.04';
-import { makeFitSheet, fitSummary } from './fitsheet.js?v=2026-12-21.04';
+import { renderCv, printCss } from './render.js?v=2026-12-21.05';
+import { layPages, clearPages } from './pages.js?v=2026-12-21.05';
+import { toTexFile } from './tex.js?v=2026-12-21.05';
+import { importTex } from './importtex.js?v=2026-12-21.05';
+import { today, upgrade, rangePresets, isLit, HL_COLORS, hlHex } from './model.js?v=2026-12-21.05';
+import { makeAuth, makeDrive, store } from './google.js?v=2026-12-21.05';
+import { makeDriveStorage, makeLocalStorage, decode, FIRST_TITLE } from './storage.js?v=2026-12-21.05';
+import { toDocx } from './docx.js?v=2026-12-21.05';
+import { defaultStyle } from './importtex.js?v=2026-12-21.05';
+import { makeEditor } from './editor.js?v=2026-12-21.05';
+import { makeAddMenu } from './addmenu.js?v=2026-12-21.05';
+import { makeStylePanel } from './stylepanel.js?v=2026-12-21.05';
+import { resolveStyle, metrics, styleUpdate, updateStyle } from './cvstyle.js?v=2026-12-21.05';
+import { makeTimeline } from './timeline.js?v=2026-12-21.05';
+import { record, begin, backfill, takeBackfill } from './history.js?v=2026-12-21.05';
+import { ensureVersions, syncIn, currentVersion, isFirst, addVersion, removeVersion, setMode, forSave, exportName, versionFromSnapshot, snapshotOf } from './versions.js?v=2026-12-21.05';
+import { icon } from './icons.js?v=2026-12-21.05';
+import { docxLines } from './importdocx.js?v=2026-12-21.05';
+import { pdfLines } from './importpdf.js?v=2026-12-21.05';
+import { checkOrcid, suggestOrcid, orcidOk } from './orcid.js?v=2026-12-21.05';
+import { makeOrcidSheet } from './orcidsheet.js?v=2026-12-21.05';
+import { makeHelp } from './tour.js?v=2026-12-21.05';
+import { makeRail } from './rail.js?v=2026-12-21.05';
+import { makeSettings } from './settings.js?v=2026-12-21.05';
+import { makeSplash, remember, recent } from './splash.js?v=2026-12-21.05';
+import { texLines, isVitaTex } from './importtexlines.js?v=2026-12-21.05';
+import { makeReview } from './importreview.js?v=2026-12-21.05';
+import { mergeInto } from './importfind.js?v=2026-12-21.05';
+import { publishVersion, cvCss, isPublished, isLive, contentKey, pageAddress, driveLink } from './publish.js?v=2026-12-21.05';
+import { makePublishSheet, ghToken } from './publishsheet.js?v=2026-12-21.05';
+import { askConflict } from './conflict.js?v=2026-12-21.05';
+import { makeFitSheet, fitSummary, PURPOSES, yearOptions, limitOptions, fitTo } from './fitsheet.js?v=2026-12-21.05';
 
 const $ = (id) => document.getElementById(id);
 // ?local: a test copy in this browser; ?sample: the made-up sample CV, kept in this browser apart from it.
@@ -659,8 +659,26 @@ function vmenuFill() {
 }
 function vnewFill() {
   $('vnThis').textContent = 'This version (' + currentVersion(cv).name + ')';
-  $('vnName').value = ''; setTimeout(() => $('vnName').focus(), 0);
+  $('vnFromSet').hidden = cv.versions.length < 2 && !JSON.stringify(cv.sections).includes('"hidden":true');   // (else they're the same)
+  document.querySelector('input[name="vnFrom"][value="this"]').checked = true;
+  $('vnFor').innerHTML = Object.entries(PURPOSES).map(([k, p]) => '<label><input type="radio" name="vnFor" value="' + k + '"' + (k === 'other' ? ' checked' : '') + '><span>' + p.label + '</span></label>').join('');
+  $('vnYear').innerHTML = yearOptions(cv.since && cv.since.from); $('vnLimit').innerHTML = limitOptions(currentVersion(cv).pageLimit);
+  $('vnName').value = ''; vnHint(); setTimeout(() => { const r = document.querySelector('input[name="vnFor"]:checked'); if (r) r.focus(); }, 0);
 }
+function vnHint() {
+  const y = $('vnYear').value, n = $('vnLimit').value, web = (document.querySelector('input[name="vnFor"]:checked') || {}).value === 'web';
+  $('vnFitHint').textContent = [y && 'Older publications, talks and the like are left out; posts, degrees and ongoing work stay.', n && 'The page count says when it runs over; nothing is cut.',
+    y || n ? 'Change either later in the version’s menu › Fit to a form.' : web ? 'Put it online when it’s ready: Export › Publish online.' : ''].filter(Boolean).join(' ');
+}
+// A purpose fills in the name (unless one's been typed) and what such forms usually ask for.
+$('vnew').addEventListener('change', (e) => {
+  if (e.target.name === 'vnFor') {
+    const p = PURPOSES[e.target.value], was = $('vnName').value.trim();
+    if (!was || Object.values(PURPOSES).some((x) => x.name === was)) $('vnName').value = p.name;
+    $('vnYear').value = p.years ? String(new Date().getFullYear() - p.years) : ''; $('vnLimit').value = p.limit ? String(p.limit) : '';
+  }
+  vnHint();
+});
 function uniqueName(name) {
   let n = name, i = 2; while (cv.versions.some((v) => v.name === n)) n = name + ' ' + i++;
   return n;
@@ -677,7 +695,9 @@ $('vtabs').addEventListener('click', (e) => {
     const name = $('vnName').value.trim();
     if (!name) { $('vnName').focus(); announce('Type a name for the version first.'); return; }
     const from = document.querySelector('input[name="vnFrom"]:checked').value;
-    closePops(); addVersion(cv, uniqueName(name), from); change('Added the version “' + currentVersion(cv).name + '”');
+    closePops(); addVersion(cv, uniqueName(name), from);
+    const out = fitTo(cv, +$('vnYear').value, +$('vnLimit').value), fit = fitSummary(cv);
+    change('Added the version “' + currentVersion(cv).name + '”' + (fit ? ': ' + fit.replace('Since', 'since') + (out ? ', ' + out + (out === 1 ? ' older entry' : ' older entries') + ' left out' : '') : ''));
     editor.render(); renderTabs(); if (styling()) stylePanel.render(true);
     $('vtablist').querySelector('[aria-pressed="true"]').focus();
     return;

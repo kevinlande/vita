@@ -1372,3 +1372,19 @@ body.splashing { overflow: hidden; }
   .pagewrap { padding-bottom: 80px; }
   .toast { bottom: calc(max(16px, env(safe-area-inset-bottom)) + 64px); }
 }
+
+/* ---- a version for a purpose; tidier details (2026-12-21.05) ---- */
+.vnew fieldset { border: 0; margin: 0; padding: 0; } .vnew legend { padding: 0; margin-bottom: 6px; font-size: 12px; font-weight: 500; color: var(--muted); }
+#vnew { width: min(360px, calc(100vw - 16px)); max-height: calc(100vh - 72px); max-height: calc(100dvh - 72px); overflow-y: auto; }
+#vnew .two { display: grid; grid-template-columns: 3fr 2fr; gap: 10px; }
+#vnew .fld select { width: 100%; height: 34px; padding: 0 8px; border: 1px solid var(--line2); border-radius: 8px; background: var(--bg); color: var(--text); font-size: 13.5px; }
+#vnew .hint { margin: 0; min-height: 0; } #vnew .hint:empty { display: none; }
+@media (pointer: coarse) { #vnew .fld select { height: 44px; font-size: 16px; } }
+.iform .fld > .hint { margin: 0; font-weight: 400; min-height: 0; line-height: 1.4; }
+.iform > .hint { line-height: 1.4; }
+.ititle { -webkit-line-clamp: 2; }
+.morebox { border-top: 1px solid var(--line); }
+.morebox > summary { cursor: pointer; padding: 10px 0 0; font-size: 13px; font-weight: 500; color: var(--muted); border-radius: 4px; }
+@media (hover: hover) { .morebox > summary:hover { color: var(--text); } }
+.morein { display: flex; flex-direction: column; gap: 14px; padding-top: 12px; }
+@media (pointer: coarse) { .morebox > summary { min-height: 44px; padding: 13px 0 0; } }

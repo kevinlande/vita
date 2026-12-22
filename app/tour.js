@@ -2,7 +2,7 @@
 // spotlight on one part of Vita at a time). Both open from the foot of the sidebar.
 // Keep FEATURES and TOUR_STEPS up to date as features come and go.
 
-import { icon } from './icons.js?v=2026-12-21.04';
+import { icon } from './icons.js?v=2026-12-21.05';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -35,7 +35,7 @@ export const FEATURES = [
     ['Undo and redo', 'Step back and forward through your changes.', '⌘Z and ⇧⌘Z; the arrows at the top', 'undo', 'redo'],
   ] },
   { area: 'Versions and snapshots', items: [
-    ['Versions', 'The same CV cut for one use, such as a two-page CV for a grant. Each version chooses its entries, their order and its highlighting; the entries are shared, so an edit shows in every version.', '+ Version at the top; the version’s tab and its menu', 'copy', 'tailored short cv grant job market'],
+    ['Versions', 'The same CV cut for one use, such as a two-page CV for a grant. Each version chooses its entries, their order and its highlighting; the entries are shared, so an edit shows in every version. Say what it’s for (a grant, a job, your website) and it starts with the years and pages such forms ask for.', '+ Version at the top; the version’s tab and its menu', 'copy', 'tailored short cv grant job market'],
     ['A section’s title in a version', 'A version can call a section something else: “Selected publications” in a short CV, “Publications” in Full.', 'A section’s settings › Title in the version', 'text', 'rename section heading selected'],
     ['Snapshots', 'A copy of a version as it was on a day (as sent to a committee, say), to look back at or send again. It can’t be edited; a version can be made from it.', 'Export › Save a snapshot…; listed in the sidebar', 'camera', 'archive copy frozen sent'],
   ] },

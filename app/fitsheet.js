@@ -3,9 +3,9 @@
 // The filter lives on the CV while the version is open (cv.since; model.js sinceOut), the limit
 // on the version's record (pageLimit: a warning on the page, nothing is cut).
 
-import { currentVersion } from './versions.js?v=2026-12-21.04';
-import { datable, filterByDefault, sinceOut, secTitle } from './model.js?v=2026-12-21.04';
-import { toPlain } from './text.js?v=2026-12-21.04';
+import { currentVersion } from './versions.js?v=2026-12-21.05';
+import { datable, filterByDefault, sinceOut, secTitle } from './model.js?v=2026-12-21.05';
+import { toPlain } from './text.js?v=2026-12-21.05';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -32,6 +32,26 @@ export function fitSummary(cv) {
   return bits.join(' · ');
 }
 
+export const yearOptions = (from, y = new Date().getFullYear()) => '<option value="">Any year</option>' +
+  Array.from({ length: y - 1979 }, (_, i) => y - i).map((x) => '<option value="' + x + '"' + (from === x ? ' selected' : '') + '>' + x + ' on' + (x === y - 5 ? ' (the last 5 years)' : x === y - 6 ? ' (the last 6 years)' : '') + '</option>').join('');
+export const limitOptions = (limit) => '<option value="">No limit</option>' +
+  [1, 2, 3, 4, 5, 6, 8, 10].map((k) => '<option value="' + k + '"' + (limit === k ? ' selected' : '') + '>' + k + (k === 1 ? ' page' : ' pages') + '</option>').join('');
+
+// What a new version is for: a name to start from, and what such forms usually ask for (shown, to change).
+export const PURPOSES = {
+  grant: { label: 'A grant', name: 'Grant', years: 5, limit: 2 },
+  job: { label: 'A job', name: 'Job market' },
+  web: { label: 'My website', name: 'Website' },
+  other: { label: 'Other', name: '' },
+};
+// The open version, fitted: work from a year on (in the sections usually cut so), and so many pages. 0: neither.
+export function fitTo(cv, from, limit) {
+  const v = currentVersion(cv);
+  if (from) cv.since = { from, secs: cv.since ? cv.since.secs : cv.sections.filter(filterByDefault).map((s) => s.id) }; else delete cv.since;
+  if (limit) v.pageLimit = limit; else delete v.pageLimit;
+  return cv.since ? sinceCount(cv, cv.since) : 0;
+}
+
 export function makeFitSheet(root, { getCv, change, announce }) {
   let back = null, secs = null;   // (secs: the sections ticked, kept while no year is chosen)
   const cv = () => getCv();
@@ -41,8 +61,6 @@ export function makeFitSheet(root, { getCv, change, announce }) {
   function html() {
     const c = cv(), v = currentVersion(c), since = c.since || null;
     const ticked = new Set(since ? since.secs : secs);
-    const y = new Date().getFullYear(), years = [];
-    for (let i = y; i >= 1980; i--) years.push(i);
     const list = c.sections.filter(datable);
     const n = since ? sinceCount(c, since) : 0;
     return '<div class="sheet fits" role="dialog" aria-modal="true" aria-labelledby="fitH">' +
@@ -50,8 +68,7 @@ export function makeFitSheet(root, { getCv, change, announce }) {
       '<p class="hint">For forms that ask for recent work only, or a CV of so many pages. Only this version changes; your entries stay as they are.</p>' +
       // The date filter
       '<section class="fitopt"><h3>Recent work only</h3>' +
-      '<label class="fld"><span>Show entries from</span><select data-x="from"><option value="">Any year (no filter)</option>' +
-      years.map((x) => '<option value="' + x + '"' + (since && since.from === x ? ' selected' : '') + '>' + x + ' on' + (x === y - 5 ? ' (the last 5 years)' : x === y - 6 ? ' (the last 6 years)' : '') + '</option>').join('') + '</select></label>' +
+      '<label class="fld"><span>Show entries from</span><select data-x="from">' + yearOptions(since && since.from) + '</select></label>' +
       '<fieldset class="fitsecs"><legend>In these sections</legend>' +
       list.map((s) => '<label class="chk"><input type="checkbox" data-sec="' + esc(s.id) + '"' + (ticked.has(s.id) ? ' checked' : '') + '> ' + esc(toPlain(secTitle(s))) + '</label>').join('') +
       '</fieldset>' +
@@ -59,8 +76,7 @@ export function makeFitSheet(root, { getCv, change, announce }) {
       'Undated, ongoing (“2015–present”) and forthcoming entries stay. Posts and degrees are usually listed in full, so they start unticked.</p></section>' +
       // The page limit
       '<section class="fitopt"><h3>Page limit</h3>' +
-      '<label class="fld"><span>Fit on</span><select data-x="limit"><option value="">No limit</option>' +
-      [1, 2, 3, 4, 5, 6, 8, 10].map((k) => '<option value="' + k + '"' + (v.pageLimit === k ? ' selected' : '') + '>' + k + (k === 1 ? ' page' : ' pages') + '</option>').join('') + '</select></label>' +
+      '<label class="fld"><span>Fit on</span><select data-x="limit">' + limitOptions(v.pageLimit) + '</select></label>' +
       '<p class="hint">In Page view the page count turns amber when it’s over, and the pages past the limit are marked. Nothing is cut: leave out entries, or choose a tighter style, to fit.</p></section>' +
       '</div></div>';
   }

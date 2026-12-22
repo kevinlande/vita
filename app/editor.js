@@ -5,18 +5,18 @@
 //   inspector - the fields of whatever is selected, or a form (add a presentation, settings)
 // The same selection drives click-to-edit on the page view (main.js).
 
-import { dashDate, KINDS, formatPub, blankItem, newId, slug, sortNewestFirst, eventsByDate, sinceOut, isLit, lastKey, today, inlineSep, splitInlineSection, secTitle } from './model.js?v=2026-12-21.04';
-import { toPlain, toHtml } from './text.js?v=2026-12-21.04';
-import { parsePub } from './importtex.js?v=2026-12-21.04';
-import { cleanOrcid, crossrefWork, toRef, normDoi, authorList } from './orcid.js?v=2026-12-21.04';
-import { knownKind } from './importfind.js?v=2026-12-21.04';
-import { icon, KIND_ICON } from './icons.js?v=2026-12-21.04';
-import { currentVersion, inVersion, setIn, talkIn, counts, isFirst } from './versions.js?v=2026-12-21.04';
-import { runAt, places, moveTo, stepItem, stepRun, drop } from './groups.js?v=2026-12-21.04';
-import { FIELDSETS, MORE, fieldsetOf, applyParts, splitEntry } from './parts.js?v=2026-12-21.04';
-import { addedText, setAdded } from './history.js?v=2026-12-21.04';
-import { pubLine, matchText, countOf, eventsFound, foundIn, marked } from './rows.js?v=2026-12-21.04';
-import { PUB_TYPES, inBook, isBook, authorMatches, formatPubStyled } from './cvstyle.js?v=2026-12-21.04';
+import { dashDate, KINDS, formatPub, blankItem, newId, slug, sortNewestFirst, eventsByDate, sinceOut, isLit, lastKey, today, inlineSep, splitInlineSection, secTitle } from './model.js?v=2026-12-21.05';
+import { toPlain, toHtml } from './text.js?v=2026-12-21.05';
+import { parsePub } from './importtex.js?v=2026-12-21.05';
+import { cleanOrcid, crossrefWork, toRef, normDoi, authorList } from './orcid.js?v=2026-12-21.05';
+import { knownKind } from './importfind.js?v=2026-12-21.05';
+import { icon, KIND_ICON } from './icons.js?v=2026-12-21.05';
+import { currentVersion, inVersion, setIn, talkIn, counts, isFirst } from './versions.js?v=2026-12-21.05';
+import { runAt, places, moveTo, stepItem, stepRun, drop } from './groups.js?v=2026-12-21.05';
+import { FIELDSETS, MORE, fieldsetOf, applyParts, splitEntry } from './parts.js?v=2026-12-21.05';
+import { addedText, setAdded } from './history.js?v=2026-12-21.05';
+import { pubLine, matchText, countOf, eventsFound, foundIn, marked } from './rows.js?v=2026-12-21.05';
+import { PUB_TYPES, inBook, isBook, authorMatches, formatPubStyled } from './cvstyle.js?v=2026-12-21.05';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const LABELS = {
@@ -111,13 +111,17 @@ function pubFields(it, cv) {
       '</div><span class="hint">Marked † on the CV, with a note under the section.</span></fieldset>'
     : '<p class="hint">To mark a student co-author, put † after the name, as “Smith, A.†”.</p>';
   return typeSel + rest + '<label class="chk"><input type="checkbox" data-f="refereed"' + (it.refereed ? ' checked' : '') + '> Refereed (peer-reviewed)</label>' + stu +
-    f('doi') + f('note') + f('status');
+    f('doi');
 }
+// What's used now and then, folded under the rest: open when any of it is set, or once it's been opened.
+function foldBox(name, open, body) { return '<details class="morebox"' + (open ? ' open' : '') + '><summary>' + name + '</summary><div class="morein">' + body + '</div></details>'; }
 function pasteBox(open) {
   return '<details class="paste"' + (open ? ' open' : '') + '><summary>Paste a citation</summary><div class="fld"><label for="f-paste">A reference copied from anywhere, or just its DOI</label>' +
     '<textarea id="f-paste" data-paste rows="3" aria-describedby="h-paste" placeholder="Last, F. (2024). Title. *Journal, 12*(3), 1–20. https://doi.org/10…"></textarea>' +
     '<div class="acts">' + btn('paste-fill', 'Fill the empty fields') + '</div><p class="hint" id="h-paste" aria-live="polite">Only empty fields are filled; nothing you typed is replaced.</p></div></details>';
 }
+// The heading over an entry's details: a publication's title alone (its fields hold the rest).
+const headOf = (it, kind, cv) => (kind === 'publications' && toPlain(it.title || '').trim()) || summary(it, kind, cv).main;
 function hlSelect(it) {
   const v = it.hl === true ? 'on' : it.hl === false ? 'off' : '';
   return '<label class="fld"><span>Highlight on the CV</span><select data-f="hl"><option value="">If it’s in the highlighted period</option><option value="on"' + (v === 'on' ? ' selected' : '') +
@@ -521,6 +525,13 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
       '<div class="acts sep">' + btn('sec-leave', (s.hidden ? 'Put it back in ' : 'Leave out of ') + esc(whereName()), s.hidden ? 'eye' : 'eyeOff') + (own ?
         btn('sec-del', 'Delete from all versions', 'trash', 'danger ghost') : btn('sec-del', 'Delete section', 'trash', 'danger ghost')) + '</div></div>';
   }
+  let extrasOpen = false;
+  insp.addEventListener('click', (e) => { const m = e.target.closest('.morebox > summary'); if (m) extrasOpen = !m.parentElement.open; });
+  insp.addEventListener('input', (e) => { if (e.target.closest('.morebox')) extrasOpen = true; }, true);   // (doesn't fold up under your hands)
+  function extras(x, kind, more = '') {
+    const pub = kind === 'publications', set = x.hl === true || x.hl === false || (pub && (x.note || x.status));
+    return foldBox(pub ? 'Note, status and highlighting' : more ? 'Highlighting, or move to another talk' : 'Highlighting', set || extrasOpen, (pub ? field('note', x.note, null, kind) + field('status', x.status, null, kind) : '') + hlSelect(x) + more);
+  }
   // Which versions an entry is in, each a toggle; shared text, so said once.
   function vchips(cv, x, isTalk) {
     if (!cv.versions || cv.versions.length < 2) return '';
@@ -578,9 +589,9 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
         '<option value="\u0001"' + (here === '\u0001' ? ' selected' : '') + '>' + (pl.length ? 'No group' : 'No group yet') + '</option>' +
         pl.map((p) => { const v = p.group + '\u0001' + p.subgroup; return '<option value="' + esc(v) + '"' + (v === here ? ' selected' : '') + '>' + esc(plName(p)) + '</option>'; }).join('') +
         '</select><span class="hint" id="h-in">' + (pl.length ? 'Choose another to move the entry there. Add, rename or move groups in the list.' : 'Groups are headings over entries, such as Degrees: Add above the list makes one.') + '</span></label>';
-      return ihead(toPlain(s.title), summary(it, s.kind, cv).main) +
+      return ihead(toPlain(s.title), headOf(it, s.kind, cv)) +
         '<div class="iform" data-key="insp-' + it.id + '" data-sec="' + esc(s.id) + '" data-item="' + it.id + '">' +
-        (s.kind === 'publications' ? pasteBox(pasting === it.id) : '') + itemFields(it, s) + groupFields + hlSelect(it) + vchips(cv, it) + addedLine(it) +
+        (s.kind === 'publications' ? pasteBox(pasting === it.id) : '') + itemFields(it, s) + groupFields + extras(it, s.kind) + vchips(cv, it) + addedLine(it) +
         '<div class="acts sep">' + btn('dup', 'Duplicate', 'copy', 'ghost') + delActs(cv, !!it.hidden, 'del', 'Delete') + '</div></div>';
     }
     if (r.talk && sel.t === 'talk') {
@@ -603,8 +614,8 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
         '<label class="fld"><span>Event / place</span><textarea data-e="venue" rows="3">' + esc(ev.venue) + '</textarea></label>' +
         '<label class="fld"><span>With (co-presenters)</span><input type="text" data-e="with" value="' + esc(ev.with || '') + '"></label>' +
         '<label class="fld"><span>Title given here, if different</span><input type="text" data-e="title" value="' + esc(ev.title || '') + '"></label>' +
-        '<label class="chk"><input type="checkbox" data-e="refereed"' + (ev.refereed ? ' checked' : '') + '> Refereed</label>' + hlSelect(ev) + vchips(cv, ev) + addedLine(ev) +
-        '<div class="fld"><label for="mv-' + ev.id + '">Belongs to the talk (pick another and press Move)</label><div class="mvrow"><input type="text" id="mv-' + ev.id + '" data-ev-move list="vita-talks" value="' + esc(talk.title) + '">' + btn('ev-move', 'Move') + '</div></div>' +
+        '<label class="chk"><input type="checkbox" data-e="refereed"' + (ev.refereed ? ' checked' : '') + '> Refereed</label>' + extras(ev, 'talks',
+          '<div class="fld"><label for="mv-' + ev.id + '">Belongs to the talk (pick another and press Move)</label><div class="mvrow"><input type="text" id="mv-' + ev.id + '" data-ev-move list="vita-talks" value="' + esc(talk.title) + '">' + btn('ev-move', 'Move') + '</div></div>') + vchips(cv, ev) + addedLine(ev) +
         '<div class="acts sep">' + delActs(cv, !!ev.hidden, 'ev-del', 'Delete') + '</div></div>';
     }
     return '<div class="iempty inone" data-key="insp-none">' + icon('pencil') + (ws.dataset.view === 'both' ? '<p>Select an entry, here or on the page, to edit it.</p>' : '<p>Select an entry to edit it.</p><p class="muted">In Page view, click any line of the CV.</p>') + '</div>';
@@ -774,13 +785,13 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
     if (pv) { pv.hidden = !hasMd(v); pv.lastElementChild.innerHTML = hasMd(v) ? mdPreview(v) : ''; }
     const wc = k === 'text' && t.closest('.fld').querySelector('[data-words]'); if (wc) wc.textContent = words(v);
     if (s.kind === 'publications' && (k === 'status' || k === 'year')) it.statusAt = thisYM();
-    const h = insp.querySelector('.ititle'); if (h) h.textContent = summary(it, s.kind, cv).main;
+    const h = insp.querySelector('.ititle'); if (h) h.textContent = headOf(it, s.kind, cv);
     change('typing'); renderSoon();
   });
 
   function partsPreview(it, s, cv) {
     const pv = insp.querySelector('[data-ptprev]'); if (pv) pv.innerHTML = (it.date ? esc(it.date) + ' · ' : '') + (mdPreview(it.text || '') || '…');
-    const h = insp.querySelector('.ititle'); if (h) h.textContent = summary(it, s.kind, cv).main;
+    const h = insp.querySelector('.ititle'); if (h) h.textContent = headOf(it, s.kind, cv);
   }
   function addHint(input, s) {
     const form = input.closest('[data-addform]');

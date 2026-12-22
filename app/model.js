@@ -16,7 +16,7 @@
 // added (YYYY-MM-DD, when it went on the CV; with about or via, see history.js) and statusAt (YYYY-MM, when a reference's status changed).
 // cv.highlight = { on, from: 'YYYY-MM', to: 'YYYY-MM', mode: 'started'|'active'|'added'|'picked', saved: [{name, from, to, mode}] }
 // ('picked': no date range, only entries highlighted by hand.)
-import { upgradeStyle } from './cvstyle.js?v=2026-12-21.04';
+import { upgradeStyle } from './cvstyle.js?v=2026-12-21.05';
 
 export const KINDS = {
   text: { label: 'Paragraph', fields: ['text'] },
