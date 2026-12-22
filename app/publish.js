@@ -8,12 +8,12 @@
 //   embed: with embed.js beside it, to put the CV inside a page of the site, embed.js).
 // Publishing again only happens when the page would change (a hash kept in this browser).
 
-import { renderCv } from './render.js?v=2026-12-22.06';
-import { resolveStyle, metrics } from './cvstyle.js?v=2026-12-22.06';
-import { embedFile } from './embed.js?v=2026-12-22.06';
-import { sideBody, SIDE_CSS } from './webpage.js?v=2026-12-22.06';
-import { fullUrl } from './text.js?v=2026-12-22.06';
-import { syncIn, forSave, ensureVersions } from './versions.js?v=2026-12-22.06';
+import { renderCv } from './render.js?v=2026-12-22.07';
+import { resolveStyle, metrics } from './cvstyle.js?v=2026-12-22.07';
+import { embedFile } from './embed.js?v=2026-12-22.07';
+import { sideBody, SIDE_CSS } from './webpage.js?v=2026-12-22.07';
+import { fullUrl } from './text.js?v=2026-12-22.07';
+import { syncIn, forSave, ensureVersions } from './versions.js?v=2026-12-22.07';
 
 const clone = (x) => JSON.parse(JSON.stringify(x));
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
