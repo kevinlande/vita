@@ -1,7 +1,7 @@
 // The CV data model. One JSON document:
 //
 // { version: 1,
-//   person: { name, citeName, address: [lines], email, website, updated },
+//   person: { name, citeName, address: [lines], email, website, phone, pronouns, address2: [lines], links: [{ label, url }], orcid, updated },
 //   sections: [ { id, title, note?, kind, columns?, items: [Item] } ] }
 //
 // kind:  'text'          one paragraph per item            {text}
@@ -16,7 +16,7 @@
 // added (YYYY-MM-DD, when it went on the CV; with about or via, see history.js) and statusAt (YYYY-MM, when a reference's status changed).
 // cv.highlight = { on, from: 'YYYY-MM', to: 'YYYY-MM', mode: 'started'|'active'|'added'|'picked', saved: [{name, from, to, mode}] }
 // ('picked': no date range, only entries highlighted by hand.)
-import { upgradeStyle } from './cvstyle.js?v=2026-12-22.04';
+import { upgradeStyle } from './cvstyle.js?v=2026-12-22.05';
 
 export const KINDS = {
   text: { label: 'Paragraph', fields: ['text'] },

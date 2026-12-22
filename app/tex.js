@@ -2,11 +2,12 @@
 // (cvstyle.js): typeface, size, colour, spacing, references, refereed marks, header and footer,
 // and the layout (tex-layout.js redefines the commands for headings above and other dates).
 
-import { PREAMBLE } from './tex-preamble.js?v=2026-12-22.04';
-import { layoutTex, sectionTex, sectionDef, nameBlockTex, contactTex, aosTex, datedTex, original, flushList } from './tex-layout.js?v=2026-12-22.04';
-import { toTex } from './text.js?v=2026-12-22.04';
-import { grouped, visibleSections, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex, secTitle } from './model.js?v=2026-12-22.04';
-import { resolveStyle, metrics, fitHeads, formatPubStyled, refMark, aosSections, showNote, runningOf, slotParts, fieldText, sectionOf, withSection, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-22.04';
+import { PREAMBLE } from './tex-preamble.js?v=2026-12-22.05';
+import { layoutTex, sectionTex, sectionDef, nameBlockTex, contactTex, aosTex, datedTex, original, flushList, pronTex } from './tex-layout.js?v=2026-12-22.05';
+import { addressLines, pronounsOf } from './details.js?v=2026-12-22.05';
+import { toTex } from './text.js?v=2026-12-22.05';
+import { grouped, visibleSections, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex, secTitle } from './model.js?v=2026-12-22.05';
+import { resolveStyle, metrics, fitHeads, formatPubStyled, refMark, aosSections, showNote, runningOf, slotParts, fieldText, sectionOf, withSection, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-22.05';
 
 // Highlighting (only added when something is lit): rows get a cyan band, references a cyan box.
 const HL_MACROS = String.raw`
@@ -178,10 +179,10 @@ export function toTexFile(cv) {
   if (o.header !== 'split') lines.push(...nameBlockTex(cv, o, m), '{\\raggedright', '');
   else {
     const nm = toTex(p.name).replace(/\. /g, '.\\ ');
-    lines.push('\\makeheading[\\emph{Curriculum Vitae} $|$ \\today]{' + (m.name.own ? '{\\fontsize{' + r2(o.fontSize * m.name.size) + '}{' + r2(o.fontSize * m.name.size * 1.2) + '}\\selectfont ' + nm + '}' : nm) + '}', '');
+    lines.push('\\makeheading[\\emph{Curriculum Vitae} $|$ \\today]{' + (m.name.own ? '{\\fontsize{' + r2(o.fontSize * m.name.size) + '}{' + r2(o.fontSize * m.name.size * 1.2) + '}\\selectfont ' + nm + '}' : nm) + (pronounsOf(p, m.name) ? pronTex(pronounsOf(p, m.name), o) : '') + '}', '');
   }
   // Contact: the details the style shows, in its order; the address if shown.
-  const right = contactTex(p, m), addr = m.name.address ? p.address : [];
+  const right = contactTex(p, m), addr = addressLines(p, m.name);
   const n = Math.max(addr.length, right.length);
   if (o.header === 'split') lines.push(sectionTex('Contact Information', '', o),
     '\\newlength{\\rcollength}\\setlength{\\rcollength}{2.35in}%',

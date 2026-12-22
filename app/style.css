@@ -304,10 +304,10 @@ body.moving, body.moving * { -webkit-user-select: none !important; user-select: 
 .iform { display: flex; flex-direction: column; gap: 14px; padding: 16px 18px 40px; }
 .fld { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
 .fld > span, .fld > label { font-size: 12px; font-weight: 500; color: var(--muted); }
-.iform input[type=text], .iform input[type=email], .iform textarea, .iform select, .newsec input, .newsec select {
+.iform input[type=text], .iform input[type=email], .iform input[type=tel], .iform textarea, .iform select, .newsec input, .newsec select {
   width: 100%; font-size: 14px; padding: 7px 10px; border: 1px solid var(--line2); border-radius: 8px; background: var(--bg); color: var(--ink); }
 .iform textarea { resize: vertical; line-height: 1.4; }
-.insp .iform :is(input[type=text], input[type=email], input[type=date], textarea, select) { border-color: var(--fldline); }
+.insp .iform :is(input[type=text], input[type=email], input[type=tel], input[type=date], textarea, select) { border-color: var(--fldline); }
 .insp .iform textarea { field-sizing: content; min-height: 56px; max-height: 40vh; }
 .insp .iform :is(input, textarea, select):focus { border-color: var(--accent); }
 .insp :is(.morebox, .acts.sep) { border-color: var(--line2); }
@@ -484,6 +484,9 @@ body.moving, body.moving * { -webkit-user-select: none !important; user-select: 
 .cv .para { margin: 0; }
 .cv .contact { display: grid; grid-template-columns: 1fr 2.35in; }
 .cv .orcid a { white-space: nowrap; }
+.cv .tel { white-space: nowrap; }
+.cv .cvhead .pron { font-size: var(--cv-size); font-weight: normal; font-variant: normal; letter-spacing: 0; color: #333; }
+.cv.f-lm.hdr-center .cvhead .pron { font-family: var(--cv-font); }
 .cv .orcid-ic { display: inline-block; width: 1em; height: 1em; vertical-align: -.14em; margin-right: .3em; }
 .cv .ghead { font-weight: bold; margin: 0 0 3pt; break-after: avoid; }
 .cv .ghead a { color: var(--link); }
@@ -822,7 +825,7 @@ body.moving, body.moving * { -webkit-user-select: none !important; user-select: 
 
 /* phones: 16px fields so iOS doesn't zoom in */
 @media (pointer: coarse) {
-  .iform input[type=text], .iform input[type=email], .iform textarea, .iform select, .newsec input, .newsec select, .search input, .sbody :is(input[type=text], input[type=password], input[type=url]),
+  .iform input[type=text], .iform input[type=email], .iform input[type=tel], .iform textarea, .iform select, .newsec input, .newsec select, .search input, .sbody :is(input[type=text], input[type=password], input[type=url]),
   .hlpop select, .hlsave input, .vt.edit input, #vnName, #snName { font-size: 16px; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1462,3 +1465,9 @@ body.splashing { overflow: hidden; }
 .stylep .whose legend { font-size: 12.5px; font-weight: 600; padding: 0 4px; margin-left: -4px; max-width: 100%; overflow-wrap: anywhere; }
 .stylep .whose .chk { white-space: normal; font-size: 13px; } .stylep .whose .chk span { min-width: 0; overflow-wrap: anywhere; } .stylep .whose .hint { margin: 0; }
 @media (pointer: coarse) { .stylep .whose .chk { min-height: 44px; } }
+
+/* ---- Your details: links; what the style leaves out ---- */
+.plinks { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-direction: column; gap: 6px; } .plinks legend { padding: 0; margin-bottom: 4px; }
+.plink { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 6px; align-items: center; }
+.pout { margin-top: -6px; } .pout[hidden] { display: none; }
+.newsec .hint { margin: 0; }

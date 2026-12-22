@@ -1,39 +1,39 @@
 // Vita: open the CV (Drive, or ?local for a test copy in this browser), edit it,
 // preview it, save it, and export it.
-import { renderCv, printCss } from './render.js?v=2026-12-22.04';
-import { layPages, clearPages } from './pages.js?v=2026-12-22.04';
-import { toTexFile } from './tex.js?v=2026-12-22.04';
-import { importTex } from './importtex.js?v=2026-12-22.04';
-import { today, upgrade, rangePresets, isLit, HL_COLORS, hlHex } from './model.js?v=2026-12-22.04';
-import { makeAuth, makeDrive, store } from './google.js?v=2026-12-22.04';
-import { makeDriveStorage, makeLocalStorage, decode, FIRST_TITLE } from './storage.js?v=2026-12-22.04';
-import { toDocx } from './docx.js?v=2026-12-22.04';
-import { defaultStyle } from './importtex.js?v=2026-12-22.04';
-import { makeEditor } from './editor.js?v=2026-12-22.04';
-import { makeAddMenu } from './addmenu.js?v=2026-12-22.04';
-import { makeStylePanel } from './stylepanel.js?v=2026-12-22.04';
-import { resolveStyle, metrics, styleUpdate, updateStyle } from './cvstyle.js?v=2026-12-22.04';
-import { makeTimeline } from './timeline.js?v=2026-12-22.04';
-import { record, begin, backfill, takeBackfill } from './history.js?v=2026-12-22.04';
-import { ensureVersions, syncIn, currentVersion, isFirst, addVersion, removeVersion, setMode, forSave, exportName, versionFromSnapshot, snapshotOf, ownStyle } from './versions.js?v=2026-12-22.04';
-import { icon } from './icons.js?v=2026-12-22.04';
-import { docxLines } from './importdocx.js?v=2026-12-22.04';
-import { pdfLines } from './importpdf.js?v=2026-12-22.04';
-import { checkOrcid, suggestOrcid, orcidOk } from './orcid.js?v=2026-12-22.04';
-import { makeOrcidSheet } from './orcidsheet.js?v=2026-12-22.04';
-import { makeTidySheet, things } from './tidysheet.js?v=2026-12-22.04';
-import { makeYearSheet } from './yearsheet.js?v=2026-12-22.04';
-import { makeHelp } from './tour.js?v=2026-12-22.04';
-import { makeRail } from './rail.js?v=2026-12-22.04';
-import { makeSettings } from './settings.js?v=2026-12-22.04';
-import { makeSplash, remember, recent } from './splash.js?v=2026-12-22.04';
-import { texLines, isVitaTex } from './importtexlines.js?v=2026-12-22.04';
-import { makeReview } from './importreview.js?v=2026-12-22.04';
-import { mergeInto } from './importfind.js?v=2026-12-22.04';
-import { publishVersion, cvCss, isPublished, isLive, contentKey, pageAddress, driveLink, pageHtml, versionCv } from './publish.js?v=2026-12-22.04';
-import { makePublishSheet, ghToken } from './publishsheet.js?v=2026-12-22.04';
-import { askConflict } from './conflict.js?v=2026-12-22.04';
-import { makeFitSheet, fitSummary, PURPOSES, yearOptions, limitOptions, fitTo } from './fitsheet.js?v=2026-12-22.04';
+import { renderCv, printCss } from './render.js?v=2026-12-22.05';
+import { layPages, clearPages } from './pages.js?v=2026-12-22.05';
+import { toTexFile } from './tex.js?v=2026-12-22.05';
+import { importTex } from './importtex.js?v=2026-12-22.05';
+import { today, upgrade, rangePresets, isLit, HL_COLORS, hlHex } from './model.js?v=2026-12-22.05';
+import { makeAuth, makeDrive, store } from './google.js?v=2026-12-22.05';
+import { makeDriveStorage, makeLocalStorage, decode, FIRST_TITLE } from './storage.js?v=2026-12-22.05';
+import { toDocx } from './docx.js?v=2026-12-22.05';
+import { defaultStyle } from './importtex.js?v=2026-12-22.05';
+import { makeEditor } from './editor.js?v=2026-12-22.05';
+import { makeAddMenu } from './addmenu.js?v=2026-12-22.05';
+import { makeStylePanel } from './stylepanel.js?v=2026-12-22.05';
+import { resolveStyle, metrics, styleUpdate, updateStyle } from './cvstyle.js?v=2026-12-22.05';
+import { makeTimeline } from './timeline.js?v=2026-12-22.05';
+import { record, begin, backfill, takeBackfill } from './history.js?v=2026-12-22.05';
+import { ensureVersions, syncIn, currentVersion, isFirst, addVersion, removeVersion, setMode, forSave, exportName, versionFromSnapshot, snapshotOf, ownStyle } from './versions.js?v=2026-12-22.05';
+import { icon } from './icons.js?v=2026-12-22.05';
+import { docxLines } from './importdocx.js?v=2026-12-22.05';
+import { pdfLines } from './importpdf.js?v=2026-12-22.05';
+import { checkOrcid, suggestOrcid, orcidOk } from './orcid.js?v=2026-12-22.05';
+import { makeOrcidSheet } from './orcidsheet.js?v=2026-12-22.05';
+import { makeTidySheet, things } from './tidysheet.js?v=2026-12-22.05';
+import { makeYearSheet } from './yearsheet.js?v=2026-12-22.05';
+import { makeHelp } from './tour.js?v=2026-12-22.05';
+import { makeRail } from './rail.js?v=2026-12-22.05';
+import { makeSettings } from './settings.js?v=2026-12-22.05';
+import { makeSplash, remember, recent } from './splash.js?v=2026-12-22.05';
+import { texLines, isVitaTex } from './importtexlines.js?v=2026-12-22.05';
+import { makeReview } from './importreview.js?v=2026-12-22.05';
+import { mergeInto } from './importfind.js?v=2026-12-22.05';
+import { publishVersion, cvCss, isPublished, isLive, contentKey, pageAddress, driveLink, pageHtml, versionCv } from './publish.js?v=2026-12-22.05';
+import { makePublishSheet, ghToken } from './publishsheet.js?v=2026-12-22.05';
+import { askConflict } from './conflict.js?v=2026-12-22.05';
+import { makeFitSheet, fitSummary, PURPOSES, yearOptions, limitOptions, fitTo } from './fitsheet.js?v=2026-12-22.05';
 
 const $ = (id) => document.getElementById(id);
 // ?local: a test copy in this browser; ?sample: the made-up sample CV, kept in this browser apart from it.
@@ -1272,13 +1272,13 @@ $('cvmenu').addEventListener('click', async (e) => {
 // New CV: a sheet (× · New CV · Create CV). Sections ready to fill, a copy, or an import.
 const TEMPLATES = {
   faculty: [['Research Interests', 'text'], ['Employment', 'entries'], ['Education', 'entries'], ['Publications', 'publications'],
-    ['Talks', 'talks'], ['Grants & Awards', 'entries'], ['Teaching', 'list'], ['Student Supervision', 'list'], ['Service', 'list'], ['Refereeing', 'list'],
+    ['Talks', 'talks'], ['Grants & Awards', 'entries'], ['Teaching', 'entries'], ['Student Supervision', 'entries'], ['Service', 'entries'], ['Refereeing', 'list'],
     ['Professional Memberships', 'list'], ['References', 'text']],
   // (Philosophy's job market asks for areas of specialization and competence first.)
   philosophy: [['Areas of Specialization', 'text'], ['Areas of Competence', 'text'], ['Employment', 'entries'], ['Education', 'entries'], ['Publications', 'publications'],
-    ['Talks', 'talks'], ['Grants & Awards', 'entries'], ['Teaching', 'list'], ['Service', 'list'], ['Refereeing', 'list'], ['References', 'text']],
+    ['Talks', 'talks'], ['Grants & Awards', 'entries'], ['Teaching', 'entries'], ['Service', 'entries'], ['Refereeing', 'list'], ['References', 'text']],
   grad: [['Research Interests', 'text'], ['Education', 'entries'], ['Dissertation', 'text'], ['Publications', 'publications'],
-    ['Works in Progress', 'publications'], ['Talks', 'talks'], ['Teaching', 'list'], ['Awards', 'entries'], ['References', 'text']],
+    ['Works in Progress', 'publications'], ['Talks', 'talks'], ['Teaching', 'entries'], ['Awards', 'entries'], ['References', 'text']],
   // A narrative CV, as UK and European funders ask for (UKRI's Résumé for Research and Innovation): prose, with short lists of posts.
   narrative: [['Personal statement', 'text'], ['Employment', 'entries'], ['Education', 'entries'], ['Contributions to knowledge', 'text'],
     ['Development of others', 'text'], ['Contributions to the research community', 'text'], ['Contributions to society', 'text'], ['Additional information', 'text']],

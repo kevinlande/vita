@@ -4,10 +4,11 @@
 // put headings above their entries. Highlighted entries are shaded cyan; the footer is
 // "Lande CV (date), page N of M", a page number, or nothing. Word, Pages and Google Docs open it.
 
-import { parseInline, fullUrl } from './text.js?v=2026-12-22.04';
-import { grouped, visibleSections, today, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex, secTitle } from './model.js?v=2026-12-22.04';
-import { resolveStyle, metrics, fitHeads, formatPubStyled, refMark, aosSections, showNote, runningOf, slotParts, fieldText, sectionOf, withSection, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-22.04';
-import { zip } from './zip.js?v=2026-12-22.04';
+import { linksOf, addressesOf, addressLines, pronounsOf } from './details.js?v=2026-12-22.05';
+import { parseInline, fullUrl } from './text.js?v=2026-12-22.05';
+import { grouped, visibleSections, today, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex, secTitle } from './model.js?v=2026-12-22.05';
+import { resolveStyle, metrics, fitHeads, formatPubStyled, refMark, aosSections, showNote, runningOf, slotParts, fieldText, sectionOf, withSection, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-22.05';
+import { zip } from './zip.js?v=2026-12-22.05';
 
 const LINK = '00004D';
 let HL = '9FF0F0';   // the highlight colour, set from the CV in toDocx
@@ -275,10 +276,11 @@ export function toDocx(cv, opts = {}) {
   const orcid = p.orcid ? text(' iD ', { b: true, color: 'FFFFFF', fill: 'A6CE39', sz: size - 2 }) + text(' ') + runs('[' + p.orcid + '](https://orcid.org/' + p.orcid + ')') : '';
   // The contact details the style shows, in its order, labelled or not; and the address.
   const nb = m.name, lab = (l) => nb.labels ? text(l + ': ', { i: true }) : '';
-  const shown = nb.contact.map((k) => k === 'email' ? mail && lab('E-mail') + mail : k === 'website' ? web && lab('Website') + web : orcid).filter(Boolean);
-  const lines = nb.address ? p.address || [] : [];
+  const shown = nb.contact.map((k) => k === 'email' ? mail && lab('E-mail') + mail : k === 'website' ? web && lab('Website') + web
+    : k === 'phone' ? p.phone && lab('Phone') + text(p.phone) : k === 'links' ? linksOf(p).map((l) => runs('[' + l.label + '](' + l.url + ')')).join(o.header === 'split' ? br : text(' · ')) : orcid).filter(Boolean);
+  const lines = addressLines(p, nb), pr = pronounsOf(p, nb), pron = pr ? text(' (' + pr + ')', { sz: size }) : '';
   if (o.header === 'split') {
-    parts.push(para(text(p.name, { b: true, sz: nb.own ? Math.round(size * nb.size) : size + 4 }) + text('\t') + text('Curriculum Vitae', { b: true, i: true, sz: size + 4 }) + text(' | ' + date, { b: true, sz: size + 4 }),
+    parts.push(para(text(p.name, { b: true, sz: nb.own ? Math.round(size * nb.size) : size + 4 }) + pron + text('\t') + text('Curriculum Vitae', { b: true, i: true, sz: size + 4 }) + text(' | ' + date, { b: true, sz: size + 4 }),
       { tabs: [{ pos: textW, right: true }], border: true, after: 14 * TW }));
     const right = shown;
     const contactW = Math.round(2.35 * IN);
@@ -289,16 +291,16 @@ export function toDocx(cv, opts = {}) {
     if (margin) parts.push(table([leftW, rightW], [para(text('Contact Information', marginHead()), { style: 'Heading1' }), contact]));
     else section('Contact Information', '', contact);
   } else {
-    const addr = lines.join(', ');
+    const addrs = addressesOf(p, nb).map((a) => a.join(', ')).filter(Boolean);
     const sep = text(' · ');
     const contact = shown.join(sep);
     if (o.header === 'center') {
-      parts.push(para(text(p.name, { caps: true, color: coloured ? AC : null, sz: Math.round(size * nb.size) }), { jc: 'center' }));
-      if (addr) parts.push(para(runs(addr), { jc: 'center' }));
+      parts.push(para(text(p.name, { caps: true, color: coloured ? AC : null, sz: Math.round(size * nb.size) }) + pron, { jc: 'center' }));
+      for (const a of addrs) parts.push(para(runs(a), { jc: 'center' }));
       if (contact) parts.push(para(contact, { jc: 'center' }));
     } else {
-      parts.push(para(text(p.name, { b: true, color: coloured ? AC : null, sz: Math.round(size * nb.size) }), { after: 2 * TW }));
-      parts.push(para(text('Curriculum Vitae', { i: true }) + (addr ? sep + runs(addr) : '') + (contact ? sep + contact : '')));
+      parts.push(para(text(p.name, { b: true, color: coloured ? AC : null, sz: Math.round(size * nb.size) }) + pron, { after: 2 * TW }));
+      parts.push(para(text('Curriculum Vitae', { i: true }) + addrs.map((a) => sep + runs(a)).join('') + (contact ? sep + contact : '')));
     }
     parts.push(para('', { after: 4 * TW }));
   }

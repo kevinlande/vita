@@ -4,15 +4,15 @@
 // to cv.style (a preset plus what you changed, see cvstyle.js), with undo, and the page redraws.
 // The style is the open version's: the one all versions share, or its own (versions.js).
 
-import { currentVersion, ownStyle, sharing, setOwnStyle } from './versions.js?v=2026-12-22.04';
+import { currentVersion, ownStyle, sharing, setOwnStyle } from './versions.js?v=2026-12-22.05';
 import { OPTIONS, PRESETS, SIZES, resolveStyle, matchPreset, styleFor, styleFrom, styleUpdate, updateStyle,
   sizeNow, setSize, resetSize, resetStyle, changes, limitsOf, upgradeStyle, MM_PER, ACCENTS,
   setRunning, runningOf, slotParts, fieldText, TOKENS, SECTION_SIZES, SECTION_PLACES, withSection, setSectionValue, sectionSizeNow, aosSections,
-  styleFile, readStyleFile, applyStyle, sameStyle, HEAD_KEYS, CONTACT, styleValueNow, setStyleValue, fitHeads, metrics, accentContrast } from './cvstyle.js?v=2026-12-22.04';
-import { today, visibleSections, hlHex, secTitle } from './model.js?v=2026-12-22.04';
-import { toPlain } from './text.js?v=2026-12-22.04';
-import { renderCv } from './render.js?v=2026-12-22.04';
-import { icon } from './icons.js?v=2026-12-22.04';
+  styleFile, readStyleFile, applyStyle, sameStyle, HEAD_KEYS, CONTACT, styleValueNow, setStyleValue, fitHeads, metrics, accentContrast } from './cvstyle.js?v=2026-12-22.05';
+import { today, visibleSections, hlHex, secTitle } from './model.js?v=2026-12-22.05';
+import { toPlain } from './text.js?v=2026-12-22.05';
+import { renderCv } from './render.js?v=2026-12-22.05';
+import { icon } from './icons.js?v=2026-12-22.05';
 
 const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 const OPT = Object.fromEntries(OPTIONS.flatMap((g) => g.items).map((x) => [x.k, x]));
@@ -132,7 +132,7 @@ export function makeStylePanel(el, { getCv, change, onClose, onPeek }) {
           (i >= 0 ? '<button type="button" class="b icon ghost cmove" data-cmove="' + k + ':-1"' + (i === 0 ? ' disabled' : '') + ' aria-label="Move ' + label[k] + ' up">↑</button>' +
             '<button type="button" class="b icon ghost cmove" data-cmove="' + k + ':1"' + (i === on.length - 1 ? ' disabled' : '') + ' aria-label="Move ' + label[k] + ' down">↓</button>' : '') + '</li>';
       }).join('') + '</ul></div>' +
-      '<div class="chks">' + vcheck(o, 'header.address', 'Address') + vcheck(o, 'header.labels', '“E-mail:” and “Website:” labels') + '</div>';
+      '<div class="chks">' + vcheck(o, 'header.address', 'Address') + vcheck(o, 'header.pronouns', 'Pronouns') + vcheck(o, 'header.labels', '“E-mail:” and “Website:” labels') + '</div>';
   }
   // Your own header and footer: three slots each, rules, the first page, and fields to insert.
   const SLOTS = [['l', 'left'], ['c', 'centre'], ['r', 'right']];

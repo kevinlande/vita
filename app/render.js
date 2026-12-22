@@ -2,9 +2,10 @@
 // original CV's layout: section names in a left margin column (small caps), name and rule
 // on top, "Lande CV (date), N of M" at the foot of each printed page.
 
-import { toHtml } from './text.js?v=2026-12-22.04';
-import { grouped, visibleSections, today, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex, secTitle } from './model.js?v=2026-12-22.04';
-import { resolveStyle, metrics, fitHeads, withSection, formatPubStyled, refMark, aosSections, showNote, runningOf, slotParts, fieldText, sectionOf, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-22.04';
+import { toHtml } from './text.js?v=2026-12-22.05';
+import { grouped, visibleSections, today, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex, secTitle } from './model.js?v=2026-12-22.05';
+import { pronounsOf, addressesOf, addressLines, linksOf } from './details.js?v=2026-12-22.05';
+import { resolveStyle, metrics, fitHeads, withSection, formatPubStyled, refMark, aosSections, showNote, runningOf, slotParts, fieldText, sectionOf, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-22.05';
 
 const h = toHtml;
 
@@ -113,16 +114,17 @@ export function renderCv(cv, opts = {}) {
   let html = '<article' + styleAttrs(o, hlHex(cv.highlight), fitHeads(metrics(o), cv, o)) + ' data-foot="' + h(surname) + '">';
   // The contact details the style shows, in its order, labelled or not; and the address.
   const nb = metrics(o).name, lab = (l) => nb.labels ? '<em>' + l + ':</em> ' : '';
-  const shown = nb.contact.map((k) => k === 'email' ? mail && lab('E-mail') + mail : k === 'website' ? web && lab('Website') + web : orcid).filter(Boolean);
-  const lines = nb.address ? p.address : [];
+  const shown = nb.contact.map((k) => k === 'email' ? mail && lab('E-mail') + mail : k === 'website' ? web && lab('Website') + web
+    : k === 'phone' ? p.phone && lab('Phone') + '<span class="tel">' + h(p.phone) + '</span>' : k === 'links' ? linksOf(p).map((l) => h('[' + l.label + '](' + l.url + ')')).join(o.header === 'split' ? '<br>' : ' · ') : orcid).filter(Boolean);
+  const lines = addressLines(p, nb), pr = pronounsOf(p, nb), pron = pr ? ' <span class="pron">(' + h(pr) + ')</span>' : '';
   if (o.header === 'split') {
-    html += '<header class="cvhead"><span class="name">' + h(p.name) + '</span><span class="what"><em>Curriculum Vitae</em> | ' + h(date) + '</span></header>';
+    html += '<header class="cvhead"><span class="name">' + h(p.name) + pron + '</span><span class="what"><em>Curriculum Vitae</em> | ' + h(date) + '</span></header>';
     html += '<section class="sec contactsec' + secCls(o) + '"><h2>Contact Information</h2><div class="body contact"><div>' + lines.map(h).join('<br>') + '</div><div>' + shown.join('<br>') + '</div></div></section>';
   } else {
     const contact = shown.join(' · ');
-    const addr = lines.map(h).join(', ');
-    html += '<header class="cvhead"><div class="name">' + h(p.name) + '</div>' +
-      (o.header === 'center' ? '<div class="ln">' + addr + '</div><div class="ln">' + contact + '</div>'
+    const addrs = addressesOf(p, nb).map((a) => a.map(h).join(', ')), addr = addrs.join(' · ');
+    html += '<header class="cvhead"><div class="name">' + h(p.name) + pron + '</div>' +
+      (o.header === 'center' ? addrs.map((a) => '<div class="ln">' + a + '</div>').join('') + '<div class="ln">' + contact + '</div>'
         : '<div class="ln"><em>Curriculum Vitae</em>' + (addr ? ' · ' + addr : '') + (contact ? ' · ' + contact : '') + '</div>') + '</header>';
   }
   const top = aosSections(cv, o);

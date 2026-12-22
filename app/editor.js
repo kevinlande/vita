@@ -5,19 +5,20 @@
 //   inspector - the fields of whatever is selected, or a form (add a presentation, settings)
 // The same selection drives click-to-edit on the page view (main.js).
 
-import { dashDate, KINDS, formatPub, blankItem, newId, slug, sortNewestFirst, sortInGroups, eventsByDate, sinceOut, isLit, lastKey, today, inlineSep, splitInlineSection, secTitle } from './model.js?v=2026-12-22.04';
-import { toPlain, toHtml } from './text.js?v=2026-12-22.04';
-import { parsePub } from './importtex.js?v=2026-12-22.04';
-import { cleanOrcid, crossrefWork, toRef, normDoi, authorList } from './orcid.js?v=2026-12-22.04';
-import { knownKind } from './importfind.js?v=2026-12-22.04';
-import { icon, KIND_ICON } from './icons.js?v=2026-12-22.04';
-import { currentVersion, inVersion, setIn, talkIn, counts, isFirst } from './versions.js?v=2026-12-22.04';
-import { runAt, places, moveTo, stepItem, stepRun, drop } from './groups.js?v=2026-12-22.04';
-import { headMode, setHeads, placeByType, placeByStage, typeFromHead, headRenamed } from './bytype.js?v=2026-12-22.04';
-import { FIELDSETS, MORE, fieldsetOf, applyParts, splitEntry } from './parts.js?v=2026-12-22.04';
-import { addedText, setAdded } from './history.js?v=2026-12-22.04';
-import { pubLine, matchText, countOf, eventsFound, foundIn, marked, badgesHtml } from './rows.js?v=2026-12-22.04';
-import { PUB_TYPES, inBook, isBook, authorMatches, formatPubStyled } from './cvstyle.js?v=2026-12-22.04';
+import { dashDate, KINDS, formatPub, blankItem, newId, slug, sortNewestFirst, sortInGroups, eventsByDate, sinceOut, isLit, lastKey, today, inlineSep, splitInlineSection, secTitle } from './model.js?v=2026-12-22.05';
+import { toPlain, toHtml } from './text.js?v=2026-12-22.05';
+import { parsePub } from './importtex.js?v=2026-12-22.05';
+import { cleanOrcid, crossrefWork, toRef, normDoi, authorList } from './orcid.js?v=2026-12-22.05';
+import { knownKind } from './importfind.js?v=2026-12-22.05';
+import { icon, KIND_ICON } from './icons.js?v=2026-12-22.05';
+import { currentVersion, inVersion, setIn, talkIn, counts, isFirst } from './versions.js?v=2026-12-22.05';
+import { runAt, places, moveTo, stepItem, stepRun, drop } from './groups.js?v=2026-12-22.05';
+import { headMode, setHeads, placeByType, placeByStage, typeFromHead, headRenamed } from './bytype.js?v=2026-12-22.05';
+import { FIELDSETS, MORE, SECTION_TYPES, typeOfName, partsOf, guessFields, fieldsetOf, applyParts, splitEntry } from './parts.js?v=2026-12-22.05';
+import { notShown } from './details.js?v=2026-12-22.05';
+import { addedText, setAdded } from './history.js?v=2026-12-22.05';
+import { pubLine, matchText, countOf, eventsFound, foundIn, marked, badgesHtml } from './rows.js?v=2026-12-22.05';
+import { PUB_TYPES, inBook, isBook, authorMatches, formatPubStyled, CONTACT, resolveStyle, metrics, setStyleValue } from './cvstyle.js?v=2026-12-22.05';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const LABELS = {
@@ -50,6 +51,11 @@ export function summary(it, kind, cv) {
   return { date: toPlain(it.date || (kind === 'publications' ? it.year : '') || ''), main: main || '(empty)', rest: pub && pub.title ? pub.rest : '' };
 }
 
+// What the entries of a new section of this type have.
+function typeHint(k) {
+  const [, , , kind, set] = SECTION_TYPES.find(([x]) => x === k);
+  return set && set !== 'none' ? 'Fields for ' + FIELDSETS[set].label.toLowerCase() + ', and dates.' : { publications: 'References, laid out by the citation style.', talks: 'Talks, each with the places you gave it.', entries: 'Each entry is a date and a line of text.', list: 'Each entry is a line of text.', text: 'A paragraph or two of text.' }[kind];
+}
 const isBlank = (it, kind) => KINDS[kind].fields.every((f) => !String(it[f] ?? '').trim());
 
 // Hints under publication fields: the form the CV expects.
@@ -73,14 +79,16 @@ function field(name, value, label, kind) {
   const wc = name === 'text' ? '<span class="hint wc" data-words>' + words(value) + '</span>' : '';
   return '<label class="fld f-' + name + '"><span>' + (label || (name === 'text' && TEXT_LABEL[kind]) || LABELS[name] || name) + '</span>' + tag + (hint ? '<span class="hint" id="h-' + name + '">' + hint + '</span>' : '') + prev + wc + '</label>';
 }
+const MORE_EG = { position: 'with a reduced teaching load', degree: 'with distinction', course: 'two sections', supervision: 'now at the University of Toronto', service: 'elected' };
 // An entry in parts (parts.js): dates from/to, the set's fields, "more"; what it prints as.
-function partsForm(it, set) {
+function partsForm(it, set, s) {
   const p = it.parts || {}, inp = (k, label, extra) => '<label class="fld f-pt-' + k + '"><span>' + label + '</span><input type="text" data-pt="' + k + '" value="' + esc(p[k] || '') + '"' + (extra || '') + '></label>';
-  return '<div class="two dates">' + inp('from', 'From', ' placeholder="2019 or Sep 2019"') +
+  const list = s.kind === 'list', ph = (x) => (x ? ' placeholder="' + esc(x) + '"' : '');
+  return (list ? '' : '<div class="two dates">' + inp('from', 'From', ' placeholder="2019 or Sep 2019"') +
     inp('to', 'To', (p.now ? ' disabled' : '') + ' placeholder="' + (p.now ? 'present' : 'Leave empty for one date') + '"') + '</div>' +
-    '<label class="chk"><input type="checkbox" data-pt="now"' + (p.now ? ' checked' : '') + '> Ongoing (prints “present”)</label>' +
-    FIELDSETS[set].parts.map(([k, label]) => inp(k, label)).join('') +
-    '<label class="fld f-pt-more"><span>' + MORE[1] + '</span><textarea data-pt="more" rows="2" aria-describedby="h-ptmore">' + esc(p.more || '') + '</textarea><span class="hint" id="h-ptmore">Printed after the rest, such as “with a reduced teaching load”.</span></label>' +
+    '<label class="chk"><input type="checkbox" data-pt="now"' + (p.now ? ' checked' : '') + '> Ongoing (prints “present”)</label>') +
+    partsOf(set, s).map(([k, label, eg]) => inp(k, label, ph(eg))).join('') +
+    '<label class="fld f-pt-more"><span>' + MORE[1] + '</span><textarea data-pt="more" rows="2" aria-describedby="h-ptmore">' + esc(p.more || '') + '</textarea><span class="hint" id="h-ptmore">Printed after the rest' + (MORE_EG[set] ? ', such as “' + MORE_EG[set] + '”' : '') + '.</span></label>' +
     '<p class="hint ptprev">Prints as: <span data-ptprev>' + (it.date ? esc(it.date) + ' · ' : '') + (mdPreview(it.text || '') || '…') + '</span></p>' +
     '<div class="acts">' + btn('parts-off', 'Write it as one line instead', 'text', 'ghost') + '</div>';
 }
@@ -89,8 +97,8 @@ function fieldsSetting(s) {
   const cur = fieldsetOf(s) || 'none', left = cur === 'none' ? 0 : s.items.filter((it) => !it.parts && String(it.text || '').trim()).length;
   return '<div class="fld"><label for="f-fields-' + esc(s.id) + '">Entries are written</label><select id="f-fields-' + esc(s.id) + '" data-s="fields" aria-describedby="h-fields">' +
     '<option value="none"' + (cur === 'none' ? ' selected' : '') + '>As one line</option>' +
-    Object.entries(FIELDSETS).map(([k, f]) => '<option value="' + k + '"' + (cur === k ? ' selected' : '') + '>In fields: ' + f.label.toLowerCase() + '</option>').join('') + '</select>' +
-    '<p class="hint" id="h-fields">' + (cur === 'none' ? 'Each entry is a date and a line of text.' : 'New entries have a field for each part, and dates from and to; they still print as one line.' +
+    Object.entries(FIELDSETS).filter(([, f]) => s.kind === 'entries' || f.list).map(([k, f]) => '<option value="' + k + '"' + (cur === k ? ' selected' : '') + '>In fields: ' + f.label.toLowerCase() + '</option>').join('') + '</select>' +
+    '<p class="hint" id="h-fields">' + (cur === 'none' ? (s.kind === 'list' ? 'Each entry is a line of text.' : 'Each entry is a date and a line of text.') : 'New entries have a field for each part' + (s.kind === 'list' ? '' : ', and dates from and to') + '; they still print as one line.' +
       (left ? ' ' + left + (left === 1 ? ' entry is' : ' entries are') + ' still one line.' : '')) + '</p>' +
     (left ? '<div class="acts">' + btn('parts-split-all', 'Split ' + (left === 1 ? 'it' : 'them all') + ' into fields', 'sliders', 'ghost') + '</div>' : '') + '</div>';
 }
@@ -228,8 +236,8 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
     if (f) return h;
     if (newSec) {
       h += '<div class="newsec" data-key="newsec"><input type="text" data-newsec-name aria-label="Name of the new section" placeholder="Section name">' +
-        '<label class="fld"><span>Kind</span><select data-newsec-kind>' + Object.entries(KINDS).map(([k, v]) => '<option value="' + k + '"' + (k === 'entries' ? ' selected' : '') + '>' + v.label + '</option>').join('') + '</select></label>' +
-        '<div class="acts">' + btn('sec-add-cancel', 'Cancel', '', 'ghost') + btn('sec-add-save', 'Add', '', 'pri') + '</div></div>';
+        '<label class="fld"><span>Kind</span><select data-newsec-kind>' + SECTION_TYPES.map(([k, label]) => '<option value="' + k + '"' + (k === 'entries' ? ' selected' : '') + '>' + label + '</option>').join('') + '</select></label>' +
+        '<p class="hint" data-newsec-hint>' + typeHint('entries') + '</p><div class="acts">' + btn('sec-add-cancel', 'Cancel', '', 'ghost') + btn('sec-add-save', 'Add', '', 'pri') + '</div></div>';
     } else h += '<button type="button" class="nv addsec" data-act="sec-add">' + icon('plus') + '<span class="t">Add section</span></button>';
     if (sideExtra) h += sideExtra();
     return h;
@@ -534,7 +542,7 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
       '<label class="fld"><span>Note under the title</span><input type="text" data-s="note" value="' + esc(s.note || '') + '"></label>' +
       '<div class="two"><label class="fld"><span>Kind</span><select data-s="kind"' + (s.kind === 'talks' ? ' disabled' : '') + '>' + kinds + '</select></label>' +
       (s.kind === 'entries' ? '<label class="fld"><span>Date column</span><select data-s="dateWidth"><option value="">Narrow</option><option value="60"' + (s.dateWidth === 60 ? ' selected' : '') + '>Wide, indented</option></select></label>' : '') + '</div>' +
-      (s.kind === 'entries' ? fieldsSetting(s) : '') + (s.kind === 'publications' && groupable(s) ? headsSetting(s, cv) : '') +
+      (s.kind === 'entries' || (s.kind === 'list' && (fieldsetOf(s) || guessFields(s.title) === 'course')) ? fieldsSetting(s) : '') + (s.kind === 'publications' && groupable(s) ? headsSetting(s, cv) : '') +
       '<label class="chk"><input type="checkbox" data-s="columns"' + (s.columns ? ' checked' : '') + '> Two columns</label>' +
       // (Its header has this too, except on a phone.)
       (s.kind === 'talks' ? '<div class="fld"><span>Print talks</span>' + orderSeg(s) + '</div>' : '') +
@@ -581,32 +589,52 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
     if (dating === x.id) return '<div class="fld"><label for="addedOn">Went on your CV on</label><div class="mvrow"><input type="date" id="addedOn" data-added max="' + today() + '" value="' + esc(x.added || '') + '">' + btn('added-done', 'Done') + '</div></div>';
     return t ? '<p class="addedl"><span>' + esc(t) + '</span> ' + '<button type="button" class="linkish" data-act="added-edit" aria-label="Change the date it went on your CV">Change</button></p>' : '';
   }
+  let address2 = false;   // (its box open, still empty)
+  // Links: a name and an address each.
+  function linkRows(p) {
+    const rows = p.links || [];
+    return '<fieldset class="fld plinks"><legend>Other links</legend>' + rows.map((l, i) => '<div class="plink"><input type="text" data-pl="label" data-i="' + i + '" value="' + esc(l.label || '') + '" list="plNames" placeholder="Name" aria-label="Link ' + (i + 1) + ': name">' +
+      '<input type="text" data-pl="url" data-i="' + i + '" value="' + esc(l.url || '') + '" placeholder="Address" inputmode="url" autocapitalize="off" spellcheck="false" aria-label="Link ' + (i + 1) + ': address">' +
+      '<button type="button" class="b icon ghost" data-act="link-del" data-i="' + i + '" aria-label="Remove ' + esc(l.label || 'link ' + (i + 1)) + '">' + icon('x') + '</button></div>').join('') +
+      '<datalist id="plNames">' + ['Google Scholar', 'PhilPapers', 'LinkedIn', 'GitHub', 'OSF', 'ResearchGate', 'Bluesky', 'Mastodon'].map((n) => '<option value="' + n + '">').join('') + '</datalist>' +
+      '<div class="acts">' + btn('link-add', 'Add a link', 'plus', 'ghost') + '</div>' + (rows.length ? '<p class="hint">Printed by name, linked to the address.</p>' : '') + '</fieldset>';
+  }
+  function detailsOut(cv) {
+    const out = notShown(cv.person, metrics(resolveStyle(cv.style)).name);
+    for (const el of insp.querySelectorAll('[data-out]')) el.hidden = !out.includes(el.dataset.out);
+  }
   function renderInsp(cv) {
     const r = resolve();
     if (sel && sel.t === 'person') {
-      const p = cv.person;
+      const p = cv.person, out = notShown(p, metrics(resolveStyle(cv.style)).name);
+      // Filled in, but this version's style leaves it out: said, with a way to show it.
+      const leftOut = (k) => '<p class="hint pout" data-out="' + k + '"' + (out.includes(k) ? '' : ' hidden') + '>The style leaves this out of ' + esc(whereName()) + '. <button type="button" class="linkish" data-act="show-detail" data-k="' + k + '">Show it</button></p>';
       return ihead('Your details', p.name) + '<div class="iform" data-key="insp-person">' +
         '<label class="fld"><span>Name</span><input type="text" data-p="name" value="' + esc(p.name) + '"></label>' +
+        '<label class="fld"><span>Pronouns</span><input type="text" data-p="pronouns" value="' + esc(p.pronouns || '') + '" placeholder="Optional; printed after your name"></label>' + leftOut('pronouns') +
         '<label class="fld"><span>Name in author lists (bolded)</span><input type="text" data-p="citeName" value="' + esc(p.citeName) + '"></label>' +
-        '<label class="fld"><span>Address (one line each)</span><textarea data-p="address" rows="5">' + esc(p.address.join('\n')) + '</textarea></label>' +
-        '<label class="fld"><span>E-mail</span><input type="email" data-p="email" value="' + esc(p.email) + '"></label>' +
-        '<label class="fld"><span>Website</span><input type="text" data-p="website" value="' + esc(p.website) + '"></label>' +
+        '<label class="fld"><span>Address (one line each)</span><textarea data-p="address" rows="5">' + esc(p.address.join('\n')) + '</textarea></label>' + leftOut('address') +
+        ((p.address2 || []).length || address2 ? '<label class="fld"><span>Second address or affiliation</span><textarea data-p="address2" rows="4">' + esc((p.address2 || []).join('\n')) + '</textarea></label>'
+          : '<div class="acts">' + btn('addr2', 'Add a second address', 'plus', 'ghost') + '</div>') +
+        '<label class="fld"><span>E-mail</span><input type="email" data-p="email" value="' + esc(p.email) + '"></label>' + leftOut('email') +
+        '<label class="fld"><span>Phone</span><input type="tel" data-p="phone" value="' + esc(p.phone || '') + '" autocomplete="off" aria-describedby="h-phone"><span class="hint" id="h-phone">If you publish your CV online, it shows there too.</span></label>' + leftOut('phone') +
+        '<label class="fld"><span>Website</span><input type="text" data-p="website" value="' + esc(p.website) + '"></label>' + leftOut('website') + linkRows(p) + leftOut('links') +
         '<div class="fld"><label for="pOrcid">ORCID iD</label><div class="mvrow"><input type="text" id="pOrcid" data-p="orcid" value="' + esc(p.orcid || '') + '" placeholder="0000-0000-0000-0000" aria-describedby="pOrcidHint">' +
         (p.orcid ? btn('orcid-check', 'Check now') : btn('orcid-find', 'Find mine')) + '</div>' +
-        '<p class="hint" id="pOrcidHint" aria-live="polite">' + (p.orcid ? 'Vita checks ORCID once a day for publications to add or update; you choose what goes in.' : 'With it, Vita checks ORCID once a day for new publications and updates to yours.') + '</p></div></div>';
+        '<p class="hint" id="pOrcidHint" aria-live="polite">' + (p.orcid ? 'Vita checks ORCID once a day for publications to add or update; you choose what goes in.' : 'With it, Vita checks ORCID once a day for new publications and updates to yours.') + '</p></div>' + leftOut('orcid') + '</div>';
     }
     const s = r.s;
     if (sel && s && sel.t === 'add') return ihead(toPlain(s.title), 'Add a presentation') + addForm(s, sel.title);
     if (sel && s && sel.t === 'settings') return ihead('Section settings', toPlain(secTitle(s))) + settingsForm(s);
     if (r.item) {
       const it = r.item;
-      // Dated entries in a section of posts, degrees or grants: in parts, or one line that can be split.
+      // Entries in a section of posts, degrees, courses and so on: in parts, or one line that can be split.
       const itemFields = (it, s) => {
         if (s.kind === 'publications') return pubFields(it, cv);
         const set = fieldsetOf(s);
-        if (set && (it.parts || (!String(it.text || '').trim() && !String(it.date || '').trim()))) return partsForm(it, set);
+        if (set && (it.parts || (!String(it.text || '').trim() && !String(it.date || '').trim()))) return partsForm(it, set, s);
         return KINDS[s.kind].fields.map((f) => field(f, it[f], null, s.kind)).join('') +
-          (set ? '<div class="acts">' + btn('parts-split', 'Split into fields', 'sliders', 'ghost') + '</div><p class="hint">' + esc(FIELDSETS[set].label.replace(/^./, (c) => c.toUpperCase())) + ', and dates from and to, each in its own field. Check what lands where.</p>' : '');
+          (set ? '<div class="acts">' + btn('parts-split', 'Split into fields', 'sliders', 'ghost') + '</div><p class="hint">' + esc(FIELDSETS[set].label.replace(/^./, (c) => c.toUpperCase())) + (s.kind === 'list' ? ', and the terms' : ', and dates from and to') + ', each in its own field. Check what lands where.</p>' : '');
       };
       // In: the group (and subgroup) it's under; choosing another moves it there.
       const pl = places(s.items), here = (it.group || '') + '\u0001' + (it.subgroup || '');
@@ -778,8 +806,9 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
     }
     // A new section's kind follows its name ("Publications", "Invited Talks") until it's chosen by hand.
     if (t.matches('[data-newsec-name]')) {
-      const k = side.querySelector('[data-newsec-kind]'), guess = knownKind(t.value);
-      if (k && !k.dataset.chosen) k.value = guess === 'publications' || guess === 'talks' || guess === 'list' || guess === 'text' ? guess : 'entries';
+      delete t.dataset.auto;
+      const k = side.querySelector('[data-newsec-kind]');
+      if (k && !k.dataset.chosen) { k.value = typeOfName(t.value, knownKind(t.value)); side.querySelector('[data-newsec-hint]').textContent = typeHint(k.value); }
       return;
     }
     const cv = getCv();
@@ -796,9 +825,11 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
           : t.value.trim() ? 'Not a whole ORCID iD yet: 16 digits in fours, the last may be X.' : 'With it, Vita checks ORCID once a day for new publications and updates to yours.';
         return;
       }
-      cv.person[t.dataset.p] = t.dataset.p === 'address' ? t.value.split('\n').map((x) => x.trim()).filter(Boolean) : t.value;
-      change('typing'); return;
+      const k = t.dataset.p, v = k.startsWith('address') ? t.value.split('\n').map((x) => x.trim()).filter(Boolean) : t.value;
+      if (['pronouns', 'phone', 'address2'].includes(k) && !v.length) delete cv.person[k]; else cv.person[k] = v;
+      detailsOut(cv); change('typing'); return;
     }
+    if (t.dataset.pl) { cv.person.links[+t.dataset.i][t.dataset.pl] = t.value.trim(); detailsOut(cv); change('typing'); return; }
     const s = secOf(t); if (!s) return;
     if (t.dataset.a) { if (t.dataset.a === 'title') addHint(t, s); keepDraft(t.closest('[data-addform]')); return; }
     if (t.matches('[data-ev-move], [data-newsec-name]')) return;
@@ -853,7 +884,14 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
 
   /* ------------------------------------------------------------ selects and checkboxes */
   ws.addEventListener('change', (e) => {
-    if (e.target.matches('[data-newsec-kind]')) { e.target.dataset.chosen = '1'; return; }
+    if (e.target.matches('[data-newsec-kind]')) {
+      e.target.dataset.chosen = '1';
+      side.querySelector('[data-newsec-hint]').textContent = typeHint(e.target.value);
+      // No name typed yet: the usual one for that kind, to keep or change.
+      const n = side.querySelector('[data-newsec-name]'), name = SECTION_TYPES.find(([k]) => k === e.target.value)[2];
+      if (!n.value.trim() || n.dataset.auto) { n.value = name; n.dataset.auto = '1'; }
+      return;
+    }
     // Date ranges typed with a hyphen get a dash once the field is left.
     if ((e.target.dataset.f === 'date' || e.target.dataset.e === 'date') && dashDate(e.target.value) !== e.target.value) {
       e.target.value = dashDate(e.target.value); e.target.dispatchEvent(new Event('input', { bubbles: true }));
@@ -1016,6 +1054,18 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
         }).catch(() => { hint.textContent = 'Crossref doesn’t know that DOI.'; });
         return;
       }
+      case 'addr2': address2 = true; refocus = '#insp [data-p="address2"]'; render(); return;
+      case 'link-add': (cv.person.links = cv.person.links || []).push({ label: '', url: '' }); refocus = '#insp [data-pl="label"][data-i="' + (cv.person.links.length - 1) + '"]'; change(); render(); return;
+      case 'link-del': {
+        const l = cv.person.links.splice(+b.dataset.i, 1)[0]; if (!cv.person.links.length) delete cv.person.links;
+        change(l.url || l.label ? 'Removed the link' + (l.label ? ' ' + l.label : '') : ''); refocus = '#insp [data-act="link-add"]'; render(); return;
+      }
+      case 'show-detail': {
+        const k = b.dataset.k, on = metrics(resolveStyle(cv.style)).name.contact;
+        cv.style = k === 'address' || k === 'pronouns' ? setStyleValue(cv.style, 'header.' + k, true)
+          : setStyleValue(cv.style, 'header.contact', CONTACT.map(([c]) => c).every((c) => c === k || on.includes(c)) ? CONTACT.map(([c]) => c) : [...on, k]);
+        change((k === 'links' ? 'Links' : k === 'pronouns' ? 'Pronouns' : k === 'address' ? 'Address' : Object.fromEntries(CONTACT)[k]) + ' shown on the CV'); refocus = k === 'links' ? '#insp [data-act="link-add"]' : '#insp [data-p="' + k + '"]'; render(); return;
+      }
       case 'orcid-find': {
         if (cv.person.orcid) { orcid.check(b); return; }
         const hint = insp.querySelector('#pOrcidHint'); hint.textContent = 'Looking in Crossref for the iD on your DOIs…';
@@ -1033,8 +1083,10 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
         const input = side.querySelector('[data-newsec-name]'); const title = input.value.trim();
         if (!title) { input.focus(); announce('Type a name for the section first.'); return; }
         let id = slug(title) || 'section'; while (cv.sections.some((x) => x.id === id)) id += '-2';
-        const kind = side.querySelector('[data-newsec-kind]').value || 'entries';
-        cv.sections.push({ id, title, kind, items: [], ...(kind === 'talks' ? { order: 'date' } : {}), ...(kind === 'entries' || kind === 'publications' ? { keepDate: true } : {}) });
+        const type = SECTION_TYPES.find(([k]) => k === side.querySelector('[data-newsec-kind]').value) || SECTION_TYPES.find(([k]) => k === 'entries'), kind = type[3];
+        // (Its fields are kept only when the name wouldn't give them.)
+        const own = type[4] && type[4] !== (guessFields(title) || 'none') && !(kind === 'list' && guessFields(title) !== 'course') ? { fields: type[4] } : {};
+        cv.sections.push({ id, title, kind, items: [], ...own, ...(kind === 'talks' ? { order: 'date' } : {}), ...(kind === 'entries' || kind === 'publications' ? { keepDate: true } : {}) });
         newSec = false; setSel(null); cur = id; change('Added “' + title + '”');
         refocus = '#side [data-key="' + id + '"] [data-act="pick"]'; render();
         // (The new, empty section is at the end of the list: brought into view.)
@@ -1175,7 +1227,7 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
       }
       case 'parts-split': {
         const it = itemOf(b, s); if (!it || !splitEntry(it, s)) return;
-        change('Split into fields: check what landed where'); refocus = '#insp [data-pt="from"]'; render(); return;
+        change('Split into fields: check what landed where'); refocus = '#insp [data-pt]'; render(); return;
       }
       case 'parts-off': {
         const it = itemOf(b, s); if (!it) return;

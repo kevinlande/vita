@@ -1,4 +1,4 @@
-import { boldSelf, meFinder, pubVenue, visibleSections } from './model.js?v=2026-12-22.04';
+import { boldSelf, meFinder, pubVenue, visibleSections } from './model.js?v=2026-12-22.05';
 // CV styles: the presets, the options a style is made of, and the pieces of text that
 // change with them (references, refereed marks). Used by render.js (page and PDF),
 // docx.js (Word) and tex.js (.tex), and by the Style panel.
@@ -76,13 +76,13 @@ export const DEFAULTS = {
   running: { head: { l: '', c: '', r: '' }, foot: { l: '', c: '', r: '' }, headRule: false, footRule: false, firstHead: false },
 };
 const TEXTS = new Set(['running.head.l', 'running.head.c', 'running.head.r', 'running.foot.l', 'running.foot.c', 'running.foot.r']);
-const BOOLS = new Set(['running.headRule', 'running.footRule', 'running.firstHead', 'heads.rule', 'header.address', 'header.labels']);
+const BOOLS = new Set(['running.headRule', 'running.footRule', 'running.firstHead', 'heads.rule', 'header.address', 'header.labels', 'header.pronouns']);
 export const TOKENS = [['{page}', 'Page number'], ['{pages}', 'Page count'], ['{name}', 'Name'], ['{surname}', 'Surname'], ['{updated}', 'Date updated'], ['{version}', 'Version']];
 // Set only when the user changes them; otherwise they follow the Spacing choice (text.*, in pt
 // and as a multiple of the type size) or the layout (dates.width, in mm).
 const OPTIONAL = ['text.line', 'text.sectionGap', 'text.entryGap', 'text.groupGap', 'dates.width',
   'heads.size', 'heads.weight', 'heads.caps', 'heads.spacing', 'heads.rule', 'heads.align', 'heads.after',
-  'header.nameSize', 'header.contact', 'header.address', 'header.labels', 'running.size', 'entries.hang', 'entries.bullet'];
+  'header.nameSize', 'header.contact', 'header.address', 'header.labels', 'header.pronouns', 'running.size', 'entries.hang', 'entries.bullet'];
 // Section headings: how each layout draws them (size as a multiple of the type size, letter
 // spacing in em, space after in pt), and what of that the user can change in each layout.
 export const HEAD_LOOK = {
@@ -96,7 +96,7 @@ const HEAD_ALL = ['size', 'weight', 'caps', 'spacing', 'rule', 'align', 'after']
 export const HEAD_KEYS = { margin: ['size', 'weight', 'caps', 'spacing'], bar: ['size', 'weight', 'caps', 'spacing', 'after'], ruled: HEAD_ALL, caps: HEAD_ALL, run: HEAD_ALL };
 // The name's size (a multiple of the type size) in each header; the contact details, in order.
 export const NAME_SIZE = { split: 1.2, center: 1.9, left: 2.1 };
-export const CONTACT = [['email', 'E-mail'], ['website', 'Website'], ['orcid', 'ORCID iD']];
+export const CONTACT = [['email', 'E-mail'], ['phone', 'Phone'], ['website', 'Website'], ['orcid', 'ORCID iD'], ['links', 'Links']];
 const cleanContact = (v) => [...new Set(String(v ?? '').split(',').map((x) => x.trim()).filter((x) => CONTACT.some(([k]) => k === x)))].join(',');
 // Allowed ranges for numbers; choices must be one of the panel's options.
 export const LIMITS = {
@@ -244,7 +244,7 @@ export function styleValueNow(o, path) {
   const m = metrics(o), k = path.split('.')[1];
   if (path.startsWith('heads.')) return m.hd[k];
   if (path === 'header.contact') return m.name.contact.join(',');
-  if (path === 'header.address' || path === 'header.labels') return m.name[k];
+  if (path === 'header.address' || path === 'header.labels' || path === 'header.pronouns') return m.name[k];
   if (path === 'entries.bullet') return m.bullet;
   return undefined;
 }
@@ -456,7 +456,7 @@ export function metrics(o, layout = o.heads) {
     // The name block: the name's size (× type size), the contact details shown in order, the
     // address, and "E-mail:" / "Website:" labels.
     name: { size: hr.nameSize ?? NAME_SIZE[o.header] ?? 1.2, own: hr.nameSize != null,
-      contact: (hr.contact ?? 'email,website,orcid').split(',').filter(Boolean), address: hr.address ?? true, labels: hr.labels ?? o.header === 'split' },
+      contact: (hr.contact ?? 'email,phone,website,orcid,links').split(',').filter(Boolean), address: hr.address ?? true, labels: hr.labels ?? o.header === 'split', pronouns: hr.pronouns ?? true },
     // The running header and footer's type size (pt).
     run: (t.running && t.running.size) ?? Math.min(size, 10),
     // References and plain lists: the hanging indent (pt; hangSet when the user set it), and a bullet.

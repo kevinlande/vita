@@ -4,8 +4,9 @@
 // original preamble, redefining its commands (\section, \dateitem, \job, \talk, the lists), so
 // the body is written the same way for every layout. Sizes come from metrics(), as on the page.
 
-import { toTex } from './text.js?v=2026-12-22.04';
-import { ACCENTS, metrics } from './cvstyle.js?v=2026-12-22.04';
+import { linksOf, addressesOf, pronounsOf } from './details.js?v=2026-12-22.05';
+import { toTex } from './text.js?v=2026-12-22.05';
+import { ACCENTS, metrics } from './cvstyle.js?v=2026-12-22.05';
 
 const r2 = (x) => Math.round(x * 100) / 100;
 // Measures of the page's CSS (style.css), in inches: the colour bar's column and its gap.
@@ -136,21 +137,25 @@ export function sectionTex(title, note, o) {
 // The contact details the style shows, in its order, labelled or not (for every header).
 export function contactTex(p, m) {
   const lab = (l) => m.name.labels ? '\\textit{' + l + ':} ' : '';
-  return m.name.contact.map((k) => k === 'email' ? p.email && lab('E-mail') + '\\email{' + toTex(p.email) + '}'
+  const links = linksOf(p).map((l) => '\\href{' + l.url.replace(/([%#&_])/g, '\\$1') + '}{' + toTex(l.label) + '}');
+  return m.name.contact.flatMap((k) => k === 'links' ? links : k === 'email' ? p.email && lab('E-mail') + '\\email{' + toTex(p.email) + '}'
     : k === 'website' ? p.website && lab('Website') + '\\href{' + p.website + '}{' + toTex(p.website) + '}'
+    : k === 'phone' ? p.phone && lab('Phone') + '\\mbox{' + toTex(p.phone) + '}'
       : p.orcid && '\\orcidlink{' + p.orcid + '}\\,\\href{https://orcid.org/' + p.orcid + '}{' + p.orcid + '}').filter(Boolean);
 }
+// Pronouns after the name, plain and at the text's size.
+export const pronTex = (pr, o) => '{\\normalfont\\fontsize{' + r2(o.fontSize) + '}{' + r2(o.fontSize * 1.2) + '}\\selectfont\\ (' + toTex(pr) + ')}';
 export function nameBlockTex(cv, o, m) {
   const p = cv.person, sep = ' \\textperiodcentered\\ ';
   const contact = contactTex(p, m);
-  const addr = (m.name.address ? p.address || [] : []).map(toTex).join(', ');
-  const name = toTex(p.name);
+  const addrs = addressesOf(p, m.name).map((a) => a.map(toTex).join(', ')).filter(Boolean), addr = addrs.join(sep);
+  const pr = pronounsOf(p, m.name), name = toTex(p.name), pron = pr ? pronTex(pr, o) : '';
   const size = (k, lh) => '\\fontsize{' + r2(o.fontSize * k) + '}{' + r2(o.fontSize * k * lh) + '}\\selectfont';
   if (o.header === 'center') {
-    return ['{\\setlength{\\leftskip}{0pt}\\centering\\hyphenpenalty=10000', '{' + size(m.name.size, 1.15) + '\\scshape\\color{vitaac}' + name + '\\par}',
-      ...(addr ? [addr + '\\par'] : []), ...(contact.length ? [contact.join(sep) + '\\par'] : []), '}\\vspace{1.1em}', ''];
+    return ['{\\setlength{\\leftskip}{0pt}\\centering\\hyphenpenalty=10000', '{' + size(m.name.size, 1.15) + '\\scshape\\color{vitaac}' + name + pron + '\\par}',
+      ...addrs.map((a) => a + '\\par'), ...(contact.length ? [contact.join(sep) + '\\par'] : []), '}\\vspace{1.1em}', ''];
   }
-  return ['{\\raggedright\\noindent{' + size(m.name.size, 1.1) + '\\bfseries\\color{vitaac}' + name + '\\par}\\vspace{2pt}',
+  return ['{\\raggedright\\noindent{' + size(m.name.size, 1.1) + '\\bfseries\\color{vitaac}' + name + pron + '\\par}\\vspace{2pt}',
     '\\noindent\\emph{Curriculum Vitae}' + (addr ? sep + addr : '') + (contact.length ? sep + contact.join(sep) : '') + '\\par}\\vspace{1.1em}', ''];
 }
 
