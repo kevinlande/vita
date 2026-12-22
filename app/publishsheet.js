@@ -1,14 +1,14 @@
 // The Publish online sheet, for the open version: a PDF link, a GitHub Pages page, publishing
 // again after each save, and Publish now. The work is in publish.js; main.js publishes after saves.
 
-import { driveLink, pagesUrl, pageAddress, repoOk, ghSite, takeDownPage } from './publish.js?v=2026-12-22.01';
-import { currentVersion } from './versions.js?v=2026-12-22.01';
+import { driveLink, pagesUrl, pageAddress, repoOk, ghSite, takeDownPage } from './publish.js?v=2026-12-22.02';
+import { currentVersion } from './versions.js?v=2026-12-22.02';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const TOKEN = 'vita.ghToken';
 export const ghToken = () => localStorage.getItem(TOKEN) || '';
 
-export function makePublishSheet(root, { getCv, change, announce, toast, getDrive, publishNow, forget, working, finished, restStatus }) {
+export function makePublishSheet(root, { getCv, change, announce, toast, getDrive, publishNow, preview, forget, working, finished, restStatus }) {
   let back = null, doing = '';   // (doing: the button whose work is under way)
   // A button doing its work: a spinner, its words for what's happening, and not pressable again.
   const btn = (k, cls, label, now) => '<button type="button" class="b ' + cls + '" data-p="' + k + '"' + (doing === k ? ' aria-busy="true" disabled' : doing ? ' disabled' : '') + '>' + (doing === k ? now : label) + '</button>';
@@ -44,6 +44,9 @@ export function makePublishSheet(root, { getCv, change, announce, toast, getDriv
         '<label class="chk"><input type="checkbox" data-p="withPdf"' + (gh.withPdf ? ' checked' : '') + (drive ? '' : ' disabled') + '> Put the PDF beside the page (cv.pdf)</label>' +
         '<label class="fld"><span>Page address <i>(if not on GitHub Pages)</i></span><input type="url" data-p="url" value="' + esc(gh.url || '') + '" placeholder="' + esc(repoOk(gh.repo) ? pagesUrl(gh.repo, gh.folder ?? 'cv', gh.site) : 'https://www.example.com/cv/') + '" spellcheck="false" autocapitalize="off"></label>' +
         '<p class="hint">For a site built from the repository, or copied from it to another host: where visitors will find the page.</p>' +
+        '<fieldset class="publay"><legend>Page layout</legend><label class="chk"><input type="radio" name="publay" data-p="side" value="1"' + (gh.side ? ' checked' : '') + '> With a sidebar listing the sections</label>' +
+        '<label class="chk"><input type="radio" name="publay" data-p="side" value=""' + (gh.side ? '' : ' checked') + '> Just the CV</label>' +
+        '<button type="button" class="b" data-p="preview">Preview</button></fieldset>' +
         (repoOk(gh.repo) ? '<p class="hint">The page: <a href="' + esc(pageAddress(gh)) + '" target="_blank" rel="noopener">' + esc(pageAddress(gh)) + '</a></p>' : '') +
         '</div>' : '') +
       (gh.live && repoOk(gh.repo) ? '<div class="pubdown">' + btn('takedown', 'ghost danger', 'Take the page down', 'Taking it down…') + '</div>' : '') + '</div>' +
@@ -67,6 +70,7 @@ export function makePublishSheet(root, { getCv, change, announce, toast, getDriv
     const k = b.dataset.p;
     if (k === 'close' && b.tagName === 'BUTTON') { close(); return; }
     if (k === 'copy') { try { await navigator.clipboard.writeText(b.dataset.url); announce('Link copied'); b.textContent = 'Copied'; } catch { root.querySelector('.publink input').select(); } return; }
+    if (k === 'preview') { preview(v().id); return; }
     if (k === 'forget') { localStorage.removeItem(TOKEN); draw('[data-p="token"]'); announce('Token forgotten'); return; }
     // Taking things down: the PDF private (kept), or to Drive's trash; the page out of the repository.
     if (k === 'private' || k === 'delpdf') {
@@ -104,8 +108,10 @@ export function makePublishSheet(root, { getCv, change, announce, toast, getDriv
       // Off: the file stays in Drive but is private again (ticked again, the next publish shares it again).
       if (!t.checked && p.pdf.id && getDrive()) { try { await getDrive().unpublishPdf(p.pdf.id); toast('The PDF is private again (it stays in your Drive).', 5000); } catch (err) { toast(err.message, 6000); } }
       forget(v().id);
-    } else if (k === 'gh') { p.gh = { folder: 'cv', ...(p.gh || {}), on: t.checked }; forget(v().id); }
+    } else if (k === 'gh') { p.gh = { folder: 'cv', ...(p.gh || { side: true }), on: t.checked };   // (a new page starts with the sidebar)
+      forget(v().id); }
     else if (k === 'withPdf') p.gh.withPdf = t.checked;
+    else if (k === 'side') { if (t.value) p.gh.side = true; else delete p.gh.side; }
     else if (k === 'auto') p.auto = t.checked;
     else if (k === 'url') p.gh.url = t.value.trim();
     else if (k === 'repo' || k === 'folder') {
@@ -113,7 +119,7 @@ export function makePublishSheet(root, { getCv, change, announce, toast, getDriv
       if (k === 'repo' && repoOk(p.gh.repo) && ghToken()) { const site = await ghSite(ghToken(), p.gh.repo); if (site) p.gh.site = site; }
     } else if (k === 'token') { if (t.value.trim()) localStorage.setItem(TOKEN, t.value.trim()); t.value = ''; }
     if (k !== 'token') change();
-    draw('[data-p="' + k + '"]');
+    draw('[data-p="' + k + '"]' + (k === 'side' ? ':checked' : ''));
   });
   root.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } });
 

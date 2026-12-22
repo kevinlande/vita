@@ -3,11 +3,15 @@
 //             link stays the same (made from the version's Word file by Google Drive).
 //   GitHub Pages: a web page (index.html, and cv.pdf if wanted) in a folder of your site's
 //             repository, written with a token kept only in this browser.
-// In the file, on the version: v.publish = { pdf: { on, id }, gh: { on, repo, folder, withPdf }, auto }.
+// In the file, on the version: v.publish = { pdf: { on, id }, gh: { on, repo, folder, withPdf, side }, auto }
+//   (side: the page has a sidebar with the CV's sections, webpage.js; without it, just the CV).
 // Publishing again only happens when the page would change (a hash kept in this browser).
 
-import { renderCv } from './render.js?v=2026-12-22.01';
-import { syncIn, forSave, ensureVersions } from './versions.js?v=2026-12-22.01';
+import { renderCv } from './render.js?v=2026-12-22.02';
+import { resolveStyle, metrics } from './cvstyle.js?v=2026-12-22.02';
+import { sideBody, SIDE_CSS } from './webpage.js?v=2026-12-22.02';
+import { fullUrl } from './text.js?v=2026-12-22.02';
+import { syncIn, forSave, ensureVersions } from './versions.js?v=2026-12-22.02';
 
 const clone = (x) => JSON.parse(JSON.stringify(x));
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -39,8 +43,8 @@ export function cvCss(sheets = document.styleSheets) {
 }
 
 // A page of its own: the CV on a sheet, as in Vita's page view, and narrow screens get the
-// sheet's full width. pdf: a link to the PDF beside it.
-export function pageHtml(c, { css, date, pdf, title }) {
+// sheet's full width. pdf: a link to the PDF beside it. side: with a sidebar (webpage.js).
+export function pageHtml(c, { css, date, pdf, title, side }) {
   const name = c.person && c.person.name ? c.person.name : 'Curriculum Vitae';
   return '<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
     '<title>' + esc(title || name + ' – CV') + '</title><meta name="generator" content="Vita">' +
@@ -51,9 +55,16 @@ export function pageHtml(c, { css, date, pdf, title }) {
     '.meta a { color: #4b3e60; }\n' +
     '@media (max-width: 700px) { .paper { margin: 0; padding: 24px 18px; border-radius: 0; box-shadow: none; } .meta { padding: 12px 18px; } }\n' +
     '@media print { html { background: none; } .paper { margin: 0; padding: 0; box-shadow: none; max-width: none; } .meta { display: none; } }\n' +
+    (side ? SIDE_CSS + '</style></head><body>\n' + sideBody({ html: renderCv(c, { date }), name, date, pdf, site: siteOf(c) }) + '\n</body></html>\n' :
     '</style></head><body>\n<main class="paper">' + renderCv(c, { date }) + '</main>\n' +
-    '<p class="meta"><span>Updated ' + esc(date) + '</span>' + (pdf ? '<a href="' + esc(pdf) + '">PDF</a>' : '') + '</p>\n</body></html>\n';
+    '<p class="meta"><span>Updated ' + esc(date) + '</span>' + (pdf ? '<a href="' + esc(pdf) + '">PDF</a>' : '') + '</p>\n</body></html>\n');
 }
+// The person's website, for the sidebar, when the CV shows it.
+function siteOf(c) {
+  const w = String((c.person && c.person.website) || '').trim(); if (!w || !resolveContact(c).includes('website')) return null;
+  const url = fullUrl(w); return /^https?:\/\//i.test(url) ? { url, label: w.replace(/^https?:\/\//i, '').replace(/\/$/, '') } : null;
+}
+const resolveContact = (c) => metrics(resolveStyle(c.style)).name.contact;
 
 // A short hash of a string, to know whether a page changed since it was last published.
 export function hashOf(s) {
@@ -135,7 +146,7 @@ export async function publishVersion(cv, vid, deps) {
   const c = versionCv(cv, vid), out = { did: [] };
   const wantPdf = (p.pdf && p.pdf.on) || (p.gh && p.gh.on && p.gh.withPdf);
   const pdfUrl = p.pdf && p.pdf.on && p.pdf.id ? driveLink(p.pdf.id) : null;
-  const html = pageHtml(c, { css: deps.css, date: deps.date, pdf: p.gh && p.gh.withPdf ? 'cv.pdf' : pdfUrl });
+  const html = pageHtml(c, { css: deps.css, date: deps.date, pdf: p.gh && p.gh.withPdf ? 'cv.pdf' : pdfUrl, side: !!(p.gh && p.gh.side) });
   const { last, key: _k, ...pk } = p;   // (when it was last published isn't part of what's published, nor whether it's live)
   if (pk.gh) pk.gh = { ...pk.gh, live: undefined };
   const key = hashOf(html + JSON.stringify(pk));
@@ -162,7 +173,8 @@ export async function publishVersion(cv, vid, deps) {
 }
 // What a version would publish, as a key, kept with the version when published (v.publish.key):
 // another key after a save means changes not yet online. (Leaves out the date and the app's own
-// styles, so a new day or a Vita update doesn't count as a change, and the settings that aren't output.)
+// styles, so a new day or a Vita update doesn't count as a change, and the settings that aren't output;
+// the sidebar counts by its setting, in pk, as it's made from the same content.)
 export function contentKey(cv, vid) {
   const v = cv.versions.find((x) => x.id === vid), p = (v && v.publish) || {};
   const pdfUrl = p.pdf && p.pdf.on && p.pdf.id ? driveLink(p.pdf.id) : null;

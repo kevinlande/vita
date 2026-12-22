@@ -706,8 +706,8 @@ body.moving, body.moving * { -webkit-user-select: none !important; user-select: 
 .shd { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-bottom: 1px solid var(--line); }
 .shd h2 { flex: 1; margin: 0; font: 600 19px/1.25 var(--serif); }
 .sbody { padding: 16px 20px 20px; overflow: auto; display: flex; flex-direction: column; gap: 14px; }
-.sbody input[type=text] { width: 100%; font-size: 14px; padding: 7px 10px; border: 1px solid var(--line2); border-radius: 8px; background: var(--bg); color: var(--text); }
-.sbody input[type=text]:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+.sbody :is(input[type=text], input[type=password], input[type=url]) { width: 100%; font-size: 14px; padding: 7px 10px; border: 1px solid var(--line2); border-radius: 8px; background: var(--bg); color: var(--text); }
+.sbody :is(input[type=text], input[type=password], input[type=url]):focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
 .ncfrom { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; }
 .ncfrom legend { font-size: 12px; font-weight: 500; color: var(--muted); padding: 0; margin-bottom: 6px; }
 .opt { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; cursor: pointer; }
@@ -822,7 +822,7 @@ body.moving, body.moving * { -webkit-user-select: none !important; user-select: 
 
 /* phones: 16px fields so iOS doesn't zoom in */
 @media (pointer: coarse) {
-  .iform input[type=text], .iform input[type=email], .iform textarea, .iform select, .newsec input, .newsec select, .search input, .sbody input[type=text],
+  .iform input[type=text], .iform input[type=email], .iform textarea, .iform select, .newsec input, .newsec select, .search input, .sbody :is(input[type=text], input[type=password], input[type=url]),
   .hlpop select, .hlsave input, .vt.edit input, #vnName, #snName { font-size: 16px; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1448,3 +1448,8 @@ body.splashing { overflow: hidden; }
 .toolrow .nv .cnt { min-width: 18px; padding: 0 5px; border-radius: 9px; background: var(--accent); color: var(--accent-ink); font-size: 11px; font-weight: 600; line-height: 18px; text-align: center; }
 .toolrow .nv:focus-visible { outline-offset: -2px; }
 @media (min-width: 900px) { .ws.rail:not(.peek) > .side .toolrow { width: 32px; } }
+
+/* ---- Publish online: the page's layout (publishsheet.js) ---- */
+.publay { border: 0; margin: 2px 0; padding: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; } .publay legend { padding: 0; margin-bottom: 4px; font-size: 12px; font-weight: 500; color: var(--muted); }
+.publay .chk { white-space: normal; } .publay .b { margin-top: 2px; }
+@media (pointer: coarse) { .publay .chk { min-height: 44px; } }
