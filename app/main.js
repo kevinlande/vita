@@ -1,38 +1,39 @@
 // Vita: open the CV (Drive, or ?local for a test copy in this browser), edit it,
 // preview it, save it, and export it.
-import { renderCv, printCss } from './render.js?v=2026-12-21.09';
-import { layPages, clearPages } from './pages.js?v=2026-12-21.09';
-import { toTexFile } from './tex.js?v=2026-12-21.09';
-import { importTex } from './importtex.js?v=2026-12-21.09';
-import { today, upgrade, rangePresets, isLit, HL_COLORS, hlHex } from './model.js?v=2026-12-21.09';
-import { makeAuth, makeDrive, store } from './google.js?v=2026-12-21.09';
-import { makeDriveStorage, makeLocalStorage, decode, FIRST_TITLE } from './storage.js?v=2026-12-21.09';
-import { toDocx } from './docx.js?v=2026-12-21.09';
-import { defaultStyle } from './importtex.js?v=2026-12-21.09';
-import { makeEditor } from './editor.js?v=2026-12-21.09';
-import { makeAddMenu } from './addmenu.js?v=2026-12-21.09';
-import { makeStylePanel } from './stylepanel.js?v=2026-12-21.09';
-import { resolveStyle, metrics, styleUpdate, updateStyle } from './cvstyle.js?v=2026-12-21.09';
-import { makeTimeline } from './timeline.js?v=2026-12-21.09';
-import { record, begin, backfill, takeBackfill } from './history.js?v=2026-12-21.09';
-import { ensureVersions, syncIn, currentVersion, isFirst, addVersion, removeVersion, setMode, forSave, exportName, versionFromSnapshot, snapshotOf } from './versions.js?v=2026-12-21.09';
-import { icon } from './icons.js?v=2026-12-21.09';
-import { docxLines } from './importdocx.js?v=2026-12-21.09';
-import { pdfLines } from './importpdf.js?v=2026-12-21.09';
-import { checkOrcid, suggestOrcid, orcidOk } from './orcid.js?v=2026-12-21.09';
-import { makeOrcidSheet } from './orcidsheet.js?v=2026-12-21.09';
-import { makeTidySheet, things } from './tidysheet.js?v=2026-12-21.09';
-import { makeHelp } from './tour.js?v=2026-12-21.09';
-import { makeRail } from './rail.js?v=2026-12-21.09';
-import { makeSettings } from './settings.js?v=2026-12-21.09';
-import { makeSplash, remember, recent } from './splash.js?v=2026-12-21.09';
-import { texLines, isVitaTex } from './importtexlines.js?v=2026-12-21.09';
-import { makeReview } from './importreview.js?v=2026-12-21.09';
-import { mergeInto } from './importfind.js?v=2026-12-21.09';
-import { publishVersion, cvCss, isPublished, isLive, contentKey, pageAddress, driveLink } from './publish.js?v=2026-12-21.09';
-import { makePublishSheet, ghToken } from './publishsheet.js?v=2026-12-21.09';
-import { askConflict } from './conflict.js?v=2026-12-21.09';
-import { makeFitSheet, fitSummary, PURPOSES, yearOptions, limitOptions, fitTo } from './fitsheet.js?v=2026-12-21.09';
+import { renderCv, printCss } from './render.js?v=2026-12-22.01';
+import { layPages, clearPages } from './pages.js?v=2026-12-22.01';
+import { toTexFile } from './tex.js?v=2026-12-22.01';
+import { importTex } from './importtex.js?v=2026-12-22.01';
+import { today, upgrade, rangePresets, isLit, HL_COLORS, hlHex } from './model.js?v=2026-12-22.01';
+import { makeAuth, makeDrive, store } from './google.js?v=2026-12-22.01';
+import { makeDriveStorage, makeLocalStorage, decode, FIRST_TITLE } from './storage.js?v=2026-12-22.01';
+import { toDocx } from './docx.js?v=2026-12-22.01';
+import { defaultStyle } from './importtex.js?v=2026-12-22.01';
+import { makeEditor } from './editor.js?v=2026-12-22.01';
+import { makeAddMenu } from './addmenu.js?v=2026-12-22.01';
+import { makeStylePanel } from './stylepanel.js?v=2026-12-22.01';
+import { resolveStyle, metrics, styleUpdate, updateStyle } from './cvstyle.js?v=2026-12-22.01';
+import { makeTimeline } from './timeline.js?v=2026-12-22.01';
+import { record, begin, backfill, takeBackfill } from './history.js?v=2026-12-22.01';
+import { ensureVersions, syncIn, currentVersion, isFirst, addVersion, removeVersion, setMode, forSave, exportName, versionFromSnapshot, snapshotOf } from './versions.js?v=2026-12-22.01';
+import { icon } from './icons.js?v=2026-12-22.01';
+import { docxLines } from './importdocx.js?v=2026-12-22.01';
+import { pdfLines } from './importpdf.js?v=2026-12-22.01';
+import { checkOrcid, suggestOrcid, orcidOk } from './orcid.js?v=2026-12-22.01';
+import { makeOrcidSheet } from './orcidsheet.js?v=2026-12-22.01';
+import { makeTidySheet, things } from './tidysheet.js?v=2026-12-22.01';
+import { makeYearSheet } from './yearsheet.js?v=2026-12-22.01';
+import { makeHelp } from './tour.js?v=2026-12-22.01';
+import { makeRail } from './rail.js?v=2026-12-22.01';
+import { makeSettings } from './settings.js?v=2026-12-22.01';
+import { makeSplash, remember, recent } from './splash.js?v=2026-12-22.01';
+import { texLines, isVitaTex } from './importtexlines.js?v=2026-12-22.01';
+import { makeReview } from './importreview.js?v=2026-12-22.01';
+import { mergeInto } from './importfind.js?v=2026-12-22.01';
+import { publishVersion, cvCss, isPublished, isLive, contentKey, pageAddress, driveLink } from './publish.js?v=2026-12-22.01';
+import { makePublishSheet, ghToken } from './publishsheet.js?v=2026-12-22.01';
+import { askConflict } from './conflict.js?v=2026-12-22.01';
+import { makeFitSheet, fitSummary, PURPOSES, yearOptions, limitOptions, fitTo } from './fitsheet.js?v=2026-12-22.01';
 
 const $ = (id) => document.getElementById(id);
 // ?local: a test copy in this browser; ?sample: the made-up sample CV, kept in this browser apart from it.
@@ -301,6 +302,8 @@ const publishSheet = makePublishSheet($('publish'), { getCv: () => cv, change: (
 // Fit to a form: the open version's date filter and page limit (app/fitsheet.js).
 const tidySheet = makeTidySheet($('tidy'), { getCv: () => cv, change: () => change(), undo: () => step(undo, redo), render: () => editor.render(), announce,
   open: (id) => { if ($('ws').dataset.view === 'page') setView('list'); editor.select(id, { focus: true }); } });
+// Your year: a year's entries, to copy into a report (app/yearsheet.js).
+const yearSheet = makeYearSheet($('year'), { getCv: () => cv, announce, saveWord: (c, label) => download(safe(cvBase() + ', ' + label) + '.docx', toDocx(c), DOCX) });
 const fitSheet = makeFitSheet($('fit'), { getCv: () => cv, change: (k) => { change(k); editor.render(); }, announce });
 let pubTimer = null, publishing = false;
 const pubKey = (vid) => 'vita.pub.' + (cvId || 'local') + '.' + vid;
@@ -758,10 +761,12 @@ function tidyHtml() {
   return '<button type="button" class="nv tidynav" data-tidy title="' + (k ? things(k) : 'Nothing to tidy') + '">' + icon('tidy') + '<span class="t">Check-up</span>' + (k ? '<span class="cnt" aria-label="' + things(k) + '">' + k + '</span>' : '') + '</button>';
 }
 function snapsHtml() {
-  const tl = '<button type="button" class="nv tlnav" data-timeline' + (viewing && viewing.timeline ? ' aria-current="true"' : '') + ' title="Play back how your CV grew, year by year">' + icon('clock') + '<span class="t">Timeline</span></button>';
-  if (!snaps.length) return tl + tidyHtml();
+  // The tools, in a card under a heading of their own (not to be taken for more sections).
+  const tools = '<div class="tools" role="group" aria-labelledby="toolsH"><div class="sidelbl"><span id="toolsH">Tools</span></div><div class="toolrow"><button type="button" class="nv tlnav" data-timeline' + (viewing && viewing.timeline ? ' aria-current="true"' : '') + ' title="Play back how your CV grew, year by year">' + icon('clock') + '<span class="t">Timeline</span></button>' +
+    '<button type="button" class="nv yrnav" data-year title="What you did in a year, to copy into an annual report">' + icon('calendar') + '<span class="t">Your year</span></button>' + tidyHtml() + '</div></div>';
+  if (!snaps.length) return tools;
   const shown = snapsAll || snaps.length <= 4 ? snaps : snaps.slice(0, 3);
-  return tl + tidyHtml() + '<div class="sidelbl"><span>Snapshots <span class="vcount">' + snaps.length + '</span></span></div><ul class="secs snaps">' +
+  return tools + '<div class="sidelbl"><span>Snapshots <span class="vcount">' + snaps.length + '</span></span></div><ul class="secs snaps">' +
     shown.map((x) => '<li><button type="button" class="nv snap" data-snap="' + escH(x.id) + '"' + (viewing && viewing.id === x.id ? ' aria-current="true"' : '') + ' title="' + escH(x.name + ', ' + fmtDate(x.date)) + '">' +
       icon('camera') + '<span class="t">' + escH(x.name) + '</span><span class="cnt">' + escH(fmtDate(x.date).replace(/,? \d{4}$/, (y) => (x.date.slice(0, 4) === today().slice(0, 4) ? '' : y))) + '</span></button></li>').join('') +
     (shown.length < snaps.length ? '<li><button type="button" class="nv snapmore" data-snapmore><span class="t">' + (snaps.length - shown.length) + ' more</span></button></li>' : '') + '</ul>';
@@ -880,6 +885,7 @@ function openTimeline() {
 function endTimeline() { timeline.close(); $('ws').classList.remove('snapview', 'tlview'); }
 $('side').addEventListener('click', (e) => { if (e.target.closest('[data-timeline]')) openTimeline(); });
 $('side').addEventListener('click', (e) => { const b = e.target.closest('[data-tidy]'); if (b) { if (viewing) closeSnap(); editor.deselect(); tidySheet.open(b); } });
+$('side').addEventListener('click', (e) => { const b = e.target.closest('[data-year]'); if (b && cv) { if (viewing) closeSnap(); editor.deselect(); yearSheet.open(b); } });
 // Escape closes the snapshot (after any open menu). Runs before the menus' own handler.
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && viewing && !sheetOpen() && !document.querySelector('.pop:not([hidden])') && !e.target.matches('input, textarea, select')) closeSnap(); }, true);
 

@@ -2,7 +2,7 @@
 // spotlight on one part of Vita at a time). Both open from the foot of the sidebar.
 // Keep FEATURES and TOUR_STEPS up to date as features come and go.
 
-import { icon } from './icons.js?v=2026-12-21.09';
+import { icon } from './icons.js?v=2026-12-22.01';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -33,7 +33,7 @@ export const FEATURES = [
     ['Talks', 'Each talk with its presentations: date, event, format, co-presenters, peer reviewed. Typing suggests talks and venues you’ve given before. Join two talks, or move a presentation to another. Print by date or by talk.', 'A talks section', 'mic', 'presentations conferences colloquium invited refereed'],
     ['Show and hide', 'The eye on a section or entry takes it out of the printed CV without deleting it; in the Edit column it fades.', 'The eye beside each row', 'eye', 'hide hidden leave out'],
     ['Find', 'Find a section or entry by any words in it, or by its badge: refereed, chapter, keynote.', 'Find, at the top of the sidebar', 'search', 'search filter'],
-    ['Check-up', 'Finds what could be tidied: forthcoming papers now out, missing DOIs and dates, chapters and journals in the wrong field, refereed work not marked. Each comes with a suggested fix.', 'Check-up, under Timeline in the sidebar', 'tidy', 'tidy clean fix missing doi date refereed crossref suggestions'],
+    ['Check-up', 'Finds what could be tidied: forthcoming papers now out, missing DOIs and dates, chapters and journals in the wrong field, refereed work not marked. Each comes with a suggested fix.', 'Check-up, under Tools in the sidebar', 'tidy', 'tidy clean fix missing doi date refereed crossref suggestions'],
     ['Undo and redo', 'Step back and forward through your changes.', '⌘Z and ⇧⌘Z; the arrows at the top', 'undo', 'redo'],
   ] },
   { area: 'Versions and snapshots', items: [
@@ -44,7 +44,8 @@ export const FEATURES = [
   { area: 'Look', items: [
     ['Style', 'Layouts (headings in the margin, ruled, and others), type and sizes, page size and margins, headings, the name block, dates, the running head and foot, and the accent colour. A section can have its own dates and headings. Save a style to a file to use it again or share it. Vita warns if a colour is too faint to read.', 'Style, at the top', 'sliders', 'layout font size margin heading colour accent header footer page'],
     ['Highlight recent work', 'Shade the entries from a period (as for a merit or tenure review): those begun, under way or added then, or ones you choose. Save periods to use again. While it’s on, the button and each highlighted entry in the lists show a dot of its colour.', 'Highlight recent, at the top', 'marker', 'merit review tenure period shade new'],
-    ['Timeline', 'Plays your CV back year by year, as it read at the end of each, with what was new. Export gives the CV as of the year shown.', 'Timeline, under the sections in the sidebar', 'clock', 'history past play year growth career'],
+    ['Your year', 'What your CV has for a calendar or academic year: papers, talks, grants, teaching, and what carried on. Untick what doesn’t belong, then copy it into an annual report or save it for Word.', 'Your year, under Tools in the sidebar', 'calendar', 'annual report year activity summary merit review copy'],
+    ['Timeline', 'Plays your CV back year by year, as it read at the end of each, with what was new. Export gives the CV as of the year shown.', 'Timeline, under Tools in the sidebar', 'clock', 'history past play year growth career'],
     ['When it went on your CV', 'Each entry keeps the day you added it. Put it right if it went on earlier; Highlight recent can go by it.', 'At the foot of an entry’s details › Change', 'calendar', 'date added history timeline when'],
     ['Light or dark', 'Settings sets Vita light, dark, or the same as your device; your CV’s page stays white, as it prints. Kept in this browser.', 'Settings, at the foot of the sidebar (⌘,)', 'gear', 'settings preferences dark mode light mode theme appearance night'],
     ['Account and signing out', 'Settings › Account says where your CVs are kept (Google Drive, and this CV’s file), and signs you out.', 'Settings › Account', 'person', 'sign out log out account google drive folder where'],

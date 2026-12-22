@@ -1279,7 +1279,6 @@ body.splashing { overflow: hidden; }
 .cfb span { font-weight: 400; font-size: 12.5px; color: var(--muted); }
 
 /* ---- the Timeline (timeline.js): the page as of a year, a slider under it, a panel beside it ---- */
-.nv.tlnav { width: 100%; flex: none; margin-top: 6px; }
 .ws.snapview.tlview:not(.styling) { grid-template-columns: 248px minmax(0, 1fr) 320px; }
 .ws.tlview > .inspgrip { display: none; }
 .ws.tlview .pagewrap .paper { zoom: var(--pz, .86); margin-top: 48px; }
@@ -1412,7 +1411,6 @@ body.splashing { overflow: hidden; }
 }
 
 /* ---- the check-up (tidysheet.js, 2026-12-21.07) ---- */
-.nv.tidynav { width: 100%; flex: none; } @media (min-width: 900px) { .nv.tidynav .cnt { margin-right: 24px; } }
 .sheet.tds { width: min(640px, 100%); }
 .tdstep { font-size: 12.5px; color: var(--muted); white-space: nowrap; }
 .tds .hint { margin: 0; min-height: 0; } .tds .hint:empty { display: none; }
@@ -1431,3 +1429,22 @@ body.splashing { overflow: hidden; }
 @media (pointer: coarse) { .tdmain.chk { min-height: 44px; } .tdmain.chk input { width: 20px; height: 20px; margin-top: 1px; } .tdsaid .linkish, .tdend .linkish { min-height: 44px; padding: 0 8px; } }
 .tds .shd { flex-wrap: nowrap; } .tds .shd h2 { flex: 1 1 0; }
 @media (max-width: 600px) { .tdacts .b.pri { order: -1; flex: 1 0 100%; justify-content: center; } .tdrow dl { grid-template-columns: minmax(0, 1fr); } .tdrow dd + dt { margin-top: 4px; } }
+
+/* ---- your year (yearsheet.js, 2026-12-22.01) ---- */
+.yrchk { color: var(--warn); }
+.yrs .sbody > * { flex-shrink: 0; }
+.yrpick { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; } .yrpick select { min-width: 120px; } .yrpick .chk { min-height: 30px; }
+.yrh { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 6px; font-size: 14px; } .yrh .chk { font-size: 14px; white-space: normal; }
+.yrs .tdrow { padding: 7px 0; } .yrsum { align-self: center; }
+@media (pointer: coarse) { .yrpick .chk, .yrh .chk { min-height: 44px; } .yrh .chk input { width: 20px; height: 20px; } }
+
+/* ---- the sidebar's tools: a card of their own, apart from the sections (main.js: snapsHtml) ---- */
+.tools { margin-top: 14px; border-top: 1px solid var(--line2); }
+.toolrow { background: var(--bg); box-shadow: 0 0 0 1px var(--line2); border-radius: 9px; overflow: hidden; }   /* (a shadow, not a border: the icons stay in line with the rest) */
+.toolrow .nv { width: 100%; border-radius: 0; }
+.toolrow .nv + .nv { box-shadow: 0 -1px 0 var(--line); }
+.toolrow .nv .ic { color: var(--accent); }
+.toolrow .nv .t { font-weight: 500; }
+.toolrow .nv .cnt { min-width: 18px; padding: 0 5px; border-radius: 9px; background: var(--accent); color: var(--accent-ink); font-size: 11px; font-weight: 600; line-height: 18px; text-align: center; }
+.toolrow .nv:focus-visible { outline-offset: -2px; }
+@media (min-width: 900px) { .ws.rail:not(.peek) > .side .toolrow { width: 32px; } }
