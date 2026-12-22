@@ -16,7 +16,7 @@
 // added (YYYY-MM-DD, when it went on the CV; with about or via, see history.js) and statusAt (YYYY-MM, when a reference's status changed).
 // cv.highlight = { on, from: 'YYYY-MM', to: 'YYYY-MM', mode: 'started'|'active'|'added'|'picked', saved: [{name, from, to, mode}] }
 // ('picked': no date range, only entries highlighted by hand.)
-import { upgradeStyle } from './cvstyle.js?v=2026-12-21.07';
+import { upgradeStyle } from './cvstyle.js?v=2026-12-21.08';
 
 export const KINDS = {
   text: { label: 'Paragraph', fields: ['text'] },
@@ -166,6 +166,14 @@ export function dateKey(item) {
 
 export function sortNewestFirst(items) {
   return items.map((it, i) => [it, i]).sort((a, b) => dateKey(b[0]) - dateKey(a[0]) || a[1] - b[1]).map((x) => x[0]);
+}
+
+// The same within each group and subgroup, whose own order stays (a sort across them would break
+// their runs up, and print a heading several times).
+export function sortInGroups(items) {
+  const at = new Map(), key = (it, sub) => (it.group || '') + (sub ? '\u0001' + (it.subgroup || '') : '');
+  for (const it of items) for (const k of ['g' + key(it), 's' + key(it, true)]) if (!at.has(k)) at.set(k, at.size);
+  return sortNewestFirst(items).map((it, i) => [it, i]).sort(([a, i], [b, j]) => at.get('g' + key(a)) - at.get('g' + key(b)) || at.get('s' + key(a, true)) - at.get('s' + key(b, true)) || i - j).map((x) => x[0]);
 }
 
 export function blankItem(kind, like) {

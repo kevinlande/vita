@@ -4,10 +4,11 @@
 // In the file:  cv.tidy = { no: ['doi:<id>', …], looked: { 'out:<id>': '2026-12-21' } }
 //   no: not to be asked again; looked: asked Crossref then and it knew nothing (asked again later).
 
-import { splitVenue, pubVenue, sortNewestFirst, dashDate } from './model.js?v=2026-12-21.07';
-import { splitDate, applyParts } from './parts.js?v=2026-12-21.07';
-import { crossrefWork, crossrefSearch, changesFor, toRef, normDoi } from './orcid.js?v=2026-12-21.07';
-import { toPlain } from './text.js?v=2026-12-21.07';
+import { splitVenue, pubVenue, sortInGroups, dashDate } from './model.js?v=2026-12-21.08';
+import { splitDate, applyParts } from './parts.js?v=2026-12-21.08';
+import { crossrefWork, crossrefSearch, changesFor, toRef, normDoi } from './orcid.js?v=2026-12-21.08';
+import { toPlain } from './text.js?v=2026-12-21.08';
+import { placeByType, placeByStage } from './bytype.js?v=2026-12-21.08';
 
 const str = (x) => String(x ?? '').trim();
 const AGAIN = 90;   // days before Crossref is asked about the same thing again
@@ -82,6 +83,10 @@ export const setAside = (cv) => (cv.tidy ? (cv.tidy.no || []).length : 0);
 
 // Put a row's answer in the CV. value: the date typed, for a date; the changes found, for a look-up.
 export function fix(kind, r, value) {
+  put(kind, r, value);
+  if (r.s.byType) (kind === 'chapter' || (kind === 'refereed' && r.s.byType.mode === 'refereed') ? placeByType : placeByStage)(r.s, r.it);
+}
+function put(kind, r, value) {
   const { s, it, ev, to } = r;
   if (kind === 'chapter' || kind === 'journal') { for (const k of Object.keys(it)) if (!(k in to)) delete it[k]; Object.assign(it, to); return; }
   if (kind === 'refereed') { it.refereed = true; return; }
@@ -90,7 +95,7 @@ export function fix(kind, r, value) {
     if (ev) { ev.date = d; return; }
     if (s.kind === 'publications') it.year = d;
     else { it.date = d; if (it.parts) { const { from, to: end, now, ...rest } = it.parts; it.parts = { ...rest, ...splitDate(d) }; applyParts(it, s); } }
-    if (s.keepDate) s.items = sortNewestFirst(s.items);
+    if (s.keepDate) s.items = sortInGroups(s.items);
     return;
   }
   // (A new venue replaces the journal and volume both.)

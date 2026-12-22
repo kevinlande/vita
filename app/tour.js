@@ -2,7 +2,7 @@
 // spotlight on one part of Vita at a time). Both open from the foot of the sidebar.
 // Keep FEATURES and TOUR_STEPS up to date as features come and go.
 
-import { icon } from './icons.js?v=2026-12-21.07';
+import { icon } from './icons.js?v=2026-12-21.08';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -20,6 +20,7 @@ export const FEATURES = [
     ['Add, from anywhere', 'Choose a section and the entry goes in it, from the entries or the page. A new publication starts with a box to paste its citation or DOI into; the fields fill themselves in.', '+ Add at the top (N)', 'plus', 'new entry publication talk paste citation shortcut'],
     ['Sidebar as a rail', 'Fold the sidebar to its icons with the sidebar icon at its top (or ⌘\\), to give the entries more room. Rest the pointer on the rail and it opens over the entries, to pick or reorder sections; it closes when you leave. Click the icon again to keep it open.', 'The icon at the top of the sidebar', 'rail', 'collapse fold hide sidebar icons peek dock'],
     ['Publication types', 'Chapters, books and edited volumes get their own fields (editors, book, publisher, pages). Mark refereed work, and student co-authors with †.', 'A publication’s details › Type', 'book', 'type chapter book edited volume conference review refereed peer-reviewed student co-author dagger publisher editors'],
+    ['Group by type', 'Headings in a publications section for journal articles, book chapters, books and so on, with refereed articles apart if you like. Entries go under the right one as their type changes.', 'Add ▾ by a publications section’s name; its settings › Headings', 'group', 'publications headings categories refereed articles chapters books order'],
     ['Entry fields', 'Posts, degrees and grants can be written in fields (position, institution, dates from and to…), still printed as one line. Older entries can be split into them.', 'An entry in Employment, Education or Grants; or a section’s settings', 'sliders', 'fields position institution degree grant funder amount start end dates split structured'],
     ['Fit to a form', 'For grant and job forms: a version can show only work from a chosen year on, and warn when it runs past a page limit.', 'The version’s menu › Fit to a form…', 'sliders', 'grant form recent last 5 years page limit since date filter'],
     ['Keep in date order', 'A section of dated entries or publications can stay newest first: an entry moves to its place once its date is filled in. On for new sections.', 'A section’s settings (the sliders by its name) › Order', 'sort', 'date order sort newest chronological'],

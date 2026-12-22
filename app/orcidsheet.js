@@ -2,16 +2,18 @@
 // CV (tick); "Not mine" hides a work for good. Add and update applies the ticked ones as one
 // change (Undo takes it back). The checking itself is in orcid.js.
 
-import { checkOrcid, guessSection, orcidOk } from './orcid.js?v=2026-12-21.07';
-import { newId, today, splitVenue } from './model.js?v=2026-12-21.07';
-import { formatPubStyled, resolveStyle } from './cvstyle.js?v=2026-12-21.07';
-import { toHtml, toPlain } from './text.js?v=2026-12-21.07';
+import { checkOrcid, guessSection, orcidOk } from './orcid.js?v=2026-12-21.08';
+import { newId, today, splitVenue } from './model.js?v=2026-12-21.08';
+import { placeByType, placeByStage, hasHeads } from './bytype.js?v=2026-12-21.08';
+import { formatPubStyled, resolveStyle } from './cvstyle.js?v=2026-12-21.08';
+import { toHtml, toPlain } from './text.js?v=2026-12-21.08';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const LABEL = { doi: 'DOI', year: 'Year', venue: 'Venue', status: 'Status' };
 
 // Where a new reference goes in its section: above the first dated one that's older.
 function insertAt(s, ref) {
+  if (hasHeads(s)) return 0;   // (above the first heading, not in the middle of a group)
   const y = /^\d{4}/.test(ref.year) ? +ref.year.slice(0, 4) : Infinity;
   const i = s.items.findIndex((it) => /^\d{4}/.test(it.year || '') && +it.year.slice(0, 4) <= y);
   return i < 0 ? s.items.length : i;
@@ -69,7 +71,7 @@ export function makeOrcidSheet(root, { getCv, change, announce, render, toDetail
       if (!li.querySelector('[data-pick]').checked) return;
       const a = found.added[+li.dataset.new], s = cv.sections.find((x) => x.id === li.querySelector('[data-sec]').value); if (!s) return;
       const it = { id: newId(), added: today(), ...splitVenue(a.ref) };
-      s.items.splice(insertAt(s, it), 0, it); added++;
+      s.items.splice(insertAt(s, it), 0, it); placeByType(s, it); added++;
     });
     root.querySelectorAll('[data-chg]').forEach((li) => {
       if (!li.querySelector('[data-pick]').checked) return;
@@ -79,7 +81,7 @@ export function makeOrcidSheet(root, { getCv, change, announce, render, toDetail
         if (k === 'venue') { delete c.it.journal; Object.assign(c.it, splitVenue({ venue: now })); continue; }
         if (now) c.it[k] = now; else delete c.it[k];
       }
-      updated++;
+      placeByStage(c.s, c.it); updated++;
     });
     if (!added && !updated) { announce('Nothing is ticked.'); return; }
     change([added && 'Added ' + added + ' from ORCID', updated && 'Updated ' + updated].filter(Boolean).join('; '));

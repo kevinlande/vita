@@ -5,18 +5,19 @@
 //   inspector - the fields of whatever is selected, or a form (add a presentation, settings)
 // The same selection drives click-to-edit on the page view (main.js).
 
-import { dashDate, KINDS, formatPub, blankItem, newId, slug, sortNewestFirst, eventsByDate, sinceOut, isLit, lastKey, today, inlineSep, splitInlineSection, secTitle } from './model.js?v=2026-12-21.07';
-import { toPlain, toHtml } from './text.js?v=2026-12-21.07';
-import { parsePub } from './importtex.js?v=2026-12-21.07';
-import { cleanOrcid, crossrefWork, toRef, normDoi, authorList } from './orcid.js?v=2026-12-21.07';
-import { knownKind } from './importfind.js?v=2026-12-21.07';
-import { icon, KIND_ICON } from './icons.js?v=2026-12-21.07';
-import { currentVersion, inVersion, setIn, talkIn, counts, isFirst } from './versions.js?v=2026-12-21.07';
-import { runAt, places, moveTo, stepItem, stepRun, drop } from './groups.js?v=2026-12-21.07';
-import { FIELDSETS, MORE, fieldsetOf, applyParts, splitEntry } from './parts.js?v=2026-12-21.07';
-import { addedText, setAdded } from './history.js?v=2026-12-21.07';
-import { pubLine, matchText, countOf, eventsFound, foundIn, marked, badgesHtml } from './rows.js?v=2026-12-21.07';
-import { PUB_TYPES, inBook, isBook, authorMatches, formatPubStyled } from './cvstyle.js?v=2026-12-21.07';
+import { dashDate, KINDS, formatPub, blankItem, newId, slug, sortNewestFirst, sortInGroups, eventsByDate, sinceOut, isLit, lastKey, today, inlineSep, splitInlineSection, secTitle } from './model.js?v=2026-12-21.08';
+import { toPlain, toHtml } from './text.js?v=2026-12-21.08';
+import { parsePub } from './importtex.js?v=2026-12-21.08';
+import { cleanOrcid, crossrefWork, toRef, normDoi, authorList } from './orcid.js?v=2026-12-21.08';
+import { knownKind } from './importfind.js?v=2026-12-21.08';
+import { icon, KIND_ICON } from './icons.js?v=2026-12-21.08';
+import { currentVersion, inVersion, setIn, talkIn, counts, isFirst } from './versions.js?v=2026-12-21.08';
+import { runAt, places, moveTo, stepItem, stepRun, drop } from './groups.js?v=2026-12-21.08';
+import { headMode, setHeads, placeByType, placeByStage, typeFromHead, headRenamed } from './bytype.js?v=2026-12-21.08';
+import { FIELDSETS, MORE, fieldsetOf, applyParts, splitEntry } from './parts.js?v=2026-12-21.08';
+import { addedText, setAdded } from './history.js?v=2026-12-21.08';
+import { pubLine, matchText, countOf, eventsFound, foundIn, marked, badgesHtml } from './rows.js?v=2026-12-21.08';
+import { PUB_TYPES, inBook, isBook, authorMatches, formatPubStyled } from './cvstyle.js?v=2026-12-21.08';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const LABELS = {
@@ -375,7 +376,8 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
     const grp = toPlain((it ? it.group : items.length ? items[items.length - 1].group : '') || '');
     return '<div class="addmenu" role="menu" aria-label="Add to ' + esc(title) + '">' +
       mi('am-entry', 'entry', 'Entry', s.keepDate ? 'In its place by date, once it has one' : it ? 'After the selected entry' : 'At the top of ' + title) + '<div class="amsep" role="separator"></div>' +
-      mi('am-group', 'group', 'Group', 'A bold heading with entries under it, e.g. Degrees') +
+      (s.kind === 'publications' && !s.byType && items.length > 1 ? mi('am-type', 'sort', 'Group by type', 'Headings for articles, chapters, books…' + (items.some((x) => x.group) ? ' in place of these' : '')) : '') +
+      mi('am-group', 'group', 'Group', 'A bold heading with entries under it, e.g. ' + (s.kind === 'publications' ? 'Translations' : 'Degrees')) +
       mi('am-sub', 'subgroup', 'Subgroup', it ? 'An italic heading over the selected entry' + (grp ? ' in ' + grp : '') : grp ? 'An italic heading at the end of ' + grp : 'An italic heading over entries') + '</div>';
   }
   function namingRow() {
@@ -395,7 +397,9 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
   }
   function addEntryAt(s, at, like) {
     const n = blankItem(s.kind, like);
-    s.items.splice(at, 0, n); change(); setSel({ t: 'item', sec: s.id, id: n.id }); cur = s.id; isNew(n, s);
+    s.items.splice(at, 0, n);
+    if (s.byType) { if (at) typeFromHead(s, n); else { placeByType(s, n); at = idxOf(s, n.id); } }
+    change(); setSel({ t: 'item', sec: s.id, id: n.id }); cur = s.id; isNew(n, s);
     spyOff = true; render();
     if (at === 0) { const el = list.querySelector('#ls-' + CSS.escape(s.id)); if (el && el.getBoundingClientRect().top < list.getBoundingClientRect().top) scrollToSec(s.id); }
     else showRow(n.id);
@@ -423,6 +427,7 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
     const name = input.value.trim(), i = idxOf(s, r.first), k = r.lvl === 'g' ? 'group' : 'subgroup';
     if (i >= 0 && name !== (s.items[i][k] || '')) {
       const [a, b] = runAt(s.items, i, r.lvl);
+      if (r.lvl === 'g') headRenamed(s, s.items[i].group, name);
       for (let j = a; j < b; j++) { if (name) s.items[j][k] = name; else delete s.items[j][k]; }
       change(name ? 'Renamed to ' + name : 'Removed the heading');
     }
@@ -497,6 +502,16 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
   const orderSeg = (s) => '<span class="seg" role="group" aria-label="Print talks">' +
     '<button type="button" data-act="order" data-order="date" aria-pressed="' + (s.order !== 'talk') + '">By date</button>' +
     '<button type="button" data-act="order" data-order="talk" aria-pressed="' + (s.order === 'talk') + '">By talk</button></span>';
+  // A publications section's headings: by type (bytype.js), by hand, or none.
+  function headsSetting(s, cv) {
+    const m = headMode(s), opt = (k, l) => '<option value="' + k + '"' + (k === m ? ' selected' : '') + '>' + l + '</option>';
+    const by = m === 'type' || m === 'refereed';
+    return '<div class="fld"><label for="hd-' + esc(s.id) + '">Headings</label><select id="hd-' + esc(s.id) + '" data-s="byType" aria-describedby="hdh-' + esc(s.id) + '">' + opt('none', 'None') +
+      (m === 'none' ? '' : opt('own', by ? 'As they are, not following the type' : 'Your own')) + opt('type', 'By type') + opt('refereed', 'By type, refereed articles apart') + '</select>' +
+      '<p class="hint" id="hdh-' + esc(s.id) + '">' + (by ? 'An entry goes under its heading by its Type' + (m === 'refereed' ? ' and Refereed tick' : '') + '. In the list, click a heading to rename it, or drag it to change the order.'
+        : m === 'own' ? 'By type would replace the headings you have. Undo brings them back.' : 'By type adds headings such as Journal articles and Book chapters.') +
+      (cv.versions.length > 1 ? ' Headings are the same in every version.' : '') + '</p></div>';
+  }
   function settingsForm(s) {
     const cv = getCv(), own = where && !isFirst(cv), firstName = () => cv.versions[0].name;
     const kinds = Object.entries(KINDS).map(([k, v]) => '<option value="' + k + '"' + (k === s.kind ? ' selected' : '') + '>' + v.label + '</option>').join('');
@@ -508,7 +523,7 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
       '<label class="fld"><span>Note under the title</span><input type="text" data-s="note" value="' + esc(s.note || '') + '"></label>' +
       '<div class="two"><label class="fld"><span>Kind</span><select data-s="kind"' + (s.kind === 'talks' ? ' disabled' : '') + '>' + kinds + '</select></label>' +
       (s.kind === 'entries' ? '<label class="fld"><span>Date column</span><select data-s="dateWidth"><option value="">Narrow</option><option value="60"' + (s.dateWidth === 60 ? ' selected' : '') + '>Wide, indented</option></select></label>' : '') + '</div>' +
-      (s.kind === 'entries' ? fieldsSetting(s) : '') +
+      (s.kind === 'entries' ? fieldsSetting(s) : '') + (s.kind === 'publications' && groupable(s) ? headsSetting(s, cv) : '') +
       '<label class="chk"><input type="checkbox" data-s="columns"' + (s.columns ? ' checked' : '') + '> Two columns</label>' +
       // (Its header has this too, except on a phone.)
       (s.kind === 'talks' ? '<div class="fld"><span>Print talks</span>' + orderSeg(s) + '</div>' : '') +
@@ -815,11 +830,20 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
       e.target.value = dashDate(e.target.value); e.target.dispatchEvent(new Event('input', { bubbles: true }));
     }
     const t = e.target; const s = secOf(t); if (!s) return;
+    // A year or status that takes a publication out of (or into) Work in progress.
+    if (s.byType && (t.dataset.f === 'year' || t.dataset.f === 'status')) {
+      const it = itemOf(t, s), under = it && placeByStage(s, it);
+      if (under) { change('Moved under ' + toPlain(under)); render(); showRow(it.id); }
+    }
     if (t.matches('[data-added]')) { const r = resolve(), x = r.item || r.ev; if (x && x.added !== t.value && setAdded(x, t.value, today())) change(); return; }   // (no redraw: the date may be half typed)
     if (t.dataset.f === 'in') {
       const it = itemOf(t, s); if (!it) return;
       const [g, sg] = t.value.split('\u0001'); moveTo(s.items, it.id, g, sg);
       change('Moved to ' + ([g, sg].filter(Boolean).map(toPlain).join(' › ') || 'no group')); refocus = '#insp [data-f="in"]'; render(); showRow(it.id); return;
+    }
+    if (t.dataset.s === 'byType') {
+      setHeads(s, t.value); change({ none: 'Took the headings off', own: 'Headings stay as they are', type: 'Grouped by type', refereed: 'Grouped by type' }[t.value]);
+      refocus = '#insp [data-s="byType"]'; render(); return;
     }
     if (t.dataset.s === 'kind') { convertKind(s, t.value); change(); render(); return; }
     if (t.dataset.s === 'dateWidth') { if (t.value) s.dateWidth = 60; else delete s.dateWidth; change(); return; }
@@ -829,12 +853,16 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
       if (t.value) it.type = t.value; else delete it.type;
       if (inBook(it) && !it.book && it.journal) { it.book = it.journal; delete it.journal; }   // (the "journal" was the book)
       if (!inBook(it) && !isBook(it) && !it.journal && it.book) { it.journal = it.book; delete it.book; }
-      change(PUB_TYPES.find(([k]) => k === (it.type || ''))[1]); refocus = '#insp [data-f="type"]'; render(); return;
+      const under = placeByType(s, it), l = PUB_TYPES.find(([k]) => k === (it.type || ''))[1];
+      change(under ? 'Moved under ' + toPlain(under) : l); refocus = '#insp [data-f="type"]'; render(); if (under) showRow(it.id); return;
     }
     if (t.dataset.f === 'refereed') {
       const it = itemOf(t, s); if (!it) return;
       if (t.checked) it.refereed = true; else delete it.refereed;
-      change(t.checked ? 'Refereed' : 'Not refereed'); renderSoon(); return;
+      const under = s.byType && s.byType.mode === 'refereed' ? placeByType(s, it) : null;
+      change((t.checked ? 'Refereed' : 'Not refereed') + (under ? ', moved under ' + toPlain(under) : ''));
+      if (under) { refocus = '#insp [data-f="refereed"]'; render(); showRow(it.id); } else renderSoon();
+      return;
     }
     if (t.dataset.stu) {
       const it = itemOf(t, s); if (!it) return;
@@ -850,25 +878,25 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
       it.parts = it.parts || {};
       if (t.checked) it.parts.now = true; else delete it.parts.now;
       applyParts(it, s); change(); refocus = '#insp [data-pt="now"]';
-      if (s.keepDate) s.items = sortNewestFirst(s.items);
+      if (s.keepDate) s.items = sortInGroups(s.items);
       render(); showRow(it.id); return;
     }
     // A start or end date changed, in a section kept in date order: the entry moves to its place.
     if ((t.dataset.pt === 'from' || t.dataset.pt === 'to') && s.keepDate) {
       const it = itemOf(t, s), was = s.items.map((x) => x.id).join();
-      s.items = sortNewestFirst(s.items);
+      s.items = sortInGroups(s.items);
       if (it && s.items.map((x) => x.id).join() !== was) { change(); render(); showRow(it.id); announce('Moved to its place by date'); }
       return;
     }
     if (t.dataset.s === 'columns') { if (t.checked) s.columns = 2; else delete s.columns; change(); return; }
     if (t.dataset.s === 'keepDate') {
-      if (t.checked) { s.keepDate = true; s.items = sortNewestFirst(s.items); } else delete s.keepDate;
+      if (t.checked) { s.keepDate = true; s.items = sortInGroups(s.items); } else delete s.keepDate;
       change(t.checked ? 'Kept in date order' : 'Ordered by hand'); refocus = '#insp [data-s="keepDate"]'; render(); return;
     }
     // A date filled in, in a section kept in date order: the entry moves to its place.
     if ((t.dataset.f === 'date' || t.dataset.f === 'year') && s.keepDate) {
       const it = itemOf(t, s), was = s.items.map((x) => x.id).join();
-      s.items = sortNewestFirst(s.items);
+      s.items = sortInGroups(s.items);
       if (it && s.items.map((x) => x.id).join() !== was) { change(); render(); showRow(it.id); announce('Moved to its place by date'); }
     }
     if (t.dataset.s === 'inline') { if (t.checked) { s.inline = true; delete s.columns; } else { delete s.inline; delete s.sep; } change(); render(); return; }
@@ -929,6 +957,7 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
           if (more.length) { change('Filled ' + more.join(', ') + ' from Crossref'); render(); }
         }).catch(() => {});
         if (!filled.length && !doi) { hint.textContent = 'Couldn’t read that as a reference. Try “Authors (Year). Title. *Journal*…”, or paste just the DOI.'; return; }
+        if (filled.length) placeByStage(r.s, it);
         if (filled.length) { change('Filled ' + filled.join(', ') + ' from the citation'); refocus = '#insp [data-act="paste-fill"]'; render(); }
         if (it.doi && ['authors', 'year', 'title', 'venue'].some((k) => !String(it[k] || '').trim())) { insp.querySelector('#h-paste') && (insp.querySelector('#h-paste').textContent = 'Asking Crossref for the rest…'); viaDoi(); }
         else if (!filled.length) hint.textContent = 'Nothing to fill: those fields aren’t empty.';
@@ -945,7 +974,7 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
           const kind = /chapter|book-part|reference-entry/.test(m.type) ? 'chapter' : m.type === 'proceedings-article' ? 'conference'
             : /^(book|monograph)$/.test(m.type) ? 'book' : m.type === 'edited-book' ? 'edited' : '';
           if (kind && (!it.type || it.type === kind) && !String(it.venue || '').trim() && !it.journal) {
-            if (!it.type) { it.type = kind; filled.push('type'); }
+            if (!it.type) { it.type = kind; filled.push('type'); placeByType(r.s, it); }
             const eds = (m.editors || []).map((x) => (x.given ? x.given.split(/\s+/).map((w) => w[0] + '.').join(' ') + ' ' : '') + x.family);
             const got = { editors: eds.length > 2 ? eds.slice(0, -1).join(', ') + ', & ' + eds[eds.length - 1] : eds.join(' & '), book: inBook(it) ? m.container : '', pages: String(m.page || '').replace(/(\d)\s*[-–—]\s*(\d)/g, '$1–$2'), publisher: m.publisher };
             for (const k of inBook(it) ? ['editors', 'book', 'pages', 'publisher'] : ['publisher']) if (got[k] && !String(it[k] || '').trim()) { it[k] = got[k]; filled.push(LABELS[k].toLowerCase()); }
@@ -1056,6 +1085,7 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
         if (si >= 0) addEntryAt(s, si + 1, s.items[si]); else addEntryAt(s, 0, s.items[0]);
         return;
       }
+      case 'am-type': addMenu = null; setHeads(s, 'type'); change('Grouped by type'); setSel({ t: 'settings', sec: s.id }); refocus = '#insp [data-s="byType"]'; render(); scrollToSec(s.id); return;
       case 'am-group': {
         addMenu = null; const si = selIndex(s); let before = null;
         if (si >= 0) { const [, e2] = runAt(s.items, si, 'g'); before = s.items[e2] ? s.items[e2].id : null; }
@@ -1140,7 +1170,7 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
         render(); return;
       }
       case 'sort':
-        if (s.kind === 'talks') s.items.sort((a, c) => lastKey(c) - lastKey(a)); else s.items = sortNewestFirst(s.items);
+        if (s.kind === 'talks') s.items.sort((a, c) => lastKey(c) - lastKey(a)); else s.items = sortInGroups(s.items);
         refocus = '#insp [data-act="sort"]'; change('Sorted'); render(); return;
       case 'order': s.order = b.dataset.order; change(); render(); return;
       case 'merge': {
@@ -1385,6 +1415,7 @@ function convertKind(s, kind) {
   // An AOS-like paragraph made a list: one entry each, still on one line.
   if (from === 'text' && kind === 'list') { const t = s.title; s.title = 'AOS'; const done = splitInlineSection(s); s.title = t; if (done) return; }
   if (kind !== 'list') { delete s.inline; delete s.sep; }
+  delete s.byType;   // (its headings stay)
   s.kind = kind;
   s.items = s.items.map((it) => {
     const n = blankItem(kind, it); n.id = it.id; delete n.added; if (it.added) n.added = it.added;
