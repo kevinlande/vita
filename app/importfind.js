@@ -13,10 +13,11 @@
 // as: name | contact | title | heading | dated | entry | ref | talk | group | joined |
 //     unplaced | dropped
 
-import { EMAIL, URL, bareUrl, contactParts, contactPart, takePronouns } from './importcontact.js?v=2026-12-22.10';
-import { fieldsetOf } from './parts.js?v=2026-12-22.10';
-import { newId, slug, upgrade, splitVenue, citeForm } from './model.js?v=2026-12-22.10';
-import { parsePub } from './importtex.js?v=2026-12-22.10';
+import { EMAIL, URL, bareUrl, contactParts, contactPart, takePronouns } from './importcontact.js?v=2026-12-22.11';
+import { fieldsetOf } from './parts.js?v=2026-12-22.11';
+import { newId, slug, upgrade, splitVenue, citeForm } from './model.js?v=2026-12-22.11';
+import { parsePub } from './importtex.js?v=2026-12-22.11';
+import { readRef, readTail } from './readref.js?v=2026-12-22.11';
 
 export const plain = (md) => String(md || '').replace(/\\([*\[\]\\])/g, '$1').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/\*+/g, '').replace(/\s+/g, ' ').trim();
 const unbold = (md) => String(md || '').replace(/^\*\*([\s\S]*)\*\*$/, '$1').replace(/\*\*/g, '').trim();
@@ -157,14 +158,28 @@ function cutPlain(md, fromStart, fromEnd) {
 // ---- references ----------------------------------------------------------------------
 // Chicago: "Lande, Kevin J. 2024. “Title.” *Journal* 39 (4): 518–39."
 // Title first: "“Title.” *Journal* (2024) (with J. Beck)" or "Title. *Journal*, 2024."
+// First as this file reads them (APA, Chicago, title or year first, with their italics); what that
+// can't read, or reads only in part, goes to readref.js (Vancouver, Harvard, IEEE, MLA, Nature, plain text).
 export function parseRef(md) {
+  const a = readOld(md);
+  // The list of authors ran on into the title ("and Lindqvist, M. (2023) …", "*, Okafor, J. …").
+  const cut = a && a.authors && /^(?:and\s|&|et al|[*†‡,;]|\\\*)/.test(a.title);
+  // "Ecology 102(3): 33–40", with no italics: the journal, and the rest.
+  if (a && !cut && !a.journal && a.venue && !/[*\[]/.test(a.venue)) { const v = readTail(a.venue); if (v && !/\w/.test(v.rest)) { a.journal = v.journal; a.venue = v.venue; } }
+  if (a && !cut && (a.journal || a.type || (a.venue && /\*|^In /.test(a.venue)) || a.status || !a.authors)) return a;
+  const b = readRef(md);
+  if (cut) return b;
+  if (!a) return b;
+  return b && (b.journal || b.type) && !a.note ? { ...b, ...(a.doi && !b.doi ? { doi: a.doi } : {}) } : a;
+}
+function readOld(md) {
   // Marks before a reference (†, ‡, a star for a student co-author) are not part of it.
   const t = String(md).trim().replace(/^(?:[†‡§¶°]|\\\*)+\s*/, '');
   // The year first, the CV's owner as the only author left out: "2025 Between Perception and
   // Thought. *Phil & Phen Research*, 110(1)" or "2023 Perceptual Noise. w/ W. Languedoc. *Analysis*".
   const yf = /^((?:19|20)\d\d[a-z]?|Forthcoming|In press|In prep(?:aration)?|Under review)\.?\s+(?![–—-])(.+)$/i.exec(t);
   if (yf && !/^\(?(?:19|20)\d\d/.test(yf[2])) {
-    const r = parseRef(yf[2]);
+    const r = readOld(yf[2]);
     if (r && r.title && !r.year) return { ...r, year: yf[1] };
     let rest = yf[2], note = '';
     // "Numbers and New Directions, w/ S. Clarke. *BBS*": the co-authors after the title, first.
@@ -242,7 +257,7 @@ function parseTalk(md, date) {
 
 // ---- the finder ----------------------------------------------------------------------
 export function findCv(lines, fix = {}) {
-  const F = { head: {}, drop: {}, join: {}, put: {}, kind: {}, out: {}, title: {}, ...fix };
+  const F = { head: {}, drop: {}, join: {}, put: {}, kind: {}, out: {}, title: {}, ref: {}, ...fix };
   const L = lines.map((l) => ({ ...l, p: plain(l.cols ? l.cols.join(' ') : l.text) }));
   const info = L.map(() => ({ as: '' }));
 
@@ -427,10 +442,13 @@ export function findCv(lines, fix = {}) {
   person.address = [...new Set(person.address.map((a) => a.replace(/^[\s·|•,]+|[\s·|•,]+$/g, '')))].filter((a) => a && a !== person.name && !/^(curriculum vitae|cv|résumé|resume)$/i.test(a));
   const cv = upgrade({ version: 1, person, sections: cvSecs });
   delete cv.style;   // (a file brings none: it takes the CV's it's opened beside, or the usual one)
+  // References that couldn't be read: whole in the title, with no authors or year.
+  const inPubs = new Set(out.filter((s) => s.kind === 'publications').map((s) => s.key));
+  const unread = L.map((_, i) => i).filter((i) => info[i].whole && info[i].as === 'entry' && inPubs.has(info[i].sec));
   for (const s of sections) delete s.items;
   const placed = L.filter((_, i) => info[i].as && !['dropped', 'unplaced'].includes(info[i].as)).length;
   return {
-    cv, lines: info, sections, unplaced,
+    cv, lines: info, sections, unplaced, unread,
     counts: { sections: out.length, entries: out.reduce((a, s) => a + s.n, 0), unplaced: unplaced.length, placed },
   };
 }
@@ -474,6 +492,7 @@ function build(s, kind, info, F) {
   const items = [];
   let group = '', subgroup = '', last = null, lastLine = null, talkTitle = null;
   const listDate = new Map();   // a list entry's date, put at its end
+  const first = new Map();  // a reference -> its first line
   const raws = new Map();   // a reference's whole text, to read again when a line is joined to it
   // Dates after the text ("…, 2019–21"): an undated line starts the next entry, whose date
   // comes at the end of its last line.
@@ -503,7 +522,8 @@ function build(s, kind, info, F) {
       if (raws.has(last)) {
         // A reference wrapped over lines: read it again, whole.
         const whole = joinText(raws.get(last), add);
-        const r = parseRef(whole);
+        const at = first.get(last), r = F.ref[at] || parseRef(whole);
+        info[at].whole = whole; if (r && info[at].as === 'entry') info[at].as = 'ref'; else if (!r && info[at].as === 'ref') info[at].as = 'entry';
         const keep = { group: last.group, subgroup: last.subgroup };
         for (const k of Object.keys(last)) delete last[k];
         Object.assign(last, r || { authors: '', year: splitDate({ text: whole }).date || '', title: whole, venue: '' });
@@ -530,11 +550,11 @@ function build(s, kind, info, F) {
         raws.set(last, raws.get(last) + ' ' + text.trim());   // (read again whole if a wrapped line follows)
         mark(i, 'joined'); lastLine = l; continue;
       }
-      const r = parseRef(text);
+      const r = F.ref[i] ? { ...F.ref[i] } : parseRef(text);
       const it = r || { authors: '', year: splitDate({ text }).date || '', title: text, venue: '' };
       if (group) it.group = group;
       if (subgroup) it.subgroup = subgroup;
-      raws.set(it, text);
+      raws.set(it, text); first.set(it, i); info[i].whole = text;
       items.push(last = it); if (!asHeadLine) mark(i, r ? 'ref' : 'entry', it.year); lastLine = l; continue;
     }
     const { date, text, more, raw, own } = splitDate(l);

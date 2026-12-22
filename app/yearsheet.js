@@ -1,10 +1,10 @@
 // The "Your year" sheet: pick a year, untick what doesn't belong, copy the rest (or save it for Word).
 // What happened in a year is worked out in year.js.
 
-import { period, periodNow, yearOf, yearsIn, lineOf, asText, asCv } from './year.js?v=2026-12-22.10';
-import { thisMonth } from './model.js?v=2026-12-22.10';
-import { toHtml, toPlain } from './text.js?v=2026-12-22.10';
-import { icon } from './icons.js?v=2026-12-22.10';
+import { period, periodNow, yearOf, yearsIn, lineOf, asText, asCv } from './year.js?v=2026-12-22.11';
+import { thisMonth } from './model.js?v=2026-12-22.11';
+import { toHtml, toPlain } from './text.js?v=2026-12-22.11';
+import { icon } from './icons.js?v=2026-12-22.11';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const noLinks = (h) => h.replace(/<a [^>]*>/g, '<span>').replace(/<\/a>/g, '</span>');   // (a click on a line ticks it)

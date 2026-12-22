@@ -5,20 +5,20 @@
 //   inspector - the fields of whatever is selected, or a form (add a presentation, settings)
 // The same selection drives click-to-edit on the page view (main.js).
 
-import { citeForm, splitVenue, dashDate, KINDS, formatPub, blankItem, newId, slug, sortNewestFirst, sortInGroups, eventsByDate, sinceOut, isLit, lastKey, today, inlineSep, splitInlineSection, secTitle } from './model.js?v=2026-12-22.10';
-import { toPlain, toHtml } from './text.js?v=2026-12-22.10';
-import { parsePub } from './importtex.js?v=2026-12-22.10';
-import { cleanOrcid, crossrefWork, toRef, normDoi, authorList } from './orcid.js?v=2026-12-22.10';
-import { knownKind } from './importfind.js?v=2026-12-22.10';
-import { icon, KIND_ICON } from './icons.js?v=2026-12-22.10';
-import { currentVersion, inVersion, setIn, talkIn, counts, isFirst } from './versions.js?v=2026-12-22.10';
-import { runAt, places, moveTo, stepItem, stepRun, drop } from './groups.js?v=2026-12-22.10';
-import { headMode, setHeads, placeByType, placeByStage, typeFromHead, headRenamed } from './bytype.js?v=2026-12-22.10';
-import { FIELDSETS, MORE, SECTION_TYPES, typeOfName, partsOf, guessFields, fieldsetOf, applyParts, splitEntry } from './parts.js?v=2026-12-22.10';
-import { notShown } from './details.js?v=2026-12-22.10';
-import { addedText, setAdded } from './history.js?v=2026-12-22.10';
-import { pubLine, matchText, countOf, eventsFound, foundIn, marked, badgesHtml } from './rows.js?v=2026-12-22.10';
-import { PUB_TYPES, inBook, isBook, authorMatches, formatPubStyled, CONTACT, resolveStyle, metrics, setStyleValue } from './cvstyle.js?v=2026-12-22.10';
+import { citeForm, splitVenue, dashDate, KINDS, formatPub, blankItem, newId, slug, sortNewestFirst, sortInGroups, eventsByDate, sinceOut, isLit, lastKey, today, inlineSep, splitInlineSection, secTitle } from './model.js?v=2026-12-22.11';
+import { toPlain, toHtml } from './text.js?v=2026-12-22.11';
+import { parseRef } from './importfind.js?v=2026-12-22.11';
+import { cleanOrcid, crossrefWork, crossrefFind, toRef, normDoi, authorList } from './orcid.js?v=2026-12-22.11';
+import { knownKind } from './importfind.js?v=2026-12-22.11';
+import { icon, KIND_ICON } from './icons.js?v=2026-12-22.11';
+import { currentVersion, inVersion, setIn, talkIn, counts, isFirst } from './versions.js?v=2026-12-22.11';
+import { runAt, places, moveTo, stepItem, stepRun, drop } from './groups.js?v=2026-12-22.11';
+import { headMode, setHeads, placeByType, placeByStage, typeFromHead, headRenamed } from './bytype.js?v=2026-12-22.11';
+import { FIELDSETS, MORE, SECTION_TYPES, typeOfName, partsOf, guessFields, fieldsetOf, applyParts, splitEntry } from './parts.js?v=2026-12-22.11';
+import { notShown } from './details.js?v=2026-12-22.11';
+import { addedText, setAdded } from './history.js?v=2026-12-22.11';
+import { pubLine, matchText, countOf, eventsFound, foundIn, marked, badgesHtml } from './rows.js?v=2026-12-22.11';
+import { PUB_TYPES, inBook, isBook, authorMatches, formatPubStyled, CONTACT, resolveStyle, metrics, setStyleValue } from './cvstyle.js?v=2026-12-22.11';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const LABELS = {
@@ -1010,13 +1010,24 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
     switch (act) {
       case 'person': setSel({ t: 'person' }); render(); focusInsp(); return;
       case 'orcid-check': orcid.check(b); return;
+      case 'paste-look': {
+        const box = insp.querySelector('[data-paste]'), hint = insp.querySelector('#h-paste'), it = resolve().item; if (!box || !it) return;
+        hint.textContent = 'Asking Crossref…'; box.focus();
+        crossrefFind(box.value).then((m) => {
+          if (resolve().item !== it) return;
+          if (!m) { hint.textContent = 'Crossref doesn’t have it either. Fill in the fields below.'; return; }
+          const go = insp.querySelector('[data-act="paste-fill"]'); go.found = splitVenue(toRef({ doi: m.doi, title: m.title, year: m.year }, m)); go.click();
+        }).catch(() => { if (hint.isConnected) hint.textContent = 'Couldn’t reach Crossref. Try again in a moment.'; });
+        return;
+      }
       case 'my-name': details('[data-p="' + (getCv().person.name ? 'citeName' : 'name') + '"]'); return;
       case 'paste-fill': {
         const r = resolve(), it = r.item, hint = insp.querySelector('#h-paste'); if (!it) return;
         const text = insp.querySelector('[data-paste]').value.trim();
         if (!text) { hint.textContent = 'Paste a reference or a DOI first.'; insp.querySelector('[data-paste]').focus(); return; }
         const doiM = /10\.\d{4,}\/[^\s\]\)>"]+/.exec(text), doi = doiM ? doiM[0].replace(/[.,;]+$/, '') : '';
-        const ref = parsePub(text.replace(/\s*(?:https?:\/\/(?:dx\.)?doi\.org\/|doi:\s*)10\.\S+\s*$/i, '')) || {}, filled = [];
+        const found = b.found; b.found = null;
+        const ref = found || parseRef(text) || (doi ? parseRef(text.replace(/\s*(?:https?:\/\/(?:dx\.)?doi\.org\/|doi:\s*)10\.\S+\s*$/i, '')) : null) || {}, filled = [];
         if (doi && !ref.doi) ref.doi = doi;
         // Copied as plain text, with no italics: "Title. Journal, 12(3), 1–20" -> title, journal, volume and pages.
         if (ref.title && !ref.venue) {
@@ -1024,16 +1035,21 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
           if (m) { ref.title = m[1].replace(/\.$/, ''); ref.journal = m[2].trim(); ref.venue = m[3].trim(); }
         }
         Object.assign(ref, splitVenue(ref)); if (String(it.venue || '').trim()) delete ref.journal;
-        for (const k of ['authors', 'year', 'title', 'journal', 'venue', 'doi', 'note', 'status']) if (ref[k] && !String(it[k] || '').trim()) { it[k] = ref[k]; filled.push(LABELS[k].split(' (')[0].toLowerCase()); }
+        // A book or chapter: its type, then the fields that type has.
+        if (ref.type && !it.type && !it.journal && !String(it.venue || '').trim()) { it.type = ref.type; filled.push('type'); placeByType(r.s, it); }
+        for (const k of ['authors', 'year', 'title', 'journal', 'venue', 'doi', 'note', 'status', ...(ref.type && it.type === ref.type ? ['editors', 'book', 'pages', 'publisher'] : [])]) if (ref[k] && !String(it[k] || '').trim()) { it[k] = ref[k]; filled.push(LABELS[k].split(' (')[0].toLowerCase()); }
         const viaDoi = () => crossrefWork(normDoi(it.doi)).then((m) => {
           const cr = splitVenue(toRef({ doi: it.doi, title: '', year: '' }, m)), more = [];
           if (String(it.venue || '').trim()) delete cr.journal;   // (a venue already there may have the journal in it)
           for (const k of ['authors', 'year', 'title', 'journal', 'venue']) if (cr[k] && !String(it[k] || '').trim()) { it[k] = cr[k]; more.push(LABELS[k].toLowerCase()); }
           if (more.length) { change('Filled ' + more.join(', ') + ' from Crossref'); render(); }
         }).catch(() => {});
-        if (!filled.length && !doi) { hint.textContent = 'Couldn’t read that as a reference. Try “Authors (Year). Title. *Journal*…”, or paste just the DOI.'; return; }
+        if (!filled.length && !doi) {
+          hint.innerHTML = 'Couldn’t read that as a reference. ' + (text.length > 25 ? '<button type="button" class="linkish" data-act="paste-look">Look it up on Crossref</button>, or paste just the DOI.' : 'Paste the whole of it, or just the DOI.'); return;
+        }
         if (filled.length) placeByStage(r.s, it);
-        if (filled.length) { change('Filled ' + filled.join(', ') + ' from the citation'); refocus = '#insp [data-f="title"]'; render(); }
+        const marks = !found && /\p{L}\.?,?\s?(?:\\?\*|#|‡)(?=[,\s&])/u.test(text.split(/\(?(?:19|20)\d\d/)[0]) && ref.authors && !/[*#‡]/.test(ref.authors);
+        if (filled.length) { change('Filled ' + filled.join(', ') + (found ? ' from Crossref' : ' from the citation') + (!it.year && !it.doi ? '. No year in it' : '') + (marks ? '. Marks after names (*) were left out' : '')); refocus = '#insp [data-f="title"]'; render(); }
         if (it.doi && ['authors', 'year', 'title', 'venue'].some((k) => !String(it[k] || '').trim())) { insp.querySelector('#h-paste') && (insp.querySelector('#h-paste').textContent = 'Asking Crossref for the rest…'); viaDoi(); }
         else if (!filled.length) hint.textContent = 'Nothing to fill: those fields aren’t empty.';
         return;

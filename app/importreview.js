@@ -3,11 +3,13 @@
 // and first entries, and the lines that weren't placed. Changes go into `fix` and the finder
 // (importfind.js) runs again, so the two sides always agree.
 
-import { findCv, respace } from './importfind.js?v=2026-12-22.10';
-import { KINDS, formatPub, talkTitle } from './model.js?v=2026-12-22.10';
-import { toHtml } from './text.js?v=2026-12-22.10';
-import { FIELDSETS, MORE, fieldsetOf, partsOf, splitSection } from './parts.js?v=2026-12-22.10';
-import { linksOf } from './details.js?v=2026-12-22.10';
+import { findCv, respace } from './importfind.js?v=2026-12-22.11';
+import { KINDS, splitVenue, talkTitle } from './model.js?v=2026-12-22.11';
+import { formatPubStyled, resolveStyle } from './cvstyle.js?v=2026-12-22.11';
+import { crossrefFind, toRef } from './orcid.js?v=2026-12-22.11';
+import { toHtml } from './text.js?v=2026-12-22.11';
+import { FIELDSETS, MORE, fieldsetOf, partsOf, splitSection } from './parts.js?v=2026-12-22.11';
+import { linksOf } from './details.js?v=2026-12-22.11';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const AS = { name: 'Name', contact: 'Contact', title: 'Title', heading: 'Heading', dated: 'Dated', entry: 'Entry', ref: 'Reference',
@@ -18,7 +20,7 @@ export function makeReview(root, { announce }) {
   let st = null;   // { name, lines, fix, res, sel, into, canAdd, onDone, back, tab }
 
   function open({ name, lines, canAdd, into = 'new', onDone, onClose, button }) {
-    st = { name, lines, fix: { head: {}, drop: {}, join: {}, put: {}, kind: {}, out: {}, title: {} }, sel: null, whole: {}, into, canAdd, onDone, onClose, button, back: document.activeElement, tab: 'secs' };
+    st = { name, lines, fix: { head: {}, drop: {}, join: {}, put: {}, kind: {}, out: {}, title: {}, ref: {} }, found: {}, sel: null, whole: {}, into, canAdd, onDone, onClose, button, back: document.activeElement, tab: 'secs' };
     run();
     root.hidden = false;
     root.querySelector('#rvDone').focus();
@@ -49,17 +51,18 @@ export function makeReview(root, { announce }) {
         '<label class="sr-only" for="rvPut' + i + '">Put line ' + (i + 1) + ' in a section</label><select id="rvPut' + i + '" data-put="' + i + '"><option value="">Put in…</option>' +
         res.sections.map((s) => '<option value="' + esc(s.key) + '">' + esc(s.title) + '</option>').join('') + '</select>' +
         '<button type="button" class="b ghost" data-drop="' + i + '">Drop</button></div>').join('') + '</div>' : '';
-    const right = '<div class="rvr" role="region" aria-label="Sections found">' + detailsHtml(res.cv.person) + secs + un + '</div>';
+    const right = '<div class="rvr" role="region" aria-label="Sections found">' + detailsHtml(res.cv.person) + unreadHtml() + secs + un + '</div>';
     const intoSel = st.canAdd ? '<label class="rvinto"><span class="sr-only">Import into</span><select id="rvInto"><option value="new"' + (st.into === 'new' ? ' selected' : '') + '>Make a new CV</option><option value="add"' + (st.into === 'add' ? ' selected' : '') + '>Add to this CV</option></select></label>' : '';
-    const sum = c.sections + ' section' + (c.sections === 1 ? '' : 's') + ' · ' + c.entries + ' entr' + (c.entries === 1 ? 'y' : 'ies') + (c.unplaced ? ' · <b class="warn">' + c.unplaced + ' not placed</b>' : '');
+    const sum = c.sections + ' section' + (c.sections === 1 ? '' : 's') + ' · ' + c.entries + ' entr' + (c.entries === 1 ? 'y' : 'ies') + (c.unplaced ? ' · <b class="warn">' + c.unplaced + ' not placed</b>' : '') + (res.unread.length ? ' · <b class="warn">' + res.unread.length + ' not read</b>' : '');
     const label = st.into === 'add' ? 'Add to CV' : (st.button || 'Create CV');
-    const scrollL = root.querySelector('.rvl')?.scrollTop, scrollR = root.querySelector('.rvr')?.scrollTop;
+    const scrollU = root.querySelector('.unlist')?.scrollTop, scrollL = root.querySelector('.rvl')?.scrollTop, scrollR = root.querySelector('.rvr')?.scrollTop;
     root.innerHTML = '<div class="sheet wide" role="dialog" aria-modal="true" aria-labelledby="rvH">' +
       '<div class="shd"><button type="button" class="b icon ghost" id="rvClose" aria-label="Close">' + X + '</button>' +
       '<h2 id="rvH">Import “' + esc(st.name) + '”</h2><span class="rvsum" id="rvSum">' + sum + '</span>' + intoSel +
       '<button type="button" class="b pri" id="rvDone"' + (c.sections ? '' : ' disabled') + '>' + label + '</button></div>' +
       '<div class="seg rvtabs" role="tablist" aria-label="Show"><button type="button" role="tab" data-tab="secs" aria-selected="' + (st.tab === 'secs') + '">Sections</button><button type="button" role="tab" data-tab="file" aria-selected="' + (st.tab === 'file') + '">The file</button></div>' +
       '<div class="rv" data-tab="' + st.tab + '">' + left + right + '</div></div>';
+    if (scrollU && root.querySelector('.unlist')) root.querySelector('.unlist').scrollTop = scrollU;
     if (scrollL != null) root.querySelector('.rvl').scrollTop = scrollL;
     if (scrollR != null) root.querySelector('.rvr').scrollTop = scrollR;
   }
@@ -70,6 +73,36 @@ export function makeReview(root, { announce }) {
     if (!rows.length) return '';
     return '<div class="fs"><div class="fh"><h3>Your details</h3></div>' + (st.into === 'add' ? '<p class="rvhint rvdn">Only what this CV doesn’t have yet is added; your name and address stay.</p>' : '') +
       '<dl class="fb rvd">' + rows.map(([k, v]) => '<div><dt>' + k + '</dt><dd>' + esc(v) + '</dd></div>').join('') + '</dl></div>';
+  }
+  const cite = (it) => formatPubStyled(it, st.res.cv.person.citeName, resolveStyle(st.res.cv.style || {}));
+  // References that couldn't be read, first: what that means, and Crossref's record of each when asked.
+  function unreadHtml() {
+    const un = st.res.unread; if (!un.length) return '';
+    const n = un.length, left = un.filter((i) => st.found[i] === undefined).length, got = un.filter((i) => st.found[i] && typeof st.found[i] === 'object').length;
+    return '<div class="fs warnb" id="rvUnread"><div class="fh"><h3>' + n + ' publication' + (n > 1 ? 's' : '') + ' couldn’t be read</h3>' +
+      (left ? '<button type="button" class="b" data-look="all">Look ' + (left > 1 ? 'them' : 'it') + ' up</button>' : '') + (got > 1 ? '<button type="button" class="b" data-use="all">Use all ' + got + '</button>' : '') + '</div>' +
+      '<p class="rvhint rvdn">' + (n > 1 ? 'Each comes in whole, as a title with no authors: it prints, but the citation style can’t set it, and with no year a “recent work only” version keeps it.' : 'It comes in whole, as a title with no authors: it prints, but the citation style can’t set it, and with no year a “recent work only” version keeps it.') +
+      ' Looking up sends the reference to Crossref, the publishers’ index.</p><div class="unlist"' + (n > 6 ? ' tabindex="0" role="group" aria-label="Publications that couldn’t be read"' : '') + '>' +
+      un.map((i) => {
+        const f = st.found[i];
+        return '<div class="unpl unrd"><span>' + esc(plainLine({ text: st.res.lines[i].whole })) +
+          (f === 'wait' ? '<em>Asking Crossref…</em>' : f === null ? '<em>Not found on Crossref. You can fill its fields in after importing.</em>' : f === 'err' ? '<em>Couldn’t reach Crossref.</em>' : f ? '<em class="hit">Found: ' + toHtml(cite(f)) + '</em>' : '') + '</span>' +
+          (f && typeof f === 'object' ? '<button type="button" class="b" data-use="' + i + '" aria-label="Use what was found for line ' + (i + 1) + '">Use it</button>' : f === 'err' ? '<button type="button" class="b ghost" data-look="' + i + '">Try again</button>' : '') + '</div>';
+      }).join('') + '</div></div>';
+  }
+  async function look(ids) {
+    const me = st, texts = ids.map((i) => plainLine({ text: st.res.lines[i].whole }));
+    for (const i of ids) st.found[i] = 'wait'; draw(); announce('Asking Crossref…');
+    await Promise.all([0, 1, 2].map(async (k) => {   // (three at a time)
+      for (let j = k; j < ids.length; j += 3) {
+        if (st !== me) return;
+        try { const m = await crossrefFind(texts[j]); me.found[ids[j]] = m ? splitVenue(toRef({ doi: m.doi, title: m.title, year: m.year }, m)) : null; } catch { me.found[ids[j]] = 'err'; }
+        if (st === me) { const a = root.contains(document.activeElement) && document.activeElement, q = a && a.id ? '#' + a.id : a && a.dataset.ln ? '[data-ln="' + a.dataset.ln + '"]' : ''; draw(); if (q) focusAfter(q); }
+      }
+    }));
+    if (st !== me) return;
+    const n = ids.filter((i) => me.found[i] && typeof me.found[i] === 'object').length;
+    announce(n + ' of ' + ids.length + ' found on Crossref.'); if (!root.contains(document.activeElement)) focusAfter(n ? '#rvUnread [data-use]' : '#rvDone');
   }
   // The switch for a section's fields, and what landed where in the entries shown.
   function fieldsHtml(s, sec) {
@@ -118,7 +151,7 @@ export function makeReview(root, { announce }) {
   function sample(s, items, sec) {
     if (!items || !items.length) return '<p class="rvhint">Empty.</p>';
     const show = items.slice(0, 3).map((it) => {
-      if (s.kind === 'publications') return '<div class="ref">' + toHtml(formatPub(it, st.res.cv.person.citeName)) + '</div>';
+      if (s.kind === 'publications') return '<div class="ref">' + toHtml(cite(it)) + '</div>';
       if (s.kind === 'talks') { const e = (it.events || [])[0] || {}; return '<div class="r"><span class="dd">' + esc(e.date) + '</span><span>' + (e.refereed ? '*' : '') + toHtml(talkTitle(it, e)) + (e.venue ? '. ' + toHtml(e.venue) : '') + '</span></div>'; }
       if (s.kind === 'entries') return (it.group && it === items.find((x) => x.group === it.group) ? '<div class="g">' + toHtml(it.group) + '</div>' : '') + '<div class="r"><span class="dd">' + esc(it.date) + '</span><span>' + toHtml(it.text) + partsHtml(it, sec) + '</span></div>';
       return '<div>' + toHtml(it.text) + partsHtml(it, sec) + '</div>';
@@ -162,6 +195,14 @@ export function makeReview(root, { announce }) {
     if (merge) { f.head[+merge.dataset.merge] = false; run(); announce('Merged into the section above.'); focusAfter('#rvDone'); return; }
     const out = e.target.closest('[data-out]');
     if (out) { const k = keyOf(out.dataset.out); f.out[k] = !f.out[k]; run(); focusAfter('[data-out="' + out.dataset.out + '"]'); return; }
+    const lk = e.target.closest('[data-look]');
+    if (lk) { look(lk.dataset.look === 'all' ? st.res.unread.filter((i) => st.found[i] === undefined) : [+lk.dataset.look]); return; }
+    const use = e.target.closest('[data-use]');
+    if (use) {
+      const ids = use.dataset.use === 'all' ? st.res.unread.filter((i) => st.found[i] && typeof st.found[i] === 'object') : [+use.dataset.use];
+      for (const i of ids) f.ref[i] = st.found[i];
+      run(); announce(ids.length > 1 ? ids.length + ' filled in from Crossref.' : 'Filled in from Crossref.'); focusAfter(root.querySelector('#rvUnread button') ? '#rvUnread button' : '#rvDone'); return;
+    }
     const drop = e.target.closest('[data-drop]');
     if (drop) { f.drop[+drop.dataset.drop] = true; run(); announce('Dropped.'); focusAfter('#rvDone'); return; }
     const tab = e.target.closest('[data-tab]');

@@ -3,12 +3,19 @@
 // The filter lives on the CV while the version is open (cv.since; model.js sinceOut), the limit
 // on the version's record (pageLimit: a warning on the page, nothing is cut).
 
-import { currentVersion } from './versions.js?v=2026-12-22.10';
-import { datable, filterByDefault, sinceOut, secTitle } from './model.js?v=2026-12-22.10';
-import { toPlain } from './text.js?v=2026-12-22.10';
+import { currentVersion } from './versions.js?v=2026-12-22.11';
+import { datable, filterByDefault, sinceOut, secTitle } from './model.js?v=2026-12-22.11';
+import { toPlain } from './text.js?v=2026-12-22.11';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
+// Publications in the filter's sections with no year, which it can't leave out: said, so an old one isn't missed.
+export function noYear(cv, since) {
+  let n = 0;
+  if (since && since.from) for (const s of cv.sections) if (s.kind === 'publications' && !s.hidden && since.secs.includes(s.id)) n += s.items.filter((it) => !it.hidden && !String(it.year || '').trim() && !String(it.status || '').trim()).length;
+  return n;
+}
+export const noYearSays = (n) => n ? n + (n === 1 ? ' publication has' : ' publications have') + ' no year, so ' + (n === 1 ? 'it stays' : 'they stay') + ' in' : '';
 // Entries a filter would leave out (those not already left out by hand).
 export function sinceCount(cv, since) {
   const at = { ...cv, since };
@@ -72,7 +79,7 @@ export function makeFitSheet(root, { getCv, change, announce }) {
       '<fieldset class="fitsecs"><legend>In these sections</legend>' +
       list.map((s) => '<label class="chk"><input type="checkbox" data-sec="' + esc(s.id) + '"' + (ticked.has(s.id) ? ' checked' : '') + '> ' + esc(toPlain(secTitle(s))) + '</label>').join('') +
       '</fieldset>' +
-      '<p class="hint" role="status">' + (since ? (n ? n + (n === 1 ? ' entry' : ' entries') + ' from before ' + since.from + ' left out.' : 'Nothing is from before ' + since.from + '.') + ' ' : '') +
+      '<p class="hint" role="status">' + (since ? (n ? n + (n === 1 ? ' entry' : ' entries') + ' from before ' + since.from + ' left out.' : 'Nothing is from before ' + since.from + '.') + ' ' + (noYear(c, since) ? '<b>' + noYearSays(noYear(c, since)) + '.</b> ' : '') : '') +
       'Undated, ongoing (“2015–present”) and forthcoming entries stay. Posts and degrees are usually listed in full, so they start unticked.</p></section>' +
       // The page limit
       '<section class="fitopt"><h3>Page limit</h3>' +

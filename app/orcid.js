@@ -7,7 +7,7 @@
 // cv.person.orcid = '0000-0002-1825-0097'
 // cv.orcid = { checked: 'YYYY-MM-DD', ignore: [key, ...] }   (key: 'doi:…' or 'orcid:<put-code>')
 
-import { pubVenue } from './model.js?v=2026-12-22.10';
+import { pubVenue } from './model.js?v=2026-12-22.11';
 
 const ORCID = 'https://pub.orcid.org/v3.0/';
 const CROSSREF = 'https://api.crossref.org/works/';
@@ -75,6 +75,17 @@ export async function crossrefSearch(title, author, fetchFn = fetch) {
   const items = ((await getJson(q, fetchFn)).message || {}).items || [];
   const want = plain(title).replace(/ /g, '');
   const m = items.find((w) => plain([(w.title || [])[0], (w.subtitle || [])[0]].filter(Boolean).join(' ')).replace(/ /g, '') === want || plain((w.title || [])[0]).replace(/ /g, '') === want);
+  return m ? { ...metaOf(m), doi: normDoi(m.DOI) } : null;
+}
+// A reference that couldn't be read -> Crossref's record of it, or null: only one whose title is in
+// the text, with its first author's family name.
+export async function crossrefFind(text, fetchFn = fetch) {
+  const q = CROSSREF.replace(/\/$/, '') + '?rows=5&query.bibliographic=' + encodeURIComponent(String(text).slice(0, 500));
+  const items = ((await getJson(q, fetchFn)).message || {}).items || [], here = ' ' + plain(text) + ' ';
+  const m = items.find((w) => {
+    const t = plain((w.title || [])[0]), a = plain(((w.author || w.editor || [])[0] || {}).family);
+    return t.split(' ').length >= 2 && t.length >= 10 && here.includes(' ' + t + ' ') && a && here.includes(' ' + a + ' ');
+  });
   return m ? { ...metaOf(m), doi: normDoi(m.DOI) } : null;
 }
 function metaOf(m) {

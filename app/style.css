@@ -1570,3 +1570,11 @@ body:has(.ws.web[data-view="page"]:not(.has-sel):not(.styling)) #pubBtn { displa
 .setup .stname { display: flex; flex-direction: column; align-items: stretch; gap: 5px; padding: 0; margin: 0 0 14px; font-size: 13px; color: var(--muted); }
 .setup .stname input { height: 40px; padding: 0 12px; border: 1px solid var(--line2); border-radius: 8px; background: var(--bg); color: var(--text); font: inherit; font-size: 16px; }
 @media (pointer: coarse) { .setup .stname input { height: 44px; } }
+
+/* ---- import: publications that couldn't be read ---- */
+.rvsum .warn + .warn { margin-left: 0; }
+.unrd { align-items: flex-start; }
+.unrd em { display: block; font-style: normal; color: var(--muted); margin-top: 3px; }
+.unrd .hit { color: var(--text); } .unrd .hit em { display: inline; font-style: italic; color: inherit; margin: 0; }
+.unlist { max-height: 340px; overflow-y: auto; }
+.unrd .hit a { color: var(--accent); }
