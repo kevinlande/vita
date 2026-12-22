@@ -13,10 +13,12 @@
 // as: name | contact | title | heading | dated | entry | ref | talk | group | joined |
 //     unplaced | dropped
 
-import { newId, slug, upgrade, splitVenue } from './model.js?v=2026-12-22.05';
-import { parsePub } from './importtex.js?v=2026-12-22.05';
+import { EMAIL, URL, bareUrl, contactParts, contactPart, takePronouns } from './importcontact.js?v=2026-12-22.06';
+import { fieldsetOf } from './parts.js?v=2026-12-22.06';
+import { newId, slug, upgrade, splitVenue } from './model.js?v=2026-12-22.06';
+import { parsePub } from './importtex.js?v=2026-12-22.06';
 
-const plain = (md) => String(md || '').replace(/\\([*\[\]\\])/g, '$1').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/\*+/g, '').replace(/\s+/g, ' ').trim();
+export const plain = (md) => String(md || '').replace(/\\([*\[\]\\])/g, '$1').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/\*+/g, '').replace(/\s+/g, ' ').trim();
 const unbold = (md) => String(md || '').replace(/^\*\*([\s\S]*)\*\*$/, '$1').replace(/\*\*/g, '').trim();
 
 // ---- section names -------------------------------------------------------------------
@@ -101,6 +103,14 @@ export function tidyDate(d) {
 }
 export const isDate = (t) => DATE_ONLY.test(plain(t));
 
+// Teaching, supervision or service usually makes a plain list; with most lines' dates set out (in a
+// column, or first on the line) they are dated entries.
+function datesSetOut(lines) {
+  const own = lines.filter(({ l }) => !l.join);
+  const n = own.filter(({ l }) => { const d = splitDate(l); return d.date && d.text && (l.date || d.at === 'start' || (l.cols && l.cols.length > 1 && !d.at)); }).length;
+  return n > 0 && n >= own.length / 2;
+}
+
 // A line's date and the rest: from a column, then the start, then the end.
 function splitDate(line) {
   const cols = line.cols;
@@ -141,37 +151,6 @@ function cutPlain(md, fromStart, fromEnd) {
   const stars = (out.match(/(?<!\\)\*\*/g) || []).length;
   if (stars % 2) out = fromStart ? out.replace(/^[^*]*?\*\*/, (x) => x.replace('**', '')) : out.replace(/\*\*(?!.*\*\*)/, '');
   return out.replace(/^[\s,.;:–—-]+(?=\S)/, '').trim();
-}
-
-// ---- contact lines -------------------------------------------------------------------
-const EMAIL = /[\w.+-]+@[\w-]+(\.[\w-]+)+/;
-const URL = /\b(?:https?:\/\/|www\.)[^\s,;)>]+|\b[\w-]+(\.[\w-]+)*\.(com|org|net|edu|ca|io|me|ac\.uk|co\.uk|de|nl|be|fr|ch|au|info)(\/[^\s,;)]*)?\b/i;
-const PHONE = /(?:\+?\d[\d ().-]{7,}\d)/;
-
-function contactParts(line) {
-  const t = line.cols ? line.cols.join(' · ') : line.text;
-  // A link labelled "Website" or "E-mail": its address.
-  const md = t.replace(/\[([^\]]*)\]\(([^)]*)\)/g, (all, label, href) =>
-    /^mailto:/i.test(href) ? href.slice(7) : URL.test(label) || EMAIL.test(label) ? label : /web|site|home|page|url/i.test(label) ? href : label);
-  // A symbol font's bullet between the parts can read as a lone letter ("Toronto w 416-… w www.…").
-  const dingbat = (md.match(/ [wnlu] /g) || []).length >= 2 ? / [wnlu] / : null;
-  return md.split(/\s+[·|•◦∙]\s+|\s{3,}| \/ |\n|\t/).flatMap((x) => (dingbat ? x.split(dingbat) : [x])).map((x) => x.trim()).filter(Boolean);
-}
-
-// One piece of a contact line into person: e-mail, website, phone or an address line.
-function contactPart(pp, person, any) {
-  const bare = pp.replace(/^(e-?mail|web(site)?|homepage|url|www|phone|tel(ephone)?|mobile|cell|office)\s*:\s*/i, '').trim();
-  if (!bare) return false;
-  // Not contact details: "Abridged CV", the date it's dated, pronouns.
-  if (/^((abridged|short|full|academic|brief)\s+)?(cv|c\.v\.|curriculum vitae|vita|résumé|resume)$/i.test(bare) || isDate(bare) || /^(he|she|they|ze)\/\p{L}+$/iu.test(bare)) return true;
-  const em = EMAIL.exec(bare);
-  if (em && bare.length - em[0].length < 4) { if (!person.email) person.email = em[0]; return true; }
-  const ur = URL.exec(bare);
-  if (ur && !/\s/.test(bare)) { if (!person.website) person.website = ur[0].replace(/^https?:\/\//, '').replace(/\/$/, ''); return true; }
-  if (PHONE.test(bare) && bare.replace(/[\d\s().+-]/g, '').length < 12) { person.address.push(pp); return true; }
-  if (em) { if (!person.email) person.email = em[0]; const rest = bare.replace(em[0], '').replace(/^[\s|·,:]+|[\s|·,:]+$/g, ''); if (rest) person.address.push(rest); return true; }
-  if (any || (pp.length <= 80 && person.address.length < 8)) { person.address.push(pp); return true; }
-  return false;
 }
 
 // ---- references ----------------------------------------------------------------------
@@ -345,7 +324,11 @@ export function findCv(lines, fix = {}) {
         return;
       }
     }
-    if (i === nameAt) { person.name = nameCase(unbold(plain(l.cols ? l.cols[0] : l.text)).replace(/^([A-Z]{2,})([A-Z])\.(?=[A-Z])/, '$1 $2. ').replace(/\.(?=[A-Z]{2})/g, '. ')); info[i].as = 'name'; return; }
+    if (i === nameAt) {
+      // Pronouns after the name; an e-mail, phone or link set across from it.
+      if (l.cols) for (const part of contactParts({ ...l, cols: l.cols.slice(1) })) contactPart(part, person, 'sure');
+      person.name = nameCase(takePronouns(unbold(plain(l.cols ? l.cols[0] : l.text)), person).replace(/^([A-Z]{2,})([A-Z])\.(?=[A-Z])/, '$1 $2. ').replace(/\.(?=[A-Z]{2})/g, '. ')); info[i].as = 'name'; return;
+    }
     if (isHead(i)) {
       const lead = leadHead(l) && F.head[i] !== false;
       const title = F.title[i] ?? titleCase(respace(unbold(plain(lead && l.cols ? l.cols[0] : l.text)).replace(/:$/, '')).replace(/(\S)&(\S)/g, '$1 & $2'));
@@ -396,14 +379,14 @@ export function findCv(lines, fix = {}) {
       info[i].as = 'heading'; info[i].sec = 'h' + i; continue;
     }
     let any = false;
-    for (const part of contactParts(l)) if (contactPart(plain(part), person)) any = true;
+    for (const part of contactParts(l)) if (contactPart(part, person)) any = true;
     info[i].as = any ? 'contact' : 'unplaced';
     if (!any) unplaced.push(i);
   }
   // Header sections ("Contact Information") are read as contact lines too.
   for (const s of secs.filter((x) => knownKind(x.title) === 'header' && !F.kind[x.key])) {
     for (const { i, l } of s.lines) {
-      for (const part of contactParts(l)) contactPart(plain(part), person, true);
+      for (const part of contactParts(l)) contactPart(part, person, 'any');
       info[i].as = 'contact';
     }
     s.header = true;
@@ -415,7 +398,7 @@ export function findCv(lines, fix = {}) {
   for (const s of secs) {
     if (s.header) { info[s.key] && (info[s.key].as = 'heading'); continue; }
     const auto = knownKind(s.title);
-    const kind = F.kind[s.key] || (auto && auto !== 'header' ? auto : guessKind(s.lines));
+    const kind = F.kind[s.key] || (auto === 'list' && datesSetOut(s.lines) ? 'entries' : auto && auto !== 'header' ? auto : guessKind(s.lines));
     const items = build(s, kind, info, F);
     const entry = { key: s.key, title: s.title, note: s.note, kind, auto: auto && auto !== 'header' ? auto : null, n: count(items, kind), out: !!F.out[s.key], items };
     sections.push(entry);
@@ -594,9 +577,12 @@ export function mergeInto(into, from) {
       let id = s.id; while (into.sections.some((x) => x.id === id)) id += '-2';
       into.sections.push({ ...s, id }); secs++; items += s.items.length; continue;
     }
-    const have = new Set(there.items.map(sig));
-    for (const it of s.items) { if (have.has(sig(it))) { same++; continue; } there.items.push(it); items++; }
+    const have = new Set(there.items.map(sig)), fits = fieldsetOf(there) === fieldsetOf(s);   // (else its entries stay one line)
+    for (const it of s.items) { if (have.has(sig(it))) { same++; continue; } there.items.push(fits ? it : (({ parts, ...x }) => x)(it)); items++; }
   }
-  for (const k of ['email', 'website']) if (!into.person[k] && from.person[k]) into.person[k] = from.person[k];
+  // Details this CV hasn't got yet; links it hasn't.
+  for (const k of ['email', 'website', 'phone', 'pronouns', 'orcid']) if (!into.person[k] && from.person[k]) into.person[k] = from.person[k];
+  const had = new Set((into.person.links || []).map((l) => bareUrl(l.url))), links = (from.person.links || []).filter((l) => !had.has(bareUrl(l.url)) && bareUrl(l.url) !== bareUrl(into.person.website));
+  if (links.length) into.person.links = [...(into.person.links || []), ...links];
   return { secs, items, same };
 }

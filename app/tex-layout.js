@@ -4,9 +4,9 @@
 // original preamble, redefining its commands (\section, \dateitem, \job, \talk, the lists), so
 // the body is written the same way for every layout. Sizes come from metrics(), as on the page.
 
-import { linksOf, addressesOf, pronounsOf } from './details.js?v=2026-12-22.05';
-import { toTex } from './text.js?v=2026-12-22.05';
-import { ACCENTS, metrics } from './cvstyle.js?v=2026-12-22.05';
+import { linksOf, addressesOf, pronounsOf } from './details.js?v=2026-12-22.06';
+import { toTex } from './text.js?v=2026-12-22.06';
+import { ACCENTS, metrics } from './cvstyle.js?v=2026-12-22.06';
 
 const r2 = (x) => Math.round(x * 100) / 100;
 // Measures of the page's CSS (style.css), in inches: the colour bar's column and its gap.

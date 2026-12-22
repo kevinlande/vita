@@ -5,20 +5,20 @@
 //   inspector - the fields of whatever is selected, or a form (add a presentation, settings)
 // The same selection drives click-to-edit on the page view (main.js).
 
-import { dashDate, KINDS, formatPub, blankItem, newId, slug, sortNewestFirst, sortInGroups, eventsByDate, sinceOut, isLit, lastKey, today, inlineSep, splitInlineSection, secTitle } from './model.js?v=2026-12-22.05';
-import { toPlain, toHtml } from './text.js?v=2026-12-22.05';
-import { parsePub } from './importtex.js?v=2026-12-22.05';
-import { cleanOrcid, crossrefWork, toRef, normDoi, authorList } from './orcid.js?v=2026-12-22.05';
-import { knownKind } from './importfind.js?v=2026-12-22.05';
-import { icon, KIND_ICON } from './icons.js?v=2026-12-22.05';
-import { currentVersion, inVersion, setIn, talkIn, counts, isFirst } from './versions.js?v=2026-12-22.05';
-import { runAt, places, moveTo, stepItem, stepRun, drop } from './groups.js?v=2026-12-22.05';
-import { headMode, setHeads, placeByType, placeByStage, typeFromHead, headRenamed } from './bytype.js?v=2026-12-22.05';
-import { FIELDSETS, MORE, SECTION_TYPES, typeOfName, partsOf, guessFields, fieldsetOf, applyParts, splitEntry } from './parts.js?v=2026-12-22.05';
-import { notShown } from './details.js?v=2026-12-22.05';
-import { addedText, setAdded } from './history.js?v=2026-12-22.05';
-import { pubLine, matchText, countOf, eventsFound, foundIn, marked, badgesHtml } from './rows.js?v=2026-12-22.05';
-import { PUB_TYPES, inBook, isBook, authorMatches, formatPubStyled, CONTACT, resolveStyle, metrics, setStyleValue } from './cvstyle.js?v=2026-12-22.05';
+import { dashDate, KINDS, formatPub, blankItem, newId, slug, sortNewestFirst, sortInGroups, eventsByDate, sinceOut, isLit, lastKey, today, inlineSep, splitInlineSection, secTitle } from './model.js?v=2026-12-22.06';
+import { toPlain, toHtml } from './text.js?v=2026-12-22.06';
+import { parsePub } from './importtex.js?v=2026-12-22.06';
+import { cleanOrcid, crossrefWork, toRef, normDoi, authorList } from './orcid.js?v=2026-12-22.06';
+import { knownKind } from './importfind.js?v=2026-12-22.06';
+import { icon, KIND_ICON } from './icons.js?v=2026-12-22.06';
+import { currentVersion, inVersion, setIn, talkIn, counts, isFirst } from './versions.js?v=2026-12-22.06';
+import { runAt, places, moveTo, stepItem, stepRun, drop } from './groups.js?v=2026-12-22.06';
+import { headMode, setHeads, placeByType, placeByStage, typeFromHead, headRenamed } from './bytype.js?v=2026-12-22.06';
+import { FIELDSETS, MORE, SECTION_TYPES, typeOfName, partsOf, guessFields, fieldsetOf, applyParts, splitEntry } from './parts.js?v=2026-12-22.06';
+import { notShown } from './details.js?v=2026-12-22.06';
+import { addedText, setAdded } from './history.js?v=2026-12-22.06';
+import { pubLine, matchText, countOf, eventsFound, foundIn, marked, badgesHtml } from './rows.js?v=2026-12-22.06';
+import { PUB_TYPES, inBook, isBook, authorMatches, formatPubStyled, CONTACT, resolveStyle, metrics, setStyleValue } from './cvstyle.js?v=2026-12-22.06';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const LABELS = {

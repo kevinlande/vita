@@ -1471,3 +1471,10 @@ body.splashing { overflow: hidden; }
 .plink { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 6px; align-items: center; }
 .pout { margin-top: -6px; } .pout[hidden] { display: none; }
 .newsec .hint { margin: 0; }
+
+/* ---- Import review: your details, and entries split into fields ---- */
+.rvdn { padding: 0 12px 6px; }
+.rvd { margin: 0; display: grid; gap: 2px; font: 13px/1.45 var(--ui) !important; } .rvd > div { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 8px; } .rvd dt { color: var(--muted); } .rvd dd { margin: 0; overflow-wrap: anywhere; }
+.fs .pts { display: flex; flex-wrap: wrap; gap: 1px 12px; font: 12px/1.5 var(--ui); margin: 1px 0 5px; } .fs .pts b { font-weight: 500; color: var(--muted); }
+.fs .rvf { display: flex; box-sizing: border-box; white-space: normal; gap: 8px; border-top: 1px solid var(--line); padding: 7px 12px 8px; font-size: 12.5px; align-items: flex-start; } .fs .rvf input { flex: none; margin-top: 2px; } .fs .rvf span { min-width: 0; }
+@media (pointer: coarse) { .fs .rvf { min-height: 44px; } }

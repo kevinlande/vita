@@ -185,6 +185,22 @@ export function splitEntry(it, s) {
   return true;
 }
 
+// Split a section's one-line entries, only those whose line and date come back exactly as they
+// were and whose parts look right (an imported CV's lines can be anything: several lines, prose,
+// more commas than there are fields). Returns how many; dry: only count them.
+const looksRight = (set, t) => !/\n/.test(t.text) && t.text.length <= 220 && !(t.parts.amount && !/\d/.test(t.parts.amount)) && !(t.parts.more && ['position', 'degree', 'grant'].includes(set));
+export function splitSection(s, dry) {
+  const set = fieldsetOf(s); if (!set) return 0;
+  let n = 0;
+  for (const it of s.items) {
+    if (it.parts || !String(it.text || '').trim()) continue;
+    const t = { text: it.text, date: it.date }; splitEntry(t, s);
+    if (!looksRight(set, t) || composeText(set, t.parts) !== it.text || (s.kind !== 'list' && composeDate(t.parts, s) !== (it.date || ''))) continue;
+    n++; if (!dry) it.parts = t.parts;
+  }
+  return n;
+}
+
 // The kinds of section to choose from when adding one: a kind of the model's, and its fields.
 export const SECTION_TYPES = [
   ['position', 'Employment or positions', 'Employment', 'entries', 'position'],

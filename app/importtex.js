@@ -2,9 +2,10 @@
 // into Vita's JSON. Unknown markup is kept as text, so nothing is lost silently;
 // the import report lists anything it could not place.
 
-import { styleFor } from './cvstyle.js?v=2026-12-22.05';
-import { texToMd, tidy, readGroup, readOpt } from './text.js?v=2026-12-22.05';
-import { newId, slug, upgrade } from './model.js?v=2026-12-22.05';
+import { styleFor } from './cvstyle.js?v=2026-12-22.06';
+import { contactParts, contactPart, takePronouns } from './importcontact.js?v=2026-12-22.06';
+import { texToMd, tidy, readGroup, readOpt } from './text.js?v=2026-12-22.06';
+import { newId, slug, upgrade } from './model.js?v=2026-12-22.06';
 
 const md = (tex) => tidy(texToMd(tex));
 
@@ -53,7 +54,7 @@ export function importTex(source) {
     switch (name) {
       case 'makeheading': {
         const o = readOpt(body, i); if (o) i = o[1];
-        person.name = md(arg()).replace(/\s+/g, ' ');
+        person.name = takePronouns(md(arg()).replace(/\s+/g, ' '), person);
         break;
       }
       case 'section': {
@@ -178,6 +179,7 @@ function readContact(tab, person) {
     const link = /\[([^\]]+)\]\(([^)]+)\)/.exec(R);
     if (link && /mail/i.test(R)) person.email = link[1];
     else if (link && /web|site|url/i.test(R)) person.website = link[2].replace(/^https?:\/\//, '');
+    else if (R) for (const part of contactParts({ text: R.replace(/\*/g, '') })) if (!contactPart(part, person, 'sure') && link) (person.links ||= []).push({ label: link[1], url: link[2] });
   }
 }
 

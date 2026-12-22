@@ -153,6 +153,7 @@ function skipSpace(s, i) { const st = i; while (i < s.length && /[ \t\n]/.test(s
 
 // Convert an inline LaTeX fragment to Markdown.
 export function texToMd(src) {
+  src = String(src ?? '').replace(/\\fontsize\{[^{}]*\}\{[^{}]*\}(\\selectfont)?\s?/g, '');   // (a size's numbers aren't text)
   let s = String(src).replace(/\r\n?/g, '\n');
   // Drop comments (a % not preceded by a backslash), keeping the line break.
   s = s.replace(/(^|[^\\])%.*$/gm, '$1');
