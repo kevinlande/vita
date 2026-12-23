@@ -22,15 +22,16 @@ export function withIds(html) {
 const ic = (d) => '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + d + '"/></svg>';
 const DOWN = 'M12 4v11m0 0l-4-4m4 4l4-4M5 20h14', LIST = 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01';
 
-// name: the person's; site: { url, label } of their website, if the CV shows it; pdf: its address.
-export function sideBody({ html, name, date, pdf, site }) {
+// name: the person's; title: what the CV calls itself, under it ('' for nothing); site: { url, label } of their website, if the CV shows it; pdf: its address.
+export function sideBody({ html, name, title = 'Curriculum Vitae', date, pdf, site }) {
+  const under = title ? '<span>' + esc(title) + '</span>' : '';
   const { html: cv, secs } = withIds(html);
   const items = secs.map((s) => '<li><a href="#' + esc(s.id) + '">' + s.title + '</a></li>').join('');
   return '<a class="skip" href="#cv">Skip to the CV</a>\n' +
-    '<header class="topbar"><a class="who" href="#cv">' + esc(name) + '<span>Curriculum Vitae</span></a>' +
+    '<header class="topbar"><a class="who" href="#cv">' + esc(name) + under + '</a>' +
     (items ? '<details id="menu"><summary>' + ic(LIST) + ' Sections</summary><nav aria-label="Sections"><ol>' + items + '</ol></nav></details>' : '') +
     (pdf ? '<a class="pdf" href="' + esc(pdf) + '">PDF</a>' : '') + '</header>\n' +
-    '<div class="site"><aside class="toc" aria-label="About this CV"><a class="who" href="#cv">' + esc(name) + '<span>Curriculum Vitae</span></a>' +
+    '<div class="site"><aside class="toc" aria-label="About this CV"><a class="who" href="#cv">' + esc(name) + under + '</a>' +
     (items ? '<nav aria-label="Sections"><ol>' + items + '</ol></nav>' : '') +
     (pdf ? '<a class="pdf" href="' + esc(pdf) + '">' + ic(DOWN) + ' PDF</a>' : '') +
     '<p class="upd">Updated ' + esc(date) + (site ? '<br><a href="' + esc(site.url) + '">' + esc(site.label) + '</a>' : '') + '</p></aside>\n' +

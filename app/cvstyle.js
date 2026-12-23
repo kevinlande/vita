@@ -1,4 +1,4 @@
-import { boldSelf, meFinder, pubVenue, visibleSections } from './model.js?v=2026-12-22.11';
+import { boldSelf, meFinder, pubVenue, visibleSections } from './model.js?v=2026-12-22.12';
 // CV styles: the presets, the options a style is made of, and the pieces of text that
 // change with them (references, refereed marks). Used by render.js (page and PDF),
 // docx.js (Word) and tex.js (.tex), and by the Style panel.
@@ -82,7 +82,7 @@ export const TOKENS = [['{page}', 'Page number'], ['{pages}', 'Page count'], ['{
 // and as a multiple of the type size) or the layout (dates.width, in mm).
 const OPTIONAL = ['text.line', 'text.sectionGap', 'text.entryGap', 'text.groupGap', 'dates.width',
   'heads.size', 'heads.weight', 'heads.caps', 'heads.spacing', 'heads.rule', 'heads.align', 'heads.after',
-  'header.nameSize', 'header.contact', 'header.address', 'header.labels', 'header.pronouns', 'running.size', 'entries.hang', 'entries.bullet'];
+  'header.nameSize', 'header.contact', 'header.address', 'header.labels', 'header.pronouns', 'header.title', 'running.size', 'entries.hang', 'entries.bullet'];
 // Section headings: how each layout draws them (size as a multiple of the type size, letter
 // spacing in em, space after in pt), and what of that the user can change in each layout.
 export const HEAD_LOOK = {
@@ -97,6 +97,9 @@ export const HEAD_KEYS = { margin: ['size', 'weight', 'caps', 'spacing'], bar: [
 // The name's size (a multiple of the type size) in each header; the contact details, in order.
 export const NAME_SIZE = { split: 1.2, center: 1.9, left: 2.1 };
 export const CONTACT = [['email', 'E-mail'], ['phone', 'Phone'], ['website', 'Website'], ['orcid', 'ORCID iD'], ['links', 'Links']];
+// What the document calls itself, by the name; '' prints nothing (as the centred header does unless set).
+export const DOC_TITLES = ['Curriculum Vitae', 'Résumé', 'CV'];
+const cleanTitle = (v) => String(v ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 60);
 const cleanContact = (v) => [...new Set(String(v ?? '').split(',').map((x) => x.trim()).filter((x) => CONTACT.some(([k]) => k === x)))].join(',');
 // Allowed ranges for numbers; choices must be one of the panel's options.
 export const LIMITS = {
@@ -137,6 +140,7 @@ function clampTo(t, fallback) {
   for (const [path, v] of Object.entries(flatten(t))) {
     if (TEXTS.has(path)) setPath(t, path, cleanText(v));
     else if (path === 'header.contact') setPath(t, path, cleanContact(v));
+    else if (path === 'header.title') setPath(t, path, cleanTitle(v));
     else if (BOOLS.has(path)) setPath(t, path, v === true || v === 'true');
     else if (CHOICES[path]) { if (!CHOICES[path].includes(String(v))) setPath(t, path, getPath(fallback, path)); }
     else if (LIMITS[path]) { const [lo, hi] = LIMITS[path]; const n = +v; setPath(t, path, Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : getPath(fallback, path)); }
@@ -244,7 +248,7 @@ export function styleValueNow(o, path) {
   const m = metrics(o), k = path.split('.')[1];
   if (path.startsWith('heads.')) return m.hd[k];
   if (path === 'header.contact') return m.name.contact.join(',');
-  if (path === 'header.address' || path === 'header.labels' || path === 'header.pronouns') return m.name[k];
+  if (path === 'header.address' || path === 'header.labels' || path === 'header.pronouns' || path === 'header.title') return m.name[k];
   if (path === 'entries.bullet') return m.bullet;
   return undefined;
 }
@@ -254,6 +258,7 @@ export function setStyleValue(st, path, v) {
   const s = upgradeStyle(st), set = { ...s.set };
   let val;
   if (path === 'header.contact') val = cleanContact(Array.isArray(v) ? v.join(',') : v);
+  else if (path === 'header.title') val = cleanTitle(v);
   else if (BOOLS.has(path) && !path.startsWith('running.')) val = !!v;
   else if (MORE_CHOICES[path]) { if (!MORE_CHOICES[path].includes(String(v))) return s; val = String(v); }
   else return s;
@@ -456,7 +461,8 @@ export function metrics(o, layout = o.heads) {
     // The name block: the name's size (× type size), the contact details shown in order, the
     // address, and "E-mail:" / "Website:" labels.
     name: { size: hr.nameSize ?? NAME_SIZE[o.header] ?? 1.2, own: hr.nameSize != null,
-      contact: (hr.contact ?? 'email,phone,website,orcid,links').split(',').filter(Boolean), address: hr.address ?? true, labels: hr.labels ?? o.header === 'split', pronouns: hr.pronouns ?? true },
+      contact: (hr.contact ?? 'email,phone,website,orcid,links').split(',').filter(Boolean), address: hr.address ?? true, labels: hr.labels ?? o.header === 'split', pronouns: hr.pronouns ?? true,
+      title: hr.title ?? (o.header === 'center' ? '' : 'Curriculum Vitae'), titleSet: hr.title != null },
     // The running header and footer's type size (pt).
     run: (t.running && t.running.size) ?? Math.min(size, 10),
     // References and plain lists: the hanging indent (pt; hangSet when the user set it), and a bullet.

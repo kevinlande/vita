@@ -4,7 +4,7 @@
 // cv.json is an ordinary file in a folder of yours (a "Vita" folder Vita makes, or one
 // you choose), marked with appProperties vita=cv so Vita finds it again.
 
-import { store } from './store.js?v=2026-12-22.11';
+import { store } from './store.js?v=2026-12-22.12';
 
 const SCOPE = 'https://www.googleapis.com/auth/drive.file';
 const DRIVE = 'https://www.googleapis.com/drive/v3/';

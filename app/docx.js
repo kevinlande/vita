@@ -4,11 +4,11 @@
 // put headings above their entries. Highlighted entries are shaded cyan; the footer is
 // "Lande CV (date), page N of M", a page number, or nothing. Word, Pages and Google Docs open it.
 
-import { linksOf, addressesOf, addressLines, pronounsOf } from './details.js?v=2026-12-22.11';
-import { parseInline, fullUrl } from './text.js?v=2026-12-22.11';
-import { grouped, visibleSections, today, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex, secTitle } from './model.js?v=2026-12-22.11';
-import { resolveStyle, metrics, fitHeads, formatPubStyled, refMark, aosSections, showNote, runningOf, slotParts, fieldText, sectionOf, withSection, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-22.11';
-import { zip } from './zip.js?v=2026-12-22.11';
+import { linksOf, addressesOf, addressLines, pronounsOf } from './details.js?v=2026-12-22.12';
+import { parseInline, fullUrl, blocks, hasBullets, splitLead, withDate } from './text.js?v=2026-12-22.12';
+import { grouped, visibleSections, today, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex, secTitle } from './model.js?v=2026-12-22.12';
+import { resolveStyle, metrics, fitHeads, formatPubStyled, refMark, aosSections, showNote, runningOf, slotParts, fieldText, sectionOf, withSection, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-22.12';
+import { zip } from './zip.js?v=2026-12-22.12';
 
 const LINK = '00004D';
 let HL = '9FF0F0';   // the highlight colour, set from the CV in toDocx
@@ -94,6 +94,17 @@ export function toDocx(cv, opts = {}) {
     if (q.jc) s.push('<w:jc w:val="' + q.jc + '"/>');
     return '<w:p><w:pPr>' + s.join('') + '</w:pPr>' + content + '</w:p>';
   }
+  // An entry's text as paragraphs: one, or its first lines and then a paragraph for each bullet, kept
+  // together. pre: runs before the text (a date and its tab); q.points: the bullets' left edge, if not the text's.
+  function paras(md, q = {}, pre = '') {
+    if (!hasBullets(md)) return para(pre + runs(md), q);
+    const bs = blocks(md), left = q.points ?? (q.left || 0), B = Math.round(1.1 * pt);
+    return bs.map((b, i) => {
+      const last = i === bs.length - 1, r = { ...q, before: i ? 0 : q.before, after: last ? q.after : 0, keepNext: q.keepNext || !last, keepLines: true };
+      if (b.li) return para((i ? '' : pre) + text('•\t') + runs(b.md), { ...r, left: left + B, hanging: B, tabs: [left + B] });
+      return para((i ? '' : pre) + runs(b.md), i ? { ...r, hanging: 0, tabs: null } : r);
+    }).join('');
+  }
   const lit = (it, kind) => !!(hl && hl.on && isLit(it, kind, hl));
   // A cell ends with a paragraph (Word's rule): a hairline one after a table.
   const tail = (c) => /<\/w:tbl>$/.test(c) ? c + '<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"/></w:pPr></w:p>' : c;
@@ -120,20 +131,21 @@ export function toDocx(cv, opts = {}) {
     const indent = q.indent || 0, after = q.after ?? cur.eg;
     const dRuns = q.dateRuns || runs(date || '', dcol ? { color: dcol } : {});
     // q.sub: a second line under the text (a talk's venue), in the same cell.
-    const textParas = () => para(runs(md), { after: q.sub ? 0 : after }) + (q.sub ? para(runs(q.sub), { after }) : '');
+    const textParas = () => paras(md, { after: q.sub ? 0 : after }) + (q.sub ? para(runs(q.sub), { after }) : '');
     const full = W - indent - base - (margin ? 80 : 0);
     // Flush right: the date on the entry's first line and the shading under both, as on the page.
     if (so.dates === 'right') return row(indent, q.shd, [[full - RIGHT_COL, textParas], [RIGHT_COL, () => para(date || q.dateRuns ? dRuns : '', { jc: 'right', after })]]);
-    if (so.dates === 'after') return para(runs(md + (date ? ', ' + date : '')), { left: indent + 240, hanging: 240, shd: q.shd, keepLines: true, after });
+    if (so.dates === 'after') return paras(withDate(md, date), { points: indent, left: indent + 240, hanging: 240, shd: q.shd, keepLines: true, after });
     const wide = q.wide && margin;
     // Under a colour bar, left dates take the bar's column (a section's own date column, if set).
     const pull = barLeft ? base : 0;
     const col = wide ? WIDE : barLeft && cur.date === DATE ? BAR_TW + BARGAP_TW : cur.date, gap = barLeft && cur.date === DATE ? BARGAP_TW : tw(m.date.gap);
     // A date too wide for its column ("2021–present" in a narrow one) wraps in it, as on the page:
     // a two-cell row instead of the tab, which can't wrap.
-    if (!q.dateRuns && date && dateWidth(date) > col - gap) return row(indent - pull, q.shd, [[col, () => para(dRuns, { right: gap, after })], [full + pull - col, textParas]]);
+    // (So does an entry that's bullets from its first line: the first is beside the date.)
+    if (!q.dateRuns && date && (dateWidth(date) > col - gap || (hasBullets(md) && !splitLead(md)[0]))) return row(indent - pull, q.shd, [[col, () => para(dRuns, { right: gap, after })], [full + pull - col, textParas]]);
     const left = indent + col - pull;
-    return para(dRuns + text('\t') + runs(md), { left, hanging: col, tabs: [left], shd: q.shd, keepLines: true, after }) +
+    return paras(md, { left, hanging: col, tabs: [left], shd: q.shd, keepLines: true, after }, dRuns + text('\t')) +
       (q.sub ? para(runs(q.sub), { left, after, shd: q.shd, keepLines: true }) : '');
   }
   // A borderless table row of [width, paragraphs] cells, kept on one page and shaded when highlighted;
@@ -165,7 +177,7 @@ export function toDocx(cv, opts = {}) {
   /* ---- section bodies, as in render.js ---- */
   function body(s) {
     const out = [];
-    if (s.kind === 'text') return s.items.map((it) => para(runs(it.text), { after: 60 })).join('');
+    if (s.kind === 'text') return s.items.map((it) => paras(it.text, { after: 60 })).join('');
     if (s.inline) return para(inlineRuns(s), { after: 60 });
     if (s.kind === 'publications' || (s.kind === 'list' && !s.items.some((i) => i.group) && !s.columns)) {
       // The first line where it always is; the rest at your own hanging indent, if set.
@@ -178,7 +190,7 @@ export function toDocx(cv, opts = {}) {
         if (s.kind === 'publications' && (it.group || '') !== pg) { if (it.group) out.push(para(runs(it.group, { b: true }), { keepNext: true, before: k ? D.rg * TW : 0, after: 3 * TW })); pg = it.group || ''; ps = null; }
         if (s.kind === 'publications' && (it.subgroup || '') !== ps) { if (it.subgroup) out.push(para(runs(it.subgroup + ':', { i: true }), { keepNext: true, before: k ? D.rg * TW : 0 })); ps = it.subgroup || ''; }
         const md = s.kind === 'publications' ? formatPubStyled(it, p.citeName, o) : it.text;
-        out.push(para((bul ? text(bul) : '') + runs(md), { left: first + hang, hanging: hang, after: D.rg * TW, keepLines: true, shd: lit(it, s.kind) }));
+        out.push(paras(md, { left: first + hang, hanging: hang, after: D.rg * TW, keepLines: true, shd: lit(it, s.kind) }, bul ? text(bul) : ''));
       });
       return out.join('');
     }
@@ -205,14 +217,14 @@ export function toDocx(cv, opts = {}) {
       }
       return out.join('');
     }
-    if (s.columns) return s.items.map((it) => para(runs(it.text), { shd: lit(it, s.kind) })).join('');
+    if (s.columns) return s.items.map((it) => paras(it.text, { shd: lit(it, s.kind) })).join('');
     const wide = s.dateWidth === 60;
     grouped(s.items).forEach((g, gi) => {
       if (g.group) out.push(para(runs(g.group, { b: true }), { keepNext: true, before: gi ? D.rg * TW : 0, after: 3 * TW }));
       for (const sg of g.subs) {
         if (sg.subgroup && s.kind === 'list') out.push(para(runs(sg.subgroup + ':', { i: true }), { keepNext: true, before: D.rg * TW }));
         sg.items.forEach((it, k) => {
-          if (s.kind === 'list') { out.push(para(runs(it.text), { shd: lit(it, s.kind), after: cur.eg })); return; }
+          if (s.kind === 'list') { out.push(paras(it.text, { shd: lit(it, s.kind), after: cur.eg })); return; }
           const sub = sg.subgroup && k === 0 && !it.date;
           const label = !!it.date && !/\d/.test(it.date);
           if (sg.subgroup && k === 0 && (so.dates !== 'left' || it.date)) out.push(para(runs(sg.subgroup + ':', { i: true }), { keepNext: true }));
@@ -280,7 +292,7 @@ export function toDocx(cv, opts = {}) {
     : k === 'phone' ? p.phone && lab('Phone') + text(p.phone) : k === 'links' ? linksOf(p).map((l) => runs('[' + l.label + '](' + l.url + ')')).join(o.header === 'split' ? br : text(' · ')) : orcid).filter(Boolean);
   const lines = addressLines(p, nb), pr = pronounsOf(p, nb), pron = pr ? text(' (' + pr + ')', { sz: size }) : '';
   if (o.header === 'split') {
-    parts.push(para(text(p.name, { b: true, sz: nb.own ? Math.round(size * nb.size) : size + 4 }) + pron + text('\t') + text('Curriculum Vitae', { b: true, i: true, sz: size + 4 }) + text(' | ' + date, { b: true, sz: size + 4 }),
+    parts.push(para(text(p.name, { b: true, sz: nb.own ? Math.round(size * nb.size) : size + 4 }) + pron + text('\t') + (nb.title ? text(nb.title, { b: true, i: true, sz: size + 4 }) : '') + text((nb.title ? ' | ' : '') + date, { b: true, sz: size + 4 }),
       { tabs: [{ pos: textW, right: true }], border: true, after: 14 * TW }));
     const right = shown;
     const contactW = Math.round(2.35 * IN);
@@ -296,11 +308,12 @@ export function toDocx(cv, opts = {}) {
     const contact = shown.join(sep);
     if (o.header === 'center') {
       parts.push(para(text(p.name, { caps: true, color: coloured ? AC : null, sz: Math.round(size * nb.size) }) + pron, { jc: 'center' }));
+      if (nb.title) parts.push(para(text(nb.title, { i: true }), { jc: 'center' }));
       for (const a of addrs) parts.push(para(runs(a), { jc: 'center' }));
       if (contact) parts.push(para(contact, { jc: 'center' }));
     } else {
       parts.push(para(text(p.name, { b: true, color: coloured ? AC : null, sz: Math.round(size * nb.size) }) + pron, { after: 2 * TW }));
-      parts.push(para(text('Curriculum Vitae', { i: true }) + addrs.map((a) => sep + runs(a)).join('') + (contact ? sep + contact : '')));
+      parts.push(para([nb.title ? text(nb.title, { i: true }) : '', ...addrs.map((a) => runs(a)), contact].filter(Boolean).join(sep)));
     }
     parts.push(para('', { after: 4 * TW }));
   }
@@ -366,7 +379,7 @@ export function toDocx(cv, opts = {}) {
       '<Override PartName="/word/header2.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/>' : '') +
     '<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>';
   const core = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">' +
-    '<dc:title>' + x(p.name + ', Curriculum Vitae') + '</dc:title><dc:creator>' + x(p.name) + '</dc:creator></cp:coreProperties>';
+    '<dc:title>' + x(p.name + ', ' + (nb.title || 'Curriculum Vitae')) + '</dc:title><dc:creator>' + x(p.name) + '</dc:creator></cp:coreProperties>';
   const pkgRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
     '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>' +
     '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>';

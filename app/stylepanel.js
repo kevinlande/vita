@@ -4,15 +4,15 @@
 // to cv.style (a preset plus what you changed, see cvstyle.js), with undo, and the page redraws.
 // The style is the open version's: the one all versions share, or its own (versions.js).
 
-import { currentVersion, ownStyle, sharing, setOwnStyle } from './versions.js?v=2026-12-22.11';
+import { currentVersion, ownStyle, sharing, setOwnStyle } from './versions.js?v=2026-12-22.12';
 import { OPTIONS, PRESETS, SIZES, resolveStyle, matchPreset, styleFor, styleFrom, styleUpdate, updateStyle,
   sizeNow, setSize, resetSize, resetStyle, changes, limitsOf, upgradeStyle, MM_PER, ACCENTS,
   setRunning, runningOf, slotParts, fieldText, TOKENS, SECTION_SIZES, SECTION_PLACES, withSection, setSectionValue, sectionSizeNow, aosSections,
-  styleFile, readStyleFile, applyStyle, sameStyle, HEAD_KEYS, CONTACT, styleValueNow, setStyleValue, fitHeads, metrics, accentContrast } from './cvstyle.js?v=2026-12-22.11';
-import { today, visibleSections, hlHex, secTitle } from './model.js?v=2026-12-22.11';
-import { toPlain } from './text.js?v=2026-12-22.11';
-import { renderCv } from './render.js?v=2026-12-22.11';
-import { icon } from './icons.js?v=2026-12-22.11';
+  styleFile, readStyleFile, applyStyle, sameStyle, HEAD_KEYS, CONTACT, DOC_TITLES, styleValueNow, setStyleValue, fitHeads, metrics, accentContrast } from './cvstyle.js?v=2026-12-22.12';
+import { today, visibleSections, hlHex, secTitle } from './model.js?v=2026-12-22.12';
+import { toPlain } from './text.js?v=2026-12-22.12';
+import { renderCv } from './render.js?v=2026-12-22.12';
+import { icon } from './icons.js?v=2026-12-22.12';
 
 const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 const OPT = Object.fromEntries(OPTIONS.flatMap((g) => g.items).map((x) => [x.k, x]));
@@ -122,10 +122,15 @@ export function makeStylePanel(el, { getCv, change, onClose, onPeek }) {
       (wider ? ' and the column is widened to ' + toShown(x, f.head.width * MM_PER.pt) + ' ' + unit() : '') + '.</p>';
   }
   // Name and contact: the name's size, which details show and in what order, the address, labels.
+  let ownTitle = false;   // ("Your own…" just picked)
   function nameGroup(o, set) {
     const on = styleValueNow(o, 'header.contact').split(',').filter(Boolean);
     const all = [...on, ...CONTACT.map(([k]) => k).filter((k) => !on.includes(k))], label = Object.fromEntries(CONTACT);
-    return '<div class="szs" role="group" aria-label="Name size">' + size(o, set, 'header.nameSize') + '</div>' +
+    const t = styleValueNow(o, 'header.title'), own = ownTitle || (t && !DOC_TITLES.includes(t));
+    const title = '<div class="srow dtitle"><label class="lbl" for="stTitle">Document title</label><select id="stTitle" data-title>' + DOC_TITLES.map((x) => '<option' + (!own && x === t ? ' selected' : '') + '>' + x + '</option>').join('') +
+      '<option value="own"' + (own ? ' selected' : '') + '>Your own…</option><option value=""' + (!own && !t ? ' selected' : '') + '>None</option></select>' +
+      (own ? '<input type="text" id="stTitleOwn" data-titleown value="' + esc(t) + '" maxlength="60" aria-label="Your own document title" placeholder="Lebenslauf">' : '') + '</div>';
+    return title + '<div class="szs" role="group" aria-label="Name size">' + size(o, set, 'header.nameSize') + '</div>' +
       '<div class="srow"><span class="lbl" id="cdH">Contact details</span><ul class="corder" aria-labelledby="cdH">' + all.map((k) => {
         const i = on.indexOf(k);
         return '<li><label class="chk"><input type="checkbox" data-cshow="' + k + '"' + (i >= 0 ? ' checked' : '') + '> ' + label[k] + '</label>' +
@@ -435,6 +440,14 @@ export function makeStylePanel(el, { getCv, change, onClose, onPeek }) {
       const own = e.target.dataset.whose === 'own', name = currentVersion(cv).name;
       setOwnStyle(cv, own); thumbs = '';
       change(own ? name + ' has its own style now' : name + ' uses the shared style again'); render(false, true); return;
+    }
+    if (e.target.matches('[data-title], [data-titleown]')) {
+      const pickOwn = e.target.value === 'own' && e.target.matches('[data-title]');
+      ownTitle = pickOwn;
+      if (!pickOwn) { cv.style = setStyleValue(cv.style, 'header.title', e.target.value); const v = styleValueNow(resolveStyle(cv.style), 'header.title'); change(v ? 'Document title: ' + v : 'No document title'); }
+      render(false, true);
+      if (pickOwn) { const f = el.querySelector('#stTitleOwn'); f.focus(); f.select(); }
+      return;
     }
     if (e.target.matches('[data-sb]')) { cv.style = setStyleValue(cv.style, e.target.dataset.sb, e.target.checked); change(e.target.parentElement.textContent.trim() + (e.target.checked ? ': on' : ': off')); render(false, true); return; }
     if (e.target.matches('[data-cshow]')) {

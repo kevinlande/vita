@@ -10,12 +10,12 @@
 //   embed: with embed.js beside it, to put the CV inside a page of the site, embed.js).
 // Publishing again only happens when the page would change (a hash kept in this browser).
 
-import { renderCv } from './render.js?v=2026-12-22.11';
-import { resolveStyle, metrics } from './cvstyle.js?v=2026-12-22.11';
-import { embedFile } from './embed.js?v=2026-12-22.11';
-import { sideBody, SIDE_CSS } from './webpage.js?v=2026-12-22.11';
-import { fullUrl } from './text.js?v=2026-12-22.11';
-import { syncIn, syncOut, forSave, ensureVersions, addWebsite } from './versions.js?v=2026-12-22.11';
+import { renderCv } from './render.js?v=2026-12-22.12';
+import { resolveStyle, metrics } from './cvstyle.js?v=2026-12-22.12';
+import { embedFile } from './embed.js?v=2026-12-22.12';
+import { sideBody, SIDE_CSS } from './webpage.js?v=2026-12-22.12';
+import { fullUrl } from './text.js?v=2026-12-22.12';
+import { syncIn, syncOut, forSave, ensureVersions, addWebsite } from './versions.js?v=2026-12-22.12';
 
 export const TOKEN = 'vita.ghToken';
 export const ghToken = () => localStorage.getItem(TOKEN) || '';
@@ -52,6 +52,7 @@ export function cvCss(sheets = document.styleSheets) {
 // sheet's full width. pdf: a link to the PDF beside it. side: with a sidebar (webpage.js).
 export function pageHtml(c, { css, date, pdf, title, side }) {
   const name = c.person && c.person.name ? c.person.name : 'Curriculum Vitae';
+  const nm = metrics(resolveStyle(c.style)).name;
   return '<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
     '<title>' + esc(title || name + ' – CV') + '</title><meta name="generator" content="Vita">' +
     '<style>\n' + css + '\n' +
@@ -61,9 +62,29 @@ export function pageHtml(c, { css, date, pdf, title, side }) {
     '.meta a { color: #4b3e60; }\n' +
     '@media (max-width: 700px) { .paper { margin: 0; padding: 24px 18px; border-radius: 0; box-shadow: none; } .meta { padding: 12px 18px; } }\n' +
     '@media print { html { background: none; } .paper { margin: 0; padding: 0; box-shadow: none; max-width: none; } .meta { display: none; } }\n' +
-    (side ? SIDE_CSS + '</style></head><body>\n' + sideBody({ html: renderCv(c, { date }), name, date, pdf, site: siteOf(c) }) + '\n</body></html>\n' :
+    (side ? SIDE_CSS + '</style></head><body>\n' + sideBody({ html: renderCv(c, { date }), name, title: nm.titleSet ? nm.title : undefined, date, pdf, site: siteOf(c) }) + '\n</body></html>\n' :
     '</style></head><body>\n<main class="paper">' + renderCv(c, { date }) + '</main>\n' +
     '<p class="meta"><span>Updated ' + esc(date) + '</span>' + (pdf ? '<a href="' + esc(pdf) + '">PDF</a>' : '') + '</p>\n</body></html>\n');
+}
+// The page's style with its fonts in it, so one file is the whole page on any site: only the fonts the CV
+// uses (a font that can't be read keeps its address).
+export async function withFonts(css, font, fetchFn = fetch) {
+  const parts = css.split(/(@font-face \{[^}]*\})/);
+  return (await Promise.all(parts.map(async (r) => {
+    if (!r.startsWith('@font-face')) return r;
+    if (font !== 'lm' || /Mono/.test(r)) return '';   // (the monospaced face is only in Vita's own page view)
+    const u = /url\("([^"]+)"\)/.exec(r); if (!u) return r;
+    try { const got = await fetchFn(u[1]); if (!got.ok) return r; return r.replace(u[0], 'url("data:font/otf;base64,' + b64(new Uint8Array(await got.arrayBuffer())) + '")'); } catch { return r; }
+  }))).join('');
+}
+// The Website as one file to put on any site. Its PDF button: only the version's own PDF link, as there's no copy beside it.
+export async function pageFile(cv, vid, { css, date }, fetchFn) {
+  const c = versionCv(cv, vid), v = cv.versions.find((x) => x.id === vid), g = (v.publish || {}).gh || {}, pdf = filePdf(cv, v);
+  return pageHtml(c, { css: await withFonts(css, resolveStyle(c.style).font, fetchFn), date, pdf, side: !!g.side });
+}
+export function filePdf(cv, v) {
+  const from = pdfSource(cv, v) || v, q = (from.publish || {}).pdf;
+  return q && q.on && q.id ? pdfLink(q) : null;
 }
 // The person's website, for the sidebar, when the CV shows it.
 function siteOf(c) {

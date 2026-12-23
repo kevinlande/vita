@@ -1,10 +1,10 @@
 // "Your year": what happened in a year (or an academic year), read off the CV's own dates, to copy
 // into an annual report. Nothing is stored in the CV. The sheet is yearsheet.js.
 
-import { spans, ym, talkTitle, secTitle, dateKey } from './model.js?v=2026-12-22.11';
-import { inVersion } from './versions.js?v=2026-12-22.11';
-import { formatPubStyled, resolveStyle } from './cvstyle.js?v=2026-12-22.11';
-import { toHtml, toPlain } from './text.js?v=2026-12-22.11';
+import { spans, ym, talkTitle, secTitle, dateKey } from './model.js?v=2026-12-22.12';
+import { inVersion } from './versions.js?v=2026-12-22.12';
+import { formatPubStyled, resolveStyle } from './cvstyle.js?v=2026-12-22.12';
+import { toHtml, toPlain, toBlockHtml, blocks } from './text.js?v=2026-12-22.12';
 
 const str = (x) => String(x ?? '').trim();
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -103,7 +103,7 @@ export function asText(cv, secs, p) {
         if (here) { text += toPlain(here) + '\n'; html += '<p><b>' + toHtml(here) + '</b></p>'; }
       }
       if (!open) { html += '<ul>'; open = true; }
-      const l = lineOf(cv, s, r); text += '- ' + toPlain(l).replace(/\s*\n\s*/g, ' ') + '\n'; html += '<li>' + toHtml(l) + '</li>';
+      const l = lineOf(cv, s, r); text += '- ' + blocks(l).map((b, i) => (b.li ? (i ? '\n  - ' : '') : i ? ' ' : '') + toPlain(b.md).replace(/\s*\n\s*/g, ' ')).join('') + '\n'; html += '<li>' + toBlockHtml(l, true) + '</li>';
     }
     if (open) html += '</ul>';
   }

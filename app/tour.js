@@ -2,8 +2,8 @@
 // spotlight on one part of Vita at a time). Both open from the foot of the sidebar.
 // Keep FEATURES and TOUR_STEPS up to date as features come and go.
 
-import { icon } from './icons.js?v=2026-12-22.11';
-import { say } from './place.js?v=2026-12-22.11';
+import { icon } from './icons.js?v=2026-12-22.12';
+import { say } from './place.js?v=2026-12-22.12';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -20,6 +20,7 @@ export const FEATURES = [
     ['Sections', 'Your sections in the order they print: drag one by its grip, or press and hold it until it lifts, to move it (or use the arrow keys on the grip). In the list, a section’s header moves it the same way. Add section offers the usual kinds (teaching, supervision, service, media…), each with its fields. Its settings: title, note, kind, two columns.', 'The sidebar; the sliders by a section’s name', 'bullets', 'reorder add section kind settings'],
     ['Add, from anywhere', 'Choose a section and the entry goes in it, from the entries or the page. A new publication starts with a box to paste its citation or DOI into; the fields fill themselves in.', '+ Add at the top (N)', 'plus', 'new entry publication talk paste citation shortcut'],
     ['Sidebar as a rail', 'Fold the sidebar to its icons with the sidebar icon at its top (or ⌘\\), to give the entries more room. Rest the pointer on the rail and it opens over the entries, to pick or reorder sections; it closes when you leave. Click the icon again to keep it open.', 'The icon at the top of the sidebar', 'rail', 'collapse fold hide sidebar icons peek dock'],
+    ['Bullet points', 'Say what you did in a job or on a grant: bullets under any entry, on the page, in Word and in LaTeX. Importing keeps the ones your CV has.', 'An entry’s details › Bullet points, or the buttons over its text', 'entry', 'bullet list points duties bold italic format resume'],
     ['Publication types', 'Chapters, books and edited volumes get their own fields (editors, book, publisher, pages). Mark refereed work, and student co-authors with †.', 'A publication’s details › Type', 'book', 'type chapter book edited volume conference review refereed peer-reviewed student co-author dagger publisher editors'],
     ['Group by type', 'Headings in a publications section for journal articles, book chapters, books and so on, with refereed articles apart if you like. Entries go under the right one as their type changes.', 'Add ▾ by a publications section’s name; its settings › Headings', 'group', 'publications headings categories refereed articles chapters books order'],
     ['Entry fields', 'Posts, degrees, grants, courses, supervision, service and media can be written in fields, still printed as one line. Older entries can be split into them.', 'An entry in one of those sections; or a section’s settings', 'sliders', 'fields position institution degree grant funder amount start end dates split structured'],
@@ -55,7 +56,7 @@ export const FEATURES = [
     ['Print or PDF', 'Print the CV, or save it as a PDF, as it shows in the page view.', 'Export › Print or save as PDF', 'page', 'pdf print'],
     ['Word', 'A Word file laid out like the page, with real heading styles, downloaded or saved in Google Drive.', 'Export › Download Word, or Save Word to Drive', 'download', 'docx word microsoft'],
     ['LaTeX', 'A .tex file in the same style, to compile or change yourself.', 'Export › Download LaTeX, or Save LaTeX to Drive', 'download', 'tex latex pdflatex'],
-    ['Website', 'Your CV as a web page: a version of its own, with its own entries and style, previewed as it will look, and the PDF of any version to download from it.', 'Website, beside the version tabs', 'sync', 'web page online github pages publish sidebar navigation preview embed frame menu footer'],
+    ['Website', 'Your CV as a web page: a version of its own, with its own entries and style, previewed as it will look. Publish it with GitHub, or download it as one file for any site.', 'Website, beside the version tabs', 'sync', 'web page online github pages publish sidebar navigation preview embed frame menu footer'],
     ['Publish a PDF', 'A link to the latest PDF of a version, which never changes; each version can have one of its own.', 'Export › Publish online', 'sync', 'publish online link share drive'],
     ['Share', 'A PDF of the open version in the share sheet (Mail, Messages, AirDrop), or its online link.', 'Export › Share…', 'sync', 'send airdrop mail message'],
     ['Your data', 'The whole CV as a .json file, to keep or to open in Vita elsewhere.', 'Export › Download data', 'download', 'json backup'],

@@ -3,16 +3,16 @@
 // offers, where it goes, and publishing it. (Which entries are on it: Edit, as in any version.)
 // The settings are the version's: v.publish.gh (publish.js).
 
-import { pageHtml, versionCv, pagePdf, pdfSource, pdfLink, pagesUrl, pageAddress, embedBase, repoOk, ghSite, takeDownPage, isLive, ghToken, TOKEN } from './publish.js?v=2026-12-22.11';
-import { embedSnippet } from './embed.js?v=2026-12-22.11';
-import { currentVersion, printVersions, ownStyle } from './versions.js?v=2026-12-22.11';
-import { say } from './place.js?v=2026-12-22.11';
+import { pageHtml, versionCv, pageFile, filePdf, pagePdf, pdfSource, pdfLink, pagesUrl, pageAddress, embedBase, repoOk, ghSite, takeDownPage, isLive, ghToken, TOKEN } from './publish.js?v=2026-12-22.12';
+import { embedSnippet } from './embed.js?v=2026-12-22.12';
+import { currentVersion, printVersions, ownStyle } from './versions.js?v=2026-12-22.12';
+import { say } from './place.js?v=2026-12-22.12';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const WIDE = 1160, PHONE = 390;
 
 // root: #webpane. canPdf(): can this place make PDFs. behind(id): changes not yet online.
-export function makeWebPane(root, { getCv, css, date, change, announce, toast, canPdf, behind, publishNow, openTab, forget, working, finished, restStatus, onEntries, onEntry, onStyle }) {
+export function makeWebPane(root, { getCv, css, date, change, announce, toast, canPdf, behind, download, publishNow, openTab, forget, working, finished, restStatus, onEntries, onEntry, onStyle }) {
   let doing = '', shown = '', drawn = '', device = matchMedia('(max-width: 899px)').matches ? 'phone' : 'desk';
   const v = () => currentVersion(getCv());
   const gh = () => { const x = v(); x.publish = x.publish || {}; return (x.publish.gh = x.publish.gh || { on: true, folder: 'cv', side: true }); };
@@ -34,7 +34,7 @@ export function makeWebPane(root, { getCv, css, date, change, announce, toast, c
       (p.last && live ? '<br><small>Last published ' + esc(new Date(p.last).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })) + '</small>' : '') + '</p>' +
       '<div class="wrow">' + (ok && tok || doing ? btn('now', live && !old ? '' : 'pri', live ? (old ? 'Publish changes' : 'Publish again') : 'Publish', 'Publishing…') : '<button type="button" class="b pri" disabled aria-describedby="wNeeds">Publish</button>') +
       (live ? '<a class="b" href="' + esc(pageAddress(g)) + '" target="_blank" rel="noopener">Open the page</a>' : '') + '</div>' +
-      (ok && tok ? '' : '<p class="hint" id="wNeeds">First, fill in ' + (ok ? 'the access token' : tok ? 'the repository' : 'the repository and access token') + ' below.</p>') +
+      (ok && tok ? '' : '<p class="hint" id="wNeeds">To publish from here, fill in ' + (ok ? 'the access token' : tok ? 'the repository' : 'the repository and access token') + ' below. Or download the page, for any other site.</p>') +
       '<label class="chk"><input type="checkbox" data-w="auto"' + (p.auto === true ? ' checked' : '') + '> Update online automatically</label></section>' +
       '<fieldset class="publay"><legend>Page layout</legend><label class="chk"><input type="radio" name="wlay" data-w="side" value="1"' + (g.side ? ' checked' : '') + '> With a sidebar listing the sections</label>' +
       '<label class="chk"><input type="radio" name="wlay" data-w="side" value=""' + (g.side ? '' : ' checked') + '> Just the CV</label></fieldset>' +
@@ -44,7 +44,10 @@ export function makeWebPane(root, { getCv, css, date, change, announce, toast, c
       (canPdf() ? '' : '<p class="hint">A PDF needs you to be signed in.</p>') +
       (link ? '<label class="chk"><input type="checkbox" data-w="useLink"' + (g.withPdf ? '' : ' checked') + '> Use “' + esc(from.name) + '”’s own PDF link</label><p class="hint">Otherwise a copy (cv.pdf) goes beside the page, and is brought up to date when the page is.</p>' :
         from ? '<p class="hint">A copy (cv.pdf) goes beside the page, and is brought up to date when the page is.</p>' : '') +
-      '<fieldset class="wgh"><legend>Where it goes</legend><p class="hint">Into a folder of a site whose files are on GitHub (GitHub Pages, say).</p>' +
+      '<fieldset class="wgh"><legend>On any site</legend><p class="hint">The whole page in one file, to upload to your site or your university’s. After changes, download it again.' +
+      (from && !filePdf(cv, ver) ? ' It leaves out the PDF button, unless “' + esc(from.name) + '” has a PDF link (Share).' : '') + '</p>' +
+      '<div class="wrow">' + btn('file', '', 'Download the page (.html)', 'Making the page…') + '</div></fieldset>' +
+      '<fieldset class="wgh"><legend>Publish with GitHub</legend><p class="hint">Into a folder of a site whose files are on GitHub (GitHub Pages, say).</p>' +
       '<label class="fld"><span>Repository</span><input type="text" data-w="repo" value="' + esc(g.repo || '') + '" placeholder="username/username.github.io" spellcheck="false" autocapitalize="off"></label>' +
       '<label class="fld"><span>Folder</span><input type="text" data-w="folder" value="' + esc(g.folder ?? 'cv') + '" placeholder="cv" spellcheck="false" autocapitalize="off"></label>' +
       '<label class="fld"><span>Access token' + (tok ? ' (saved in this browser)' : '') + '</span><input type="password" data-w="token" value="" placeholder="' + (tok ? '••••••••  (type a new one to replace it)' : 'github_pat_…') + '" autocomplete="off" spellcheck="false"></label>' +
@@ -105,6 +108,11 @@ export function makeWebPane(root, { getCv, css, date, change, announce, toast, c
     if (k === 'entries') onEntries();
     else if (k === 'style') onStyle();
     else if (k === 'tab') openTab(ver.id);
+    else if (k === 'file') {
+      doing = 'file'; draw();
+      try { download('cv.html', await pageFile(getCv(), ver.id, { css: css(), date: date() }), 'text/html'); announce('Page downloaded as cv.html'); } catch (err) { toast('The page couldn’t be made: ' + err.message, 8000); }
+      doing = ''; if (v() === ver) draw('[data-w="file"]');
+    }
     else if (k === 'forget') { localStorage.removeItem(TOKEN); draw('[data-w="token"]'); announce('Token forgotten'); }
     else if (k === 'copycode') { const x = set.querySelector('.pubcode textarea'); try { await navigator.clipboard.writeText(x.value); announce('Code copied'); b.textContent = 'Copied'; } catch { x.focus(); x.select(); } }
     else if (k === 'now') {

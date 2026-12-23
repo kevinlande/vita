@@ -6,6 +6,8 @@
 //
 // The section's set: s.fields (a key of FIELDSETS | 'none'), or guessed from its title.
 
+import { splitLead } from './text.js?v=2026-12-22.12';
+
 export const FIELDSETS = {
   position: { label: 'Position, institution, place', parts: [['role', 'Position'], ['org', 'Institution'], ['place', 'Place']] },
   degree: { label: 'Degree, field, institution', parts: [['degree', 'Degree'], ['field', 'Field'], ['org', 'Institution'], ['place', 'Place']] },
@@ -41,8 +43,11 @@ export function fieldsetOf(s) {
 
 const clean = (x) => String(x || '').trim();
 
+// (points: bullets under the entry, a line each, in every set. The line, then these.)
+const pointLines = (p) => String(p.points || '').split('\n').map((l) => l.trim()).filter(Boolean).map((l) => (/^[-•]\s/.test(l) ? l : '- ' + l)).join('\n');
+export const composeText = (set, p) => [composeLine(set, p), pointLines(p)].filter(Boolean).join('\n');
 // The line: the parts with commas, "more" after; a grant's role in brackets.
-export function composeText(set, p) {
+function composeLine(set, p) {
   if (set === 'grant') {
     const head = [p.title, p.funder, p.amount].map(clean).filter(Boolean).join(', ');
     return [head + (clean(p.role) ? (head ? ' ' : '') + '(' + clean(p.role) + ')' : ''), clean(p.more)].filter(Boolean).join(', ');
@@ -83,6 +88,11 @@ export function composeDate(p, s) {
 // One line into parts: comma-separated pieces in the set's order (the rest go to "more"); a
 // grant's role from brackets at the end. A first guess, shown for checking.
 export function splitText(set, text, list) {
+  const [lead, under] = splitLead(text); if (!under) return splitLine(set, text, list);
+  const ls = under.split('\n'), plain = ls.every((l) => /^- \S/.test(l));
+  return { ...splitLine(set, lead, list), points: plain ? ls.map((l) => l.slice(2)).join('\n') : under };
+}
+function splitLine(set, text, list) {
   if (set === 'course') return splitCourse(clean(text), list);
   if (set === 'supervision') return splitSupervision(clean(text));
   if (set === 'service') return splitService(clean(text));
@@ -188,7 +198,7 @@ export function splitEntry(it, s) {
 // Split a section's one-line entries, only those whose line and date come back exactly as they
 // were and whose parts look right (an imported CV's lines can be anything: several lines, prose,
 // more commas than there are fields). Returns how many; dry: only count them.
-const looksRight = (set, t) => !/\n/.test(t.text) && t.text.length <= 220 && !(t.parts.amount && !/\d/.test(t.parts.amount)) && !(t.parts.more && ['position', 'degree', 'grant'].includes(set));
+const looksRight = (set, t) => !/\n/.test(splitLead(t.text)[0]) && splitLead(t.text)[0].length <= 220 && !(t.parts.amount && !/\d/.test(t.parts.amount)) && !(t.parts.more && ['position', 'degree', 'grant'].includes(set));
 export function splitSection(s, dry) {
   const set = fieldsetOf(s); if (!set) return 0;
   let n = 0;

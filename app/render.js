@@ -2,20 +2,21 @@
 // original CV's layout: section names in a left margin column (small caps), name and rule
 // on top, "Lande CV (date), N of M" at the foot of each printed page.
 
-import { toHtml } from './text.js?v=2026-12-22.11';
-import { grouped, visibleSections, today, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex, secTitle } from './model.js?v=2026-12-22.11';
-import { pronounsOf, addressesOf, addressLines, linksOf } from './details.js?v=2026-12-22.11';
-import { resolveStyle, metrics, fitHeads, withSection, formatPubStyled, refMark, aosSections, showNote, runningOf, slotParts, fieldText, sectionOf, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-22.11';
+import { toHtml, toBlockHtml, splitLead } from './text.js?v=2026-12-22.12';
+import { grouped, visibleSections, today, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex, secTitle } from './model.js?v=2026-12-22.12';
+import { pronounsOf, addressesOf, addressLines, linksOf } from './details.js?v=2026-12-22.12';
+import { resolveStyle, metrics, fitHeads, withSection, formatPubStyled, refMark, aosSections, showNote, runningOf, slotParts, fieldText, sectionOf, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-22.12';
 
-const h = toHtml;
+const h = toHtml, hb = toBlockHtml;   // (hb: an entry's text, with any bullets)
 
 // A dated line: the date in its column (left or right, by CSS), or after the text.
 // A month or season stays with its year ("Nov 2026" doesn't break in a narrow date column).
 const keep = (date) => String(date || '').replace(/\b([A-Z][a-z]{2,8}\.?) (?=\d)/g, '$1&nbsp;');
-function row(cls, date, what, o, attrs) {
+// under: the bullets under the text, which stay after a date printed after it.
+function row(cls, date, what, o, attrs, under = '') {
   date = keep(date);
-  if (o.dates === 'after') return '<div class="' + cls + ' after"' + attrs + '><span class="what">' + what + (date ? ', <span class="date">' + date + '</span>' : '') + '</span></div>';
-  return '<div class="' + cls + '"' + attrs + '><span class="date">' + date + '</span><span class="what">' + what + '</span></div>';
+  if (o.dates === 'after') return '<div class="' + cls + ' after"' + attrs + '><span class="what">' + what + (date ? ', <span class="date">' + date + '</span>' : '') + under + '</span></div>';
+  return '<div class="' + cls + '"' + attrs + '><span class="date">' + date + '</span><span class="what">' + what + under + '</span></div>';
 }
 
 // A one-line list: each entry its own span (to click, to highlight), joined by the separator.
@@ -25,7 +26,7 @@ function inlineItems(s, cv) {
 function sectionBody(s, cv, o) {
   const hl = cv.highlight;
   const lit = (it) => isLit(it, s.kind, hl) ? ' hl' : '';
-  if (s.kind === 'text') return s.items.map((it) => '<p class="para">' + h(it.text) + '</p>').join('');
+  if (s.kind === 'text') return s.items.map((it) => '<p class="para">' + hb(it.text) + '</p>').join('');
   if (s.inline) return '<p class="para inline">' + inlineItems(s, cv) + '</p>';
   if (s.kind === 'publications') {
     const ref = (it) => '<p class="ref' + lit(it) + '" data-id="' + it.id + '">' + h(formatPubStyled(it, cv.person.citeName, o)) + '</p>';
@@ -51,10 +52,10 @@ function sectionBody(s, cv, o) {
     }).join('') + '</div>';
   }
   if (s.columns) {
-    return '<ul class="cols" style="columns:' + s.columns + '">' + s.items.map((it) => '<li class="' + lit(it).trim() + '" data-id="' + it.id + '">' + h(it.text) + '</li>').join('') + '</ul>';
+    return '<ul class="cols" style="columns:' + s.columns + '">' + s.items.map((it) => '<li class="' + lit(it).trim() + '" data-id="' + it.id + '">' + hb(it.text) + '</li>').join('') + '</ul>';
   }
   if (s.kind === 'list' && !s.items.some((i) => i.group)) {
-    return '<div class="refs">' + s.items.map((it) => '<p class="ref' + lit(it) + '" data-id="' + it.id + '">' + h(it.text) + '</p>').join('') + '</div>';
+    return '<div class="refs">' + s.items.map((it) => '<p class="ref' + lit(it) + '" data-id="' + it.id + '">' + hb(it.text) + '</p>').join('') + '</div>';
   }
   const wide = s.dateWidth === 60;
   return grouped(s.items).map((g) => {
@@ -63,7 +64,7 @@ function sectionBody(s, cv, o) {
     for (const sg of g.subs) {
       if (sg.subgroup && s.kind === 'list') out += '<div class="sghead">' + h(sg.subgroup) + ':</div>';
       sg.items.forEach((it, k) => {
-        if (s.kind === 'list') out += '<p class="line' + lit(it) + '" data-id="' + it.id + '">' + h(it.text) + '</p>';
+        if (s.kind === 'list') out += '<p class="line' + lit(it) + '" data-id="' + it.id + '">' + hb(it.text) + '</p>';
         else {
           // In dated sections a subgroup ("Affiliations") sits in the date column of its first row.
           const sub = sg.subgroup && k === 0 && !it.date;
@@ -73,7 +74,8 @@ function sectionBody(s, cv, o) {
           if (sg.subgroup && k === 0 && (o.dates !== 'left' || it.date)) out += '<div class="sghead">' + h(sg.subgroup) + ':</div>';
           if (o.dates !== 'left' && label) out += '<div class="sghead">' + h(it.date) + '</div>';
           const date = o.dates !== 'left' && label ? '' : sub && o.dates === 'left' ? '<em>' + h(sg.subgroup) + '</em>:' : h(it.date);
-          out += row('row' + lit(it), date, h(it.text), o, ' data-id="' + it.id + '"');
+          const [lead, points] = splitLead(it.text);
+          out += row('row' + lit(it), date, h(lead), o, ' data-id="' + it.id + '"', points && hb(points));
         }
       });
     }
@@ -118,14 +120,14 @@ export function renderCv(cv, opts = {}) {
     : k === 'phone' ? p.phone && lab('Phone') + '<span class="tel">' + h(p.phone) + '</span>' : k === 'links' ? linksOf(p).map((l) => h('[' + l.label + '](' + l.url + ')')).join(o.header === 'split' ? '<br>' : ' · ') : orcid).filter(Boolean);
   const lines = addressLines(p, nb), pr = pronounsOf(p, nb), pron = pr ? ' <span class="pron">(' + h(pr) + ')</span>' : '';
   if (o.header === 'split') {
-    html += '<header class="cvhead"><span class="name">' + h(p.name) + pron + '</span><span class="what"><em>Curriculum Vitae</em> | ' + h(date) + '</span></header>';
+    html += '<header class="cvhead"><span class="name">' + h(p.name) + pron + '</span><span class="what">' + (nb.title ? '<em>' + h(nb.title) + '</em> | ' : '') + h(date) + '</span></header>';
     html += '<section class="sec contactsec' + secCls(o) + '"><h2>Contact Information</h2><div class="body contact"><div>' + lines.map(h).join('<br>') + '</div><div>' + shown.join('<br>') + '</div></div></section>';
   } else {
     const contact = shown.join(' · ');
     const addrs = addressesOf(p, nb).map((a) => a.map(h).join(', ')), addr = addrs.join(' · ');
     html += '<header class="cvhead"><div class="name">' + h(p.name) + pron + '</div>' +
-      (o.header === 'center' ? addrs.map((a) => '<div class="ln">' + a + '</div>').join('') + '<div class="ln">' + contact + '</div>'
-        : '<div class="ln"><em>Curriculum Vitae</em>' + (addr ? ' · ' + addr : '') + (contact ? ' · ' + contact : '') + '</div>') + '</header>';
+      (o.header === 'center' ? (nb.title ? '<div class="ln"><em>' + h(nb.title) + '</em></div>' : '') + addrs.map((a) => '<div class="ln">' + a + '</div>').join('') + '<div class="ln">' + contact + '</div>'
+        : '<div class="ln">' + [nb.title ? '<em>' + h(nb.title) + '</em>' : '', addr, contact].filter(Boolean).join(' · ') + '</div>') + '</header>';
   }
   const top = aosSections(cv, o);
   if (top.aos || top.aoc) {

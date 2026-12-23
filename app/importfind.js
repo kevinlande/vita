@@ -13,11 +13,11 @@
 // as: name | contact | title | heading | dated | entry | ref | talk | group | joined |
 //     unplaced | dropped
 
-import { EMAIL, URL, bareUrl, contactParts, contactPart, takePronouns } from './importcontact.js?v=2026-12-22.11';
-import { fieldsetOf } from './parts.js?v=2026-12-22.11';
-import { newId, slug, upgrade, splitVenue, citeForm } from './model.js?v=2026-12-22.11';
-import { parsePub } from './importtex.js?v=2026-12-22.11';
-import { readRef, readTail } from './readref.js?v=2026-12-22.11';
+import { EMAIL, URL, bareUrl, contactParts, contactPart, takePronouns } from './importcontact.js?v=2026-12-22.12';
+import { fieldsetOf } from './parts.js?v=2026-12-22.12';
+import { newId, slug, upgrade, splitVenue, citeForm } from './model.js?v=2026-12-22.12';
+import { parsePub } from './importtex.js?v=2026-12-22.12';
+import { readRef, readTail } from './readref.js?v=2026-12-22.12';
 
 export const plain = (md) => String(md || '').replace(/\\([*\[\]\\])/g, '$1').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/\*+/g, '').replace(/\s+/g, ' ').trim();
 const unbold = (md) => String(md || '').replace(/^\*\*([\s\S]*)\*\*$/, '$1').replace(/\*\*/g, '').trim();
@@ -104,7 +104,7 @@ export const isDate = (t) => DATE_ONLY.test(plain(t));
 // Teaching, supervision or service usually makes a plain list; with most lines' dates set out (in a
 // column, or first on the line) they are dated entries.
 function datesSetOut(lines) {
-  const own = lines.filter(({ l }) => !l.join && !l.grp);
+  const own = lines.filter(({ l }) => !l.join && !l.grp && !l.point);
   const n = own.filter(({ l }) => { const d = splitDate(l); return d.date && d.text && (l.date || d.at === 'start' || (l.cols && l.cols.length > 1 && !d.at)); }).length;
   return n > 0 && n >= own.length / 2;
 }
@@ -255,10 +255,30 @@ function parseTalk(md, date) {
   return { date, title: title.trim(), venue: venue.replace(/^[\s,.:–-]+|[\s,.]+$/g, '').trim(), refereed };
 }
 
+// A bullet set apart from its text ("•", then a tab) isn't a column.
+function unbullet(l) {
+  if (!l.cols || !/^\s*[•◦▪‣●]\s*$/.test(l.cols[0])) return l;
+  const cols = l.cols.slice(1);
+  return { ...l, bullet: true, cols: cols.length > 1 ? cols : undefined, text: cols.join('\t') };
+}
+// Bulleted lines under a dated entry (what you did there) are points of that entry, not entries: l.point.
+// (Not when the entry is a bullet itself, unless they're further in.)
+const GLYPH = /^\s*[•◦▪‣●]\s+/;
+function markPoints(lines) {
+  let head = null;
+  for (const { l } of lines) {
+    const bul = !!l.bullet || GLYPH.test(l.text), d = splitDate(l); delete l.point;
+    if (l.join && !bul) continue;
+    if (bul && head && (!head.bul || (l.indent || 0) > (head.indent || 0) + 2) && (!d.date || d.at === 'end')) { l.point = true; continue; }
+    if (d.date) head = { bul, indent: l.indent };
+    else if (l.grp || l.bold || bul) head = null;
+  }
+}
+
 // ---- the finder ----------------------------------------------------------------------
 export function findCv(lines, fix = {}) {
   const F = { head: {}, drop: {}, join: {}, put: {}, kind: {}, out: {}, title: {}, ref: {}, ...fix };
-  const L = lines.map((l) => ({ ...l, p: plain(l.cols ? l.cols.join(' ') : l.text) }));
+  const L = lines.map((l) => ({ ...unbullet(l), p: plain(l.cols ? l.cols.join(' ') : l.text) }));
   const info = L.map(() => ({ as: '' }));
 
   // Dropped: page numbers and lines repeated on most pages (PDF headers and footers).
@@ -421,6 +441,7 @@ export function findCv(lines, fix = {}) {
   for (const s of secs) {
     if (s.header) { info[s.key] && (info[s.key].as = 'heading'); continue; }
     const auto = knownKind(s.title);
+    markPoints(s.lines);
     const kind = F.kind[s.key] || (auto === 'list' && datesSetOut(s.lines) ? 'entries' : auto && auto !== 'header' ? auto : guessKind(s.lines));
     const items = build(s, kind, info, F);
     const entry = { key: s.key, title: s.title, note: s.note, kind, auto: auto && auto !== 'header' ? auto : null, n: count(items, kind), out: !!F.out[s.key], items };
@@ -471,7 +492,7 @@ function joinText(a, b, sep = ' ') {
 
 // Unknown headings: by what the lines look like.
 function guessKind(lines) {
-  const ls = lines.map((x) => x.l).filter((l) => !l.grp);
+  const ls = lines.map((x) => x.l).filter((l) => !l.grp && !l.point);
   if (!ls.length) return 'list';
   const dated = ls.filter((l) => splitDate(l).date).length;
   const refs = ls.filter((l) => parseRef(l.text)).length;
@@ -496,7 +517,7 @@ function build(s, kind, info, F) {
   const raws = new Map();   // a reference's whole text, to read again when a line is joined to it
   // Dates after the text ("…, 2019–21"): an undated line starts the next entry, whose date
   // comes at the end of its last line.
-  const ds = s.lines.map((x) => splitDate(x.l)).filter((d) => d.date);
+  const ds = s.lines.filter((x) => !x.l.point).map((x) => splitDate(x.l)).filter((d) => d.date);
   const dateAfter = kind === 'entries' && ds.length >= 1 && ds.filter((d) => d.at === 'end').length > ds.length / 2;
   let pending = [];
   const mark = (i, as, date, raw) => { if (date) { info[i].date = date; info[i].raw = raw || date; } if (info[i].as === 'heading') return; info[i].as = as; info[i].sec = s.key; };
@@ -512,6 +533,10 @@ function build(s, kind, info, F) {
     }
     const p = l.p ?? plain(l.text);
     const asHeadLine = info[i].as === 'heading';
+    // A bullet under a dated entry.
+    if (l.point && kind === 'entries' && last && 'text' in last && F.join[i] !== false) {
+      last.text = [last.text, '- ' + (l.cols ? l.cols.join(' ') : l.text).replace(GLYPH, '').trim()].filter(Boolean).join('\n'); mark(i, 'joined'); lastLine = l; continue;
+    }
     // Joining to the line above: told to, or it starts in lower case, or the same Word paragraph.
     const startsLow = /^[a-z(]/.test(p) && !/^(c\.|ca\.|in |forthcoming|with )/i.test(p) && !isDate(p) && !AT_START.test(p) && !LETTERED.test(p);   // ("august 2014–…" starts an entry)
     const samePara = lastLine && l.para && l.para === lastLine.para && !l.cols;

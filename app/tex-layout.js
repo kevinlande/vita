@@ -4,9 +4,9 @@
 // original preamble, redefining its commands (\section, \dateitem, \job, \talk, the lists), so
 // the body is written the same way for every layout. Sizes come from metrics(), as on the page.
 
-import { linksOf, addressesOf, pronounsOf } from './details.js?v=2026-12-22.11';
-import { toTex } from './text.js?v=2026-12-22.11';
-import { ACCENTS, metrics } from './cvstyle.js?v=2026-12-22.11';
+import { linksOf, addressesOf, pronounsOf } from './details.js?v=2026-12-22.12';
+import { toTex } from './text.js?v=2026-12-22.12';
+import { ACCENTS, metrics } from './cvstyle.js?v=2026-12-22.12';
 
 const r2 = (x) => Math.round(x * 100) / 100;
 // Measures of the page's CSS (style.css), in inches: the colour bar's column and its gap.
@@ -153,10 +153,10 @@ export function nameBlockTex(cv, o, m) {
   const size = (k, lh) => '\\fontsize{' + r2(o.fontSize * k) + '}{' + r2(o.fontSize * k * lh) + '}\\selectfont';
   if (o.header === 'center') {
     return ['{\\setlength{\\leftskip}{0pt}\\centering\\hyphenpenalty=10000', '{' + size(m.name.size, 1.15) + '\\scshape\\color{vitaac}' + name + pron + '\\par}',
-      ...addrs.map((a) => a + '\\par'), ...(contact.length ? [contact.join(sep) + '\\par'] : []), '}\\vspace{1.1em}', ''];
+      ...(m.name.title ? ['\\emph{' + toTex(m.name.title) + '}\\par'] : []), ...addrs.map((a) => a + '\\par'), ...(contact.length ? [contact.join(sep) + '\\par'] : []), '}\\vspace{1.1em}', ''];
   }
   return ['{\\raggedright\\noindent{' + size(m.name.size, 1.1) + '\\bfseries\\color{vitaac}' + name + pron + '\\par}\\vspace{2pt}',
-    '\\noindent\\emph{Curriculum Vitae}' + (addr ? sep + addr : '') + (contact.length ? sep + contact.join(sep) : '') + '\\par}\\vspace{1.1em}', ''];
+    '\\noindent' + (m.name.title ? '\\emph{' + toTex(m.name.title) + '}' : '{}') + (addr ? (m.name.title ? sep : '') + addr : '') + (contact.length ? (m.name.title || addr ? sep : '') + contact.join(sep) : '') + '\\par}\\vspace{1.1em}', ''];
 }
 
 // AOS and AOC under the header, label and text in two columns.

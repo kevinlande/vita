@@ -1,5 +1,6 @@
 // Inline text in Vita is a small Markdown: **bold**, *italic*, [label](url),
-// and a line break as "\n". Everything else is plain Unicode (– — “ ” é).
+// and a line break as "\n". Everything else is plain Unicode (– — “ ” é). In an entry's text a
+// line starting "- " or "• " is a bullet under it (blocks, below).
 // This file turns that into HTML or LaTeX, and turns LaTeX into it.
 
 // ---- Markdown -> tokens -------------------------------------------------
@@ -88,6 +89,48 @@ export function toPlain(md) {
   if (md == null) return '';
   const walk = (nodes) => nodes.map((n) => typeof n === 'string' ? n : n.t === 'br' ? '\n' : walk(n.c)).join('');
   return walk(parseInline(String(md)));
+}
+
+// ---- bullets under an entry ----------------------------------------------
+// Text as blocks: runs of ordinary lines ({ md }) and bullets ({ li: true, md }).
+const BUL = /^[ \t]*[-•][ \t]+(?=\S)/;
+export const hasBullets = (md) => String(md ?? '').split('\n').some((l) => BUL.test(l));
+export function blocks(md) {
+  const out = [];
+  for (const l of String(md ?? '').split('\n')) {
+    const last = out[out.length - 1];
+    if (BUL.test(l)) out.push({ li: true, md: l.replace(BUL, '') });
+    else if (last && !last.li) last.md += '\n' + l;
+    else if (l.trim() || !out.length) out.push({ md: l });
+  }
+  return out.length > 1 && !out[0].md.trim() ? out.slice(1) : out;
+}
+// The text before the first bullet, and from it on (no bullets: all of it, and '').
+export function splitLead(md) {
+  const ls = String(md ?? '').split('\n'), i = ls.findIndex((l) => BUL.test(l));
+  return i < 0 ? [String(md ?? ''), ''] : [ls.slice(0, i).join('\n').trim(), ls.slice(i).join('\n')];
+}
+// A date printed after the text goes after its first part, before the bullets.
+export function withDate(md, date) {
+  if (!date) return md;
+  const [lead, rest] = splitLead(md);
+  return (lead || !rest ? lead + ', ' : '') + date + (rest ? '\n' + rest : '');
+}
+// (Spans, so they can sit in a paragraph; list: a real list, for the clipboard.)
+export function toBlockHtml(md, list) {
+  if (!hasBullets(md)) return toHtml(md);
+  let out = '', open = false;
+  const [ul, li, eul, eli] = list ? ['<ul>', '<li>', '</ul>', '</li>'] : ['<span class="bul" role="list">', '<span role="listitem">', '</span>', '</span>'];
+  for (const b of blocks(md)) {
+    if (!!b.li !== open) { out += open ? eul : ul; open = !!b.li; }
+    out += b.li ? li + toHtml(b.md) + eli : toHtml(b.md);
+  }
+  return out + (open ? eul : '');
+}
+// (\vitabul is defined in tex.js when the CV has bullets.)
+export function toBlockTex(md) {
+  if (!hasBullets(md)) return toTex(md);
+  return blocks(md).map((b, i) => (b.li ? '\\vitabul{' + toTex(b.md) + '}' : (i ? '\n\n' : '') + toTex(b.md))).join('');
 }
 
 export function fullUrl(u) {
@@ -188,6 +231,7 @@ export function texToMd(src) {
           case 'ldots': case 'dots': out += '…'; break;
           case 'today': out += '{{today}}'; break;
           case 'vspace': case 'hspace': i = skipSpace(s, i); if (s[i] === '*') i++; arg(); break;
+          case 'vitabul': out += '\n\n- ' + texToMd(arg()).trim() + '\n\n'; break;   // (Vita's own bullets, tex.js)
           case 'BibTeX': out += 'BibTeX'; break;
           case 'Matlab': out += 'Matlab'; break;
           case 'textasciitilde': out += '~'; break;

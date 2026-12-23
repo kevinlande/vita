@@ -2,12 +2,12 @@
 // (cvstyle.js): typeface, size, colour, spacing, references, refereed marks, header and footer,
 // and the layout (tex-layout.js redefines the commands for headings above and other dates).
 
-import { PREAMBLE } from './tex-preamble.js?v=2026-12-22.11';
-import { layoutTex, sectionTex, sectionDef, nameBlockTex, contactTex, aosTex, datedTex, original, flushList, pronTex } from './tex-layout.js?v=2026-12-22.11';
-import { addressLines, pronounsOf } from './details.js?v=2026-12-22.11';
-import { toTex } from './text.js?v=2026-12-22.11';
-import { grouped, visibleSections, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex, secTitle } from './model.js?v=2026-12-22.11';
-import { resolveStyle, metrics, fitHeads, formatPubStyled, refMark, aosSections, showNote, runningOf, slotParts, fieldText, sectionOf, withSection, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-22.11';
+import { PREAMBLE } from './tex-preamble.js?v=2026-12-22.12';
+import { layoutTex, sectionTex, sectionDef, nameBlockTex, contactTex, aosTex, datedTex, original, flushList, pronTex } from './tex-layout.js?v=2026-12-22.12';
+import { addressLines, pronounsOf } from './details.js?v=2026-12-22.12';
+import { toTex, toBlockTex, hasBullets, withDate } from './text.js?v=2026-12-22.12';
+import { grouped, visibleSections, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex, secTitle } from './model.js?v=2026-12-22.12';
+import { resolveStyle, metrics, fitHeads, formatPubStyled, refMark, aosSections, showNote, runningOf, slotParts, fieldText, sectionOf, withSection, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-22.12';
 
 // Highlighting (only added when something is lit): rows get a cyan band, references a cyan box.
 const HL_MACROS = String.raw`
@@ -29,6 +29,7 @@ const HL_MACROS = String.raw`
 \newcommand{\hlbox}[1]{\colorbox{hl}{\parbox[t]{\dimexpr\linewidth-2\fboxsep\relax}{\hangindent=1em\hangafter=1 #1}}}
 `;
 
+const VITABUL = String.raw`\newcommand{\vitabul}[1]{\par\ifnum\parshape>0 {\advance\leftskip 1.1em\noindent\hskip-1.1em\makebox[1.1em][l]{\textbullet}#1\par}\else\noindent\hangindent=1.1em\hangafter=1 \makebox[1.1em][l]{\textbullet}#1\fi}`;
 const groupLine = (g) => {
   const m = /^\[(.*)\]\((.*)\)$/.exec(g);
   if (m) return '\\href{' + m[2].replace(/[%#&_]/g, (c) => '\\' + c) + '}{\\textbf{' + toTex(m[1]) + '}}';
@@ -49,7 +50,7 @@ function body(s, cv, o) {
   const lit = (it, kind = s.kind) => isLit(it, kind, cv.highlight);
   const groups = grouped(s.items);
   const cmd = (it) => (lit(it) ? '\\hl' : '\\') + (s.dateWidth === 60 ? 'job' : 'dateitem');
-  if (s.kind === 'text') return s.items.map((it) => toTex(it.text)).join('\n\n');
+  if (s.kind === 'text') return s.items.map((it) => toBlockTex(it.text)).join('\n\n');
   if (s.inline) return inlineTex(s, cv);
   if (s.kind === 'publications' || (s.kind === 'list' && !s.items.some((i) => i.group) && !s.columns)) {
     const bul = s.kind === 'list' && m.bullet !== 'none' ? (m.bullet === 'dash' ? '\\textendash' : '\\textbullet') + '\\ \\ ' : '';
@@ -61,7 +62,7 @@ function body(s, cv, o) {
         if (sg.subgroup) out.push((si || gi ? '\\vspace{6pt}\n' : '') + '\\emph{' + toTex(sg.subgroup) + ':}\n');
         out.push('\\begin{lonelist}');
         for (const it of sg.items) {
-          const t = toTex(s.kind === 'publications' ? formatPubStyled(it, cv.person.citeName, o) : it.text);
+          const t = s.kind === 'publications' ? toTex(formatPubStyled(it, cv.person.citeName, o)) : toBlockTex(it.text);
           out.push('\\item[] ' + bul + (lit(it) ? '\\hlbox{' + t + '}' : t));
         }
         out.push('\\end{lonelist}');
@@ -95,7 +96,7 @@ function body(s, cv, o) {
   }
   if (s.columns) {
     out.push((o.heads === 'margin' ? '\\vspace{-25pt} ' : '') + '\\begin{multicols}{' + s.columns + '}');
-    out.push(s.items.map((it) => toTex(it.text)).join('\n\n'));
+    out.push(s.items.map((it) => toBlockTex(it.text)).join('\n\n'));
     out.push('\\end{multicols}');
     return out.join('\n');
   }
@@ -110,11 +111,13 @@ function body(s, cv, o) {
       const first = sg.items[0], inCol = s.kind !== 'list' && o.dates === 'left' && first && !first.date;
       if (sg.subgroup && !inCol) out.push((si ? '\\vspace{6pt}\n' : '') + '\\emph{' + toTex(sg.subgroup) + ':}' + own + '\n');
       sg.items.forEach((it, k) => {
-        if (s.kind === 'list') { out.push((lit(it) ? '\\hlbox{' + toTex(it.text) + '}' : toTex(it.text)) + '\n'); return; }
+        if (s.kind === 'list') { out.push((lit(it) ? '\\hlbox{' + toBlockTex(it.text) + '}' : toBlockTex(it.text)) + '\n'); return; }
         const label = !!it.date && !/\d/.test(it.date) && o.dates !== 'left';
         if (label) out.push('\\textit{' + toTex(it.date.replace(/\*/g, '')) + '}' + (o.dates === 'after' ? '\\par' : '') + '\n');
         const date = sg.subgroup && inCol && k === 0 ? '\\emph{' + toTex(sg.subgroup) + '}:' : label ? '' : toTex(it.date);
-        out.push(cmd(it) + '{' + date + '}{' + toTex(it.text) + '}');
+        // (Dates after an entry with bullets: the date before them, and its last paragraph ended here.)
+        if (o.dates === 'after' && hasBullets(it.text)) { out.push(cmd(it) + '{}{' + toBlockTex(withDate(it.text, date ? it.date : '')) + '\\par}'); return; }
+        out.push(cmd(it) + '{' + date + '}{' + toBlockTex(it.text) + '}');
       });
     });
   });
@@ -168,6 +171,9 @@ export function toTexFile(cv) {
   if (above) pre = pre.replace(/marginparwidth=[\d.]+pt,/, 'marginparwidth=0pt,').replace(/marginparsep=[\d.]+pt,/, 'marginparsep=0pt,').replace(/,(\s*)includemp\]/, ']');
   // The ORCID iD icon (orcidlink, TeX Live 2021 and later; without it, no icon).
   if (p.orcid) extra.push('\\IfFileExists{orcidlink.sty}{\\usepackage{orcidlink}}{\\providecommand{\\orcidlink}[1]{ORCID:}}');
+  // A bullet under an entry: a paragraph with a hanging indent (by \leftskip in a list, whose
+  // \parshape would override \hangindent; not grouped otherwise, as a table cell can't end after a \par).
+  if (visibleSections(cv).some((s) => !s.inline && ['entries', 'list', 'text'].includes(s.kind) && s.items.some((it) => hasBullets(it.text)))) extra.push(VITABUL);
   if (extra.length) pre += '\n' + extra.join('\n') + '\n';
   const anyLit = cv.highlight && cv.highlight.on;
   // Sections with their own date placement or heading style.
@@ -179,7 +185,7 @@ export function toTexFile(cv) {
   if (o.header !== 'split') lines.push(...nameBlockTex(cv, o, m), '{\\raggedright', '');
   else {
     const nm = toTex(p.name).replace(/\. /g, '.\\ ');
-    lines.push('\\makeheading[\\emph{Curriculum Vitae} $|$ \\today]{' + (m.name.own ? '{\\fontsize{' + r2(o.fontSize * m.name.size) + '}{' + r2(o.fontSize * m.name.size * 1.2) + '}\\selectfont ' + nm + '}' : nm) + (pronounsOf(p, m.name) ? pronTex(pronounsOf(p, m.name), o) : '') + '}', '');
+    lines.push('\\makeheading[' + (m.name.title ? '\\emph{' + toTex(m.name.title).replace(/\]/g, '{]}') + '} $|$ ' : '') + '\\today]{' + (m.name.own ? '{\\fontsize{' + r2(o.fontSize * m.name.size) + '}{' + r2(o.fontSize * m.name.size * 1.2) + '}\\selectfont ' + nm + '}' : nm) + (pronounsOf(p, m.name) ? pronTex(pronounsOf(p, m.name), o) : '') + '}', '');
   }
   // Contact: the details the style shows, in its order; the address if shown.
   const right = contactTex(p, m), addr = addressLines(p, m.name);

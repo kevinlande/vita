@@ -1,7 +1,7 @@
 // Your details beyond the name and one address: pronouns after the name, a second address,
 // a phone number and links. How the page, Word and LaTeX all read them.
 //   cv.person: pronouns 'they/them', address2: [lines], phone, links: [{ label, url }]
-import { fullUrl } from './text.js?v=2026-12-22.11';
+import { fullUrl } from './text.js?v=2026-12-22.12';
 
 export const pronounsOf = (p, nb) => (nb.pronouns && String(p.pronouns || '').trim().replace(/^\(|\)$/g, '')) || '';
 // The address or addresses the style shows, each a list of lines.

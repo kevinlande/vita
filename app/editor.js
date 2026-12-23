@@ -5,20 +5,20 @@
 //   inspector - the fields of whatever is selected, or a form (add a presentation, settings)
 // The same selection drives click-to-edit on the page view (main.js).
 
-import { citeForm, splitVenue, dashDate, KINDS, formatPub, blankItem, newId, slug, sortNewestFirst, sortInGroups, eventsByDate, sinceOut, isLit, lastKey, today, inlineSep, splitInlineSection, secTitle } from './model.js?v=2026-12-22.11';
-import { toPlain, toHtml } from './text.js?v=2026-12-22.11';
-import { parseRef } from './importfind.js?v=2026-12-22.11';
-import { cleanOrcid, crossrefWork, crossrefFind, toRef, normDoi, authorList } from './orcid.js?v=2026-12-22.11';
-import { knownKind } from './importfind.js?v=2026-12-22.11';
-import { icon, KIND_ICON } from './icons.js?v=2026-12-22.11';
-import { currentVersion, inVersion, setIn, talkIn, counts, isFirst } from './versions.js?v=2026-12-22.11';
-import { runAt, places, moveTo, stepItem, stepRun, drop } from './groups.js?v=2026-12-22.11';
-import { headMode, setHeads, placeByType, placeByStage, typeFromHead, headRenamed } from './bytype.js?v=2026-12-22.11';
-import { FIELDSETS, MORE, SECTION_TYPES, typeOfName, partsOf, guessFields, fieldsetOf, applyParts, splitEntry } from './parts.js?v=2026-12-22.11';
-import { notShown } from './details.js?v=2026-12-22.11';
-import { addedText, setAdded } from './history.js?v=2026-12-22.11';
-import { pubLine, matchText, countOf, eventsFound, foundIn, marked, badgesHtml } from './rows.js?v=2026-12-22.11';
-import { PUB_TYPES, inBook, isBook, authorMatches, formatPubStyled, CONTACT, resolveStyle, metrics, setStyleValue } from './cvstyle.js?v=2026-12-22.11';
+import { citeForm, splitVenue, dashDate, KINDS, formatPub, blankItem, newId, slug, sortNewestFirst, sortInGroups, eventsByDate, sinceOut, isLit, lastKey, today, inlineSep, splitInlineSection, secTitle } from './model.js?v=2026-12-22.12';
+import { toPlain, toBlockHtml, hasBullets, blocks } from './text.js?v=2026-12-22.12';
+import { parseRef } from './importfind.js?v=2026-12-22.12';
+import { cleanOrcid, crossrefWork, crossrefFind, toRef, normDoi, authorList } from './orcid.js?v=2026-12-22.12';
+import { knownKind } from './importfind.js?v=2026-12-22.12';
+import { icon, KIND_ICON } from './icons.js?v=2026-12-22.12';
+import { currentVersion, inVersion, setIn, talkIn, counts, isFirst } from './versions.js?v=2026-12-22.12';
+import { runAt, places, moveTo, stepItem, stepRun, drop } from './groups.js?v=2026-12-22.12';
+import { headMode, setHeads, placeByType, placeByStage, typeFromHead, headRenamed } from './bytype.js?v=2026-12-22.12';
+import { FIELDSETS, MORE, SECTION_TYPES, typeOfName, partsOf, guessFields, fieldsetOf, applyParts, splitEntry } from './parts.js?v=2026-12-22.12';
+import { notShown } from './details.js?v=2026-12-22.12';
+import { addedText, setAdded } from './history.js?v=2026-12-22.12';
+import { pubLine, matchText, countOf, eventsFound, foundIn, marked, badgesHtml } from './rows.js?v=2026-12-22.12';
+import { PUB_TYPES, inBook, isBook, authorMatches, formatPubStyled, CONTACT, resolveStyle, metrics, setStyleValue } from './cvstyle.js?v=2026-12-22.12';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const LABELS = {
@@ -31,9 +31,9 @@ const TEXT_LABEL = { entries: 'Entry', list: 'Item', text: 'Paragraph' };
 const LONG = new Set(['text', 'venue', 'title', 'authors']);
 // Fields whose *italics*, **bold** and [links](…) are shown as they print, under the field.
 const PREVIEW = new Set(['text', 'venue', 'title', 'note', 'status']);
-const hasMd = (v) => /\*|\]\(/.test(String(v || ''));
+const hasMd = (v) => /\*|\]\(/.test(String(v || '')) || hasBullets(v);
 const words = (v) => { const n = (toPlain(v).match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu) || []).length; return n + (n === 1 ? ' word' : ' words'); };
-const mdPreview = (v) => toHtml(v).replace(/<a [^>]*>/g, '<u>').replace(/<\/a>/g, '</u>');
+const mdPreview = (v) => toBlockHtml(v).replace(/<a [^>]*>/g, '<u>').replace(/<\/a>/g, '</u>');
 const FORMATS = ['', 'Poster', 'Keynote', 'Plenary', 'Panel', 'Workshop', 'Invited'];
 const thisYM = () => today().slice(0, 7);
 const short = (t, n = 60) => { t = String(t || ''); return t.length > n ? t.slice(0, n - 1) + '…' : t; };
@@ -48,6 +48,9 @@ const whereName = () => where || 'the CV';
 export function summary(it, kind, cv) {
   const pub = kind === 'publications' ? pubLine(it, cv.person.citeName) : null;   // (by its title; without one, as it prints)
   const main = pub ? pub.title || toPlain(formatPubStyled(it, cv.person.citeName, {})) : toPlain(it.text);
+  // (Over several lines: its first line, then the rest, bullets and all, on one line under it.)
+  const bs = pub ? [] : blocks(it.text).flatMap((b) => toPlain(b.md).split('\n')).map((x) => x.trim()).filter(Boolean);
+  if (bs.length > 1) return { date: toPlain(it.date || ''), main: bs[0], rest: bs.slice(1).join(' · ') };
   return { date: toPlain(it.date || (kind === 'publications' ? it.year : '') || ''), main: main || '(empty)', rest: pub && pub.title ? pub.rest : '' };
 }
 
@@ -66,6 +69,9 @@ const HINTS = {
   pages: 'As “12–34”.',
   status: '*Asterisks* make italics.',
 };
+// The buttons over a box of text: bold, italic, and bullets under the entry (mdKey and mdPress below).
+const mdBar = (id, only) => '<span class="mdbar" role="group" aria-label="Formatting">' + [['b', 'Bold (⌘B)', '<b>B</b>'], ['i', 'Italic (⌘I)', '<i>I</i>'], ['ul', 'Bullet points', icon('entry')]]
+  .filter(([k]) => !only || k !== 'ul').map(([k, l, x]) => '<button type="button" class="b icon ghost" data-md="' + k + '" data-for="' + id + '" aria-label="' + l + '" title="' + l + '">' + x + '</button>').join('') + '</span>';
 function field(name, value, label, kind) {
   const hint = kind === 'publications' && HINTS[name], hid = hint ? ' aria-describedby="h-' + name + '"' : '';
   const tag = LONG.has(name)
@@ -77,6 +83,7 @@ function field(name, value, label, kind) {
   }
   const prev = PREVIEW.has(name) ? '<span class="hint mdprev" data-prev="' + name + '"' + (hasMd(value) ? '' : ' hidden') + '>Prints as: <span>' + (hasMd(value) ? mdPreview(value) : '') + '</span></span>' : '';
   const wc = name === 'text' ? '<span class="hint wc" data-words>' + words(value) + '</span>' : '';
+  if (name === 'text') return '<div class="fld f-text"><div class="mdhead"><label for="f-text">' + (TEXT_LABEL[kind] || LABELS.text) + '</label>' + mdBar('f-text') + '</div>' + tag.replace('<textarea ', '<textarea id="f-text" ') + prev + wc + '</div>';
   return '<label class="fld f-' + name + '"><span>' + (label || (name === 'text' && TEXT_LABEL[kind]) || LABELS[name] || name) + '</span>' + tag + (hint ? '<span class="hint" id="h-' + name + '">' + hint + '</span>' : '') + prev + wc + '</label>';
 }
 const MORE_EG = { position: 'with a reduced teaching load', degree: 'with distinction', course: 'two sections', supervision: 'now at the University of Toronto', service: 'elected' };
@@ -89,6 +96,7 @@ function partsForm(it, set, s) {
     '<label class="chk"><input type="checkbox" data-pt="now"' + (p.now ? ' checked' : '') + '> Ongoing (prints “present”)</label>') +
     partsOf(set, s).map(([k, label, eg]) => inp(k, label, ph(eg))).join('') +
     '<label class="fld f-pt-more"><span>' + MORE[1] + '</span><textarea data-pt="more" rows="2" aria-describedby="h-ptmore">' + esc(p.more || '') + '</textarea><span class="hint" id="h-ptmore">Printed after the rest' + (MORE_EG[set] ? ', such as “' + MORE_EG[set] + '”' : '') + '.</span></label>' +
+    '<div class="fld f-pt-points"><div class="mdhead"><label for="f-points">Bullet points</label>' + mdBar('f-points', true) + '</div><textarea id="f-points" data-pt="points" rows="2" aria-describedby="h-points">' + esc(p.points || '') + '</textarea><span class="hint" id="h-points">One to a line, printed under the entry.</span></div>' +
     '<p class="hint ptprev">Prints as: <span data-ptprev>' + (it.date ? esc(it.date) + ' · ' : '') + (mdPreview(it.text || '') || '…') + '</span></p>' +
     '<div class="acts">' + btn('parts-off', 'Write it as one line instead', 'text', 'ghost') + '</div>';
 }
@@ -784,6 +792,46 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
   });
   ws.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && !e.isComposing && e.target.matches('[data-paste]')) { e.preventDefault(); insp.querySelector('[data-act="paste-fill"]').click(); }
+  });
+  // Bold, italic and bullets in a box of text: the buttons over it, ⌘B and ⌘I, and Enter in a list.
+  const put = (t, from, to, x, a, b = a) => { t.setRangeText(x, from, to); t.setSelectionRange(a, b); t.dispatchEvent(new Event('input', { bubbles: true })); };
+  function wrapSel(t, m) {
+    let a = t.selectionStart, b = t.selectionEnd; const v = t.value;
+    if (a === b) { while (a > 0 && /[\p{L}\p{N}’'-]/u.test(v[a - 1])) a--; while (b < v.length && /[\p{L}\p{N}’'-]/u.test(v[b])) b++; }   // (the word it's in)
+    while (a < b && /\s/.test(v[a])) a++; while (b > a && /\s/.test(v[b - 1])) b--;
+    // Already so: the stars around it (or at its ends) go. (Three together are bold and italic.)
+    const n = m.length, runL = /\**$/.exec(v.slice(0, a))[0].length, runR = /^\**/.exec(v.slice(b))[0].length, has = (k) => (n === 2 ? k >= 2 : k % 2 === 1);
+    if (a < b && has(runL) && has(runR)) return put(t, a - n, b + n, v.slice(a, b), a - n, b - n);
+    const s = v.slice(a, b), inL = /^\**/.exec(s)[0].length, inR = /\**$/.exec(s)[0].length;
+    if (s.length > 2 * n && has(inL) && has(inR)) return put(t, a, b, s.slice(n, -n), a, b - 2 * n);
+    put(t, a, b, m + s + m, a + n, b + n);
+  }
+  const POINT = /^[ \t]*[-•][ \t]+/;
+  function bulletSel(t) {
+    const v = t.value, a = t.selectionStart, b = t.selectionEnd, from = v.lastIndexOf('\n', a - 1) + 1; let to = v.indexOf('\n', b); if (to < 0) to = v.length;
+    const line = v.slice(from, to);
+    // At the end of a line of text: a new bullet under it.
+    if (a === b && line.trim() && !POINT.test(line) && a === to) return put(t, a, a, '\n- ', a + 3);
+    const ls = line.split('\n'), off = ls.every((l) => !l.trim() || POINT.test(l)) && line.trim();
+    const x = ls.map((l) => (off ? l.replace(POINT, '') : POINT.test(l) || (!l.trim() && ls.length > 1) ? l : '- ' + l)).join('\n');
+    put(t, from, to, x, a === b ? Math.max(from, a + x.length - line.length) : from, from + x.length - (a === b ? to - b : 0));
+  }
+  const mdBox = (t) => t.matches && t.matches('textarea[data-f="text"], textarea[data-pt="points"]');
+  ws.addEventListener('mousedown', (e) => { if (e.target.closest('[data-md]')) e.preventDefault(); });   // (the box keeps its selection)
+  ws.addEventListener('click', (e) => {
+    const m = e.target.closest('[data-md]'); if (!m) return;
+    const t = insp.querySelector('#' + m.dataset.for); if (!t) return;
+    t.focus(); if (m.dataset.md === 'ul') bulletSel(t); else wrapSel(t, m.dataset.md === 'b' ? '**' : '*');
+  });
+  ws.addEventListener('keydown', (e) => {
+    const t = e.target; if (!mdBox(t) || e.isComposing) return;
+    const k = e.key.toLowerCase();
+    if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && (k === 'b' || k === 'i')) { e.preventDefault(); wrapSel(t, k === 'b' ? '**' : '*'); return; }
+    // Enter in a bullet starts the next; in an empty one, it ends the list.
+    if (e.key !== 'Enter' || e.shiftKey || e.metaKey || e.ctrlKey || t.selectionStart !== t.selectionEnd || t.dataset.pt) return;
+    const a = t.selectionStart, from = t.value.lastIndexOf('\n', a - 1) + 1, l = t.value.slice(from, a), m = POINT.exec(l) || (/^[ \t]*[-•]$/.test(l) && [l]); if (!m) return;
+    e.preventDefault();
+    if (l === m[0]) put(t, from, a, '', from); else put(t, a, a, '\n' + m[0], a + 1 + m[0].length);
   });
   ws.addEventListener('input', (e) => {
     const t = e.target;

@@ -5,7 +5,7 @@
 //           when tabs or a table row split it), para (lines broken by ⇧↵ share it), bullet }
 // Footnotes, headers, footers and pictures are left out.
 
-import { unzip } from './unzip.js?v=2026-12-22.11';
+import { unzip } from './unzip.js?v=2026-12-22.12';
 
 // ---- a small XML reader: enough for Word's own files ----------------------------------
 // -> { name, attrs, kids: [node | string] }
@@ -149,7 +149,13 @@ export async function docxLines(bytes) {
         lines.splice(at, 0, { ...first, text: nonEmpty.join('\t'), cols: nonEmpty.length > 1 ? nonEmpty : undefined, row: true, lead: { caps: first.caps, bold: first.bold, size: first.size } });
         if (nonEmpty.length <= 1) delete lines[at].cols;
       } else {
+        const at = lines.length;
         for (const ps of paras) for (const p of ps) p.name === 'w:tbl' ? table(p) : paragraph(p, { cell: true });
+        // An entry over several lines with its date in a last column: the date goes with the first line.
+        const d = lines[lines.length - 1], one = paras.length === 2 && paras[1].length === 1 && paras[0].length > 1 && paras[0].every((p) => p.name === 'w:p');
+        if (one && lines.length > at + 1 && !lines[at].cols && /\b(19|20)\d\d\b/.test(d.text) && d.text.length < 30) {
+          lines.pop(); lines[at] = { ...lines[at], text: lines[at].text + '\t' + d.text, cols: [lines[at].text, d.text], row: true };
+        }
       }
     }
   }

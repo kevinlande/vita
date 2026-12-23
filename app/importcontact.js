@@ -1,7 +1,7 @@
 // Reading contact details from an imported CV: e-mail, phone, website, ORCID iD, pronouns and
 // links to known sites go in their own fields; what's left is the address.
-import { plain, isDate } from './importfind.js?v=2026-12-22.11';
-import { orcidOk } from './orcid.js?v=2026-12-22.11';
+import { plain, isDate } from './importfind.js?v=2026-12-22.12';
+import { orcidOk } from './orcid.js?v=2026-12-22.12';
 
 export const EMAIL = /[\w.+-]+@[\w-]+(\.[\w-]+)+/;
 export const URL = /\b(?:https?:\/\/|www\.)[^\s,;)>]+|\b[\w-]+(\.[\w-]+)*\.(com|org|net|edu|ca|io|me|app|ac\.uk|co\.uk|de|nl|be|fr|ch|au|info)(\/[^\s,;)]*)?\b/i;
