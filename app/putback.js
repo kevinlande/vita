@@ -6,9 +6,9 @@
 // all versions. rows are compareSnap's (snapdiff.js), each with its group: { key, id, now? } for an
 // entry, { key: 'other', k, id? } for the rest.
 
-import { syncIn, setIn, inVersion } from './versions.js?v=2026-12-23.03';
-import { same, runAt } from './groups.js?v=2026-12-23.03';
-import { placeByType } from './bytype.js?v=2026-12-23.03';
+import { syncIn, setIn, inVersion } from './versions.js?v=2026-12-23.04';
+import { same, runAt } from './groups.js?v=2026-12-23.04';
+import { placeByType } from './bytype.js?v=2026-12-23.04';
 
 const clone = (x) => (x == null ? x : JSON.parse(JSON.stringify(x)));
 // Not an entry's words: these stay as they are now.

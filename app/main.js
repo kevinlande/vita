@@ -1,46 +1,46 @@
 // Vita: open the CV (Drive, or ?local for a test copy in this browser), edit it,
 // preview it, save it, and export it.
-import { renderCv, printCss } from './render.js?v=2026-12-23.03';
-import { layPages, clearPages } from './pages.js?v=2026-12-23.03';
-import { toTexFile } from './tex.js?v=2026-12-23.03';
-import { importTex } from './importtex.js?v=2026-12-23.03';
-import { today, upgrade, citeForm, rangePresets, isLit, HL_COLORS, hlHex } from './model.js?v=2026-12-23.03';
-import { store } from './store.js?v=2026-12-23.03';
-import { placeNow, setPlace, placeName, say, dropboxOffered } from './place.js?v=2026-12-23.03';
-import { makeAuth, makeDrive } from './google.js?v=2026-12-23.03';
-import { makeDropboxAuth, makeDropbox, makeChooser } from './dropbox.js?v=2026-12-23.03';
-import { makeDropboxStorage } from './storage-dropbox.js?v=2026-12-23.03';
-import { makeDriveStorage, makeLocalStorage, decode, FIRST_TITLE } from './storage.js?v=2026-12-23.03';
-import { toDocx } from './docx.js?v=2026-12-23.03';
-import { defaultStyle } from './importtex.js?v=2026-12-23.03';
-import { makeEditor } from './editor.js?v=2026-12-23.03';
-import { makeAddMenu } from './addmenu.js?v=2026-12-23.03';
-import { makeStylePanel } from './stylepanel.js?v=2026-12-23.03';
-import { resolveStyle, metrics, styleUpdate, updateStyle } from './cvstyle.js?v=2026-12-23.03';
-import { makeTimeline } from './timeline.js?v=2026-12-23.03';
-import { record, begin, backfill, takeBackfill } from './history.js?v=2026-12-23.03';
-import { ensureVersions, syncIn, currentVersion, isFirst, addVersion, removeVersion, setMode, forSave, exportName, versionFromSnapshot, snapshotOf, ownStyle, setOwnStyle, addWebsite, printVersions, webVersions } from './versions.js?v=2026-12-23.03';
-import { icon } from './icons.js?v=2026-12-23.03';
-import { docxLines } from './importdocx.js?v=2026-12-23.03';
-import { pdfLines } from './importpdf.js?v=2026-12-23.03';
-import { checkOrcid, suggestOrcid, orcidOk } from './orcid.js?v=2026-12-23.03';
-import { makeOrcidSheet } from './orcidsheet.js?v=2026-12-23.03';
-import { makeTidySheet, things } from './tidysheet.js?v=2026-12-23.03';
-import { makeYearSheet } from './yearsheet.js?v=2026-12-23.03';
-import { makeSnapside } from './snapside.js?v=2026-12-23.03';
-import { putBack } from './putback.js?v=2026-12-23.03';
-import { makeHelp } from './tour.js?v=2026-12-23.03';
-import { makeRail } from './rail.js?v=2026-12-23.03';
-import { makeSettings } from './settings.js?v=2026-12-23.03';
-import { makeSplash, remember, recent } from './splash.js?v=2026-12-23.03';
-import { texLines, isVitaTex } from './importtexlines.js?v=2026-12-23.03';
-import { makeReview } from './importreview.js?v=2026-12-23.03';
-import { mergeInto } from './importfind.js?v=2026-12-23.03';
-import { publishVersion, cvCss, isPublished, isLive, contentKey, pageAddress, pdfLink, pageHtml, versionCv, pagePdf, splitWebsite, ghToken } from './publish.js?v=2026-12-23.03';
-import { makeWebPane } from './webpane.js?v=2026-12-23.03';
-import { makePublishSheet } from './publishsheet.js?v=2026-12-23.03';
-import { askConflict } from './conflict.js?v=2026-12-23.03';
-import { makeFitSheet, fitSummary, noYear, noYearSays, PURPOSES, yearOptions, limitOptions, fitTo } from './fitsheet.js?v=2026-12-23.03';
+import { renderCv, printCss } from './render.js?v=2026-12-23.04';
+import { layPages, clearPages } from './pages.js?v=2026-12-23.04';
+import { toTexFile } from './tex.js?v=2026-12-23.04';
+import { importTex } from './importtex.js?v=2026-12-23.04';
+import { today, upgrade, citeForm, rangePresets, isLit, HL_COLORS, hlHex } from './model.js?v=2026-12-23.04';
+import { store } from './store.js?v=2026-12-23.04';
+import { placeNow, setPlace, placeName, say, dropboxOffered } from './place.js?v=2026-12-23.04';
+import { makeAuth, makeDrive } from './google.js?v=2026-12-23.04';
+import { makeDropboxAuth, makeDropbox, makeChooser } from './dropbox.js?v=2026-12-23.04';
+import { makeDropboxStorage } from './storage-dropbox.js?v=2026-12-23.04';
+import { makeDriveStorage, makeLocalStorage, decode, FIRST_TITLE } from './storage.js?v=2026-12-23.04';
+import { toDocx } from './docx.js?v=2026-12-23.04';
+import { defaultStyle } from './importtex.js?v=2026-12-23.04';
+import { makeEditor } from './editor.js?v=2026-12-23.04';
+import { makeAddMenu } from './addmenu.js?v=2026-12-23.04';
+import { makeStylePanel } from './stylepanel.js?v=2026-12-23.04';
+import { resolveStyle, metrics, styleUpdate, updateStyle } from './cvstyle.js?v=2026-12-23.04';
+import { makeTimeline } from './timeline.js?v=2026-12-23.04';
+import { record, begin, backfill, takeBackfill } from './history.js?v=2026-12-23.04';
+import { ensureVersions, syncIn, currentVersion, isFirst, addVersion, removeVersion, setMode, forSave, exportName, versionFromSnapshot, snapshotOf, ownStyle, setOwnStyle, addWebsite, printVersions, webVersions } from './versions.js?v=2026-12-23.04';
+import { icon } from './icons.js?v=2026-12-23.04';
+import { docxLines } from './importdocx.js?v=2026-12-23.04';
+import { pdfLines } from './importpdf.js?v=2026-12-23.04';
+import { checkOrcid, suggestOrcid, orcidOk } from './orcid.js?v=2026-12-23.04';
+import { makeOrcidSheet } from './orcidsheet.js?v=2026-12-23.04';
+import { makeTidySheet, things } from './tidysheet.js?v=2026-12-23.04';
+import { makeYearSheet } from './yearsheet.js?v=2026-12-23.04';
+import { makeSnapside } from './snapside.js?v=2026-12-23.04';
+import { putBack } from './putback.js?v=2026-12-23.04';
+import { makeHelp } from './tour.js?v=2026-12-23.04';
+import { makeRail } from './rail.js?v=2026-12-23.04';
+import { makeSettings } from './settings.js?v=2026-12-23.04';
+import { makeSplash, remember, recent } from './splash.js?v=2026-12-23.04';
+import { texLines, isVitaTex } from './importtexlines.js?v=2026-12-23.04';
+import { makeReview } from './importreview.js?v=2026-12-23.04';
+import { mergeInto } from './importfind.js?v=2026-12-23.04';
+import { publishVersion, cvCss, isPublished, isLive, ownPage, contentKey, pageAddress, pdfLink, pageHtml, versionCv, pagePdf, splitWebsite, ghToken } from './publish.js?v=2026-12-23.04';
+import { makeWebPane } from './webpane.js?v=2026-12-23.04';
+import { makePublishSheet } from './publishsheet.js?v=2026-12-23.04';
+import { askConflict } from './conflict.js?v=2026-12-23.04';
+import { makeFitSheet, fitSummary, noYear, noYearSays, PURPOSES, yearOptions, limitOptions, fitTo } from './fitsheet.js?v=2026-12-23.04';
 
 const $ = (id) => document.getElementById(id);
 // ?local: a test copy in this browser; ?sample: the made-up sample CV, kept in this browser apart from it.
@@ -344,7 +344,7 @@ const editor = makeEditor($('ws'), { getCv: () => cv, change, announce, cvId: ()
 const help = makeHelp($('feats'), { getView: () => $('ws').dataset.view, setView, closePops: () => { closePops(); if (styling()) closeStyle(); } });
 // Publish online: the sheet, publishing a version, and again a few seconds after each save.
 const publishSheet = makePublishSheet($('publish'), { getCv: () => cv, change: () => { change(); renderTabs(); }, announce, toast: (t, ms) => toast(t, ms),
-  getDrive: () => (storage && storage.publishPdf ? storage : null), publishNow: (vid, force) => publishOne(vid, force), openWeb, working, finished, restStatus,
+  getDrive: () => (storage && storage.publishPdf ? storage : null), publishNow: (vid, force) => publishOne(vid, force), openWeb: () => openWeb(), working, finished, restStatus,
   forget: (vid) => localStorage.removeItem(pubKey(vid)) });
 // Fit to a form: the open version's date filter and page limit (app/fitsheet.js).
 const tidySheet = makeTidySheet($('tidy'), { getCv: () => cv, change: () => change(), undo: () => step(undo, redo), render: () => editor.render(), announce,
@@ -356,7 +356,7 @@ const fitSheet = makeFitSheet($('fit'), { getCv: () => cv, change: (k) => { chan
 let fromWeb = false;   // (an entry picked on the web page itself: it needn't be brought into view)
 const onWeb = () => !!(cv && !viewing && (currentVersion(cv) || {}).web);
 const webPane = makeWebPane($('webpane'), { getCv: () => cv, css: () => cvCss(), date: today, change: (k) => { change(k); renderTabs(); }, announce, toast: (t, ms) => toast(t, ms),
-  canPdf: () => !!(storage && storage.pdfOf), behind: (id) => stale.has(id), download: (n, x, t) => download(n, x, t), publishNow: (vid, force) => publishOne(vid, force), openTab: previewPage,
+  canPdf: () => !!(storage && storage.pdfOf), behind: (id) => stale.has(id), download: (n, x, t) => download(n, x, t), publishNow: (vid, force, replace) => publishOne(vid, force, false, replace), openTab: previewPage,
   forget: (vid) => localStorage.removeItem(pubKey(vid)), working, finished, restStatus,
   onEntries: () => { setView(wideMQ.matches ? 'both' : 'list'); if (narrowMQ.matches) $('ws').dataset.pane = 'main'; $('list').focus(); },
   onEntry: (id) => { if (styling()) return; fromWeb = true; if (id) editor.select(id); else editor.deselect(); fromWeb = false; }, onStyle: () => openStyle() });
@@ -365,9 +365,9 @@ function markWeb() {
   const show = on && $('ws').dataset.view !== 'list'; $('webpane').hidden = !show;
   if (show) webPane.update();
 }
-function openWeb() {
+function openWeb(id) {
   if (!cv) return;
-  const w = webVersions(cv)[0];
+  const w = webVersions(cv).find((x) => x.id === id) || webVersions(cv)[0];
   if (!w) { togglePop($('vnew'), $('waddBtn')); const r = document.querySelector('input[name="vnFor"][value="web"]'); r.checked = true; vnPick('web'); return; }
   openVersion(w.id); preview(); if ($('ws').dataset.view !== 'page') setView('page'); webPane.focus();
 }
@@ -382,22 +382,22 @@ function previewPage(vid) {
 let pubTimer = null, publishing = false;
 const pubKey = (vid) => 'vita.pub.' + (cvId || 'local') + '.' + vid;
 // (auto: after a save; nothing said when there's nothing new.)
-async function publishOne(vid, force, auto) {
+async function publishOne(vid, force, auto, replace) {
   const name = (cv.versions.find((x) => x.id === vid) || {}).name || '';
   working('Publishing “' + name + '”…');
   let out;
-  try { out = await publishVersion(cv, vid, { storage, toDocx, css: cvCss(), date: today(), token: ghToken(), force, lastHash: localStorage.getItem(pubKey(vid)) }); }
+  try { out = await publishVersion(cv, vid, { storage, toDocx, css: cvCss(), date: today(), token: ghToken(), force, replace, lastHash: localStorage.getItem(pubKey(vid)) }); }
   catch (e) { status('Not published', 'bad'); throw e; }
   if (out.same) { if (auto) restStatus(); else finished('“' + name + '” is up to date online'); }
-  else finished('Published “' + name + '”', auto);
+  else finished(out.pageUrl ? 'Sent “' + name + '” to GitHub' : 'Published “' + name + '”', auto);
   if (out.same) { const v = cv.versions.find((x) => x.id === vid); if (v.publish.key !== contentKey(cv, vid)) { v.publish.key = contentKey(cv, vid); scheduleSave(true); } checkStale(); return out; }
   localStorage.setItem(pubKey(vid), out.key);
   const v = cv.versions.find((x) => x.id === vid);
   if (out.pdfId) { v.publish.pdf = { ...v.publish.pdf, id: out.pdfId, url: out.pdfAt }; if (!out.pdfAt) delete v.publish.pdf.url; }
-  if (out.pageUrl) { v.publish.gh.live = true; if (out.pdfUp) v.publish.gh.pdfUp = true; else delete v.publish.gh.pdfUp; }   // (so they can be taken down)
+  if (out.pageUrl) { v.publish.gh.live = true; v.publish.gh.at = out.pageAt; if (out.pdfUp) v.publish.gh.pdfUp = true; else delete v.publish.gh.pdfUp; }   // (so they can be taken down)
   v.publish.last = Date.now(); v.publish.key = contentKey(cv, vid);
   scheduleSave(true);   // (the PDF's file, the time and what went up, kept with the version; no undo step)
-  publishSheet.refresh(); checkStale();
+  checkStale(); publishSheet.refresh();
   return out;
 }
 // Share… (the device's share sheet): a PDF of the open version, made by Google Drive (a few
@@ -407,7 +407,7 @@ if (navigator.share) $('shareItem').hidden = false;
 let shareFile = null, shareRun = 0;
 function shareNow() {
   const v = currentVersion(cv), p = (v && v.publish) || {}, title = shownName(), el = $('share');
-  const url = p.gh && p.gh.on && p.gh.live && p.gh.repo ? pageAddress(p.gh)
+  const url = p.gh && p.gh.on && ownPage(p.gh) && p.gh.repo ? pageAddress(p.gh)
     : p.pdf && p.pdf.on && p.pdf.id ? pdfLink(p.pdf) : null;
   const pdf = storage.pdfOf ? true : false, back = document.activeElement;
   shareFile = pdf ? null : new File([toDocx(shownCv())], title + '.docx', { type: DOCX });
@@ -447,7 +447,7 @@ $('pubBtn').addEventListener('click', async () => {
   publishing = true; b.disabled = true; b.querySelector('span').textContent = 'Publishing…';
   b.setAttribute('aria-busy', 'true');
   try { await publishOne(v.id); }
-  catch (e) { toast('Couldn’t publish “' + v.name + '”: ' + e.message, 8000); }
+  catch (e) { if (e.there) { openWeb(v.id); webPane.askReplace(e.there); } else toast('Couldn’t publish “' + v.name + '”: ' + e.message, 8000); }
   publishing = false; b.disabled = false; b.removeAttribute('aria-busy'); b.querySelector('span').innerHTML = 'Publish<i> changes</i>'; checkStale();
 });
 // (Publishing again after each save: only when asked for, in the sheet.)

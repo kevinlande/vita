@@ -1,14 +1,14 @@
-// The Publish online sheet, for the open version: a PDF link, a GitHub Pages page, publishing
-// again after each save, and Publish now. The work is in publish.js; main.js publishes after saves.
+// The Publish online sheet, for the open version: a link to its PDF (made, updated, stopped), and the way
+// to the Website. The work is in publish.js; main.js publishes after saves.
 
-import { pdfLink } from './publish.js?v=2026-12-23.03';
-import { say, placeNow } from './place.js?v=2026-12-23.03';
-import { currentVersion, webVersions } from './versions.js?v=2026-12-23.03';
+import { pdfLink, contentKey } from './publish.js?v=2026-12-23.04';
+import { say, placeNow } from './place.js?v=2026-12-23.04';
+import { currentVersion, webVersions } from './versions.js?v=2026-12-23.04';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 export function makePublishSheet(root, { getCv, change, announce, toast, getDrive, publishNow, openWeb, forget, working, finished, restStatus }) {
-  let back = null, doing = '';   // (doing: the button whose work is under way)
+  let back = null, copied = 0, doing = '';   // (doing: the button whose work is under way)
   // A button doing its work: a spinner, its words for what's happening, and not pressable again.
   const btn = (k, cls, label, now) => '<button type="button" class="b ' + cls + '" data-p="' + k + '"' + (doing === k ? ' aria-busy="true" disabled' : doing ? ' disabled' : '') + '>' + (doing === k ? now : label) + '</button>';
   const v = () => currentVersion(getCv());
@@ -18,26 +18,27 @@ export function makePublishSheet(root, { getCv, change, announce, toast, getDriv
 
   function html() {
     const drive = getDrive();   // (asked each time: Drive is set up after the sheet is made)
-    const ver = v(), p = ver.publish || {}, pdf = p.pdf || {}, last = p.last;
+    const ver = v(), p = ver.publish || {}, pdf = p.pdf || {}, last = p.last, webs = webVersions(getCv()).length;
+    const on = pdf.on && pdf.id, old = on && p.key && p.key !== contentKey(getCv(), ver.id);
     return '<div class="sheet pubs" role="dialog" aria-modal="true" aria-labelledby="pubH">' +
       '<div class="shd"><button type="button" class="b icon ghost" data-p="close" aria-label="Close"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' +
       '<h2 id="pubH">Publish “' + esc(ver.name) + '” online</h2></div><div class="sbody">' +
-      '<p class="hint">The PDF of this version, kept up to date where others can see it. Each version can have a link of its own.</p>' +
       // The PDF link
-      '<div class="pubopt"><label class="chk"><input type="checkbox" data-p="pdf"' + (pdf.on ? ' checked' : '') + (drive ? '' : ' disabled') + '> <b>A link to the latest PDF</b></label>' +
-      '<p class="hint">Link to it once from any website: your own, your department’s page, Squarespace, WordPress. Publishing again changes the PDF, not the link. (A PDF in your ' + say('Google Drive') + ' that anyone with the link can see.)' + (drive ? '' : ' Needs Google sign-in.') + '</p>' +
-      (pdf.on && pdf.id ? '<div class="publink"><input type="text" readonly value="' + esc(pdfLink(pdf)) + '" aria-label="Link to the PDF"><button type="button" class="b" data-p="copy" data-url="' + esc(pdfLink(pdf)) + '">Copy</button></div>' : '') +
-      (pdf.on && !pdf.id ? '<p class="hint">The link appears once it’s published.</p>' : '') +
-      (!pdf.on && pdf.id ? '<p class="hint">Private: the PDF is still in your ' + say('Drive') + ', but its link no longer opens it.' + (placeNow() === 'dropbox' ? ' Publishing it again makes a new link.' : '') + '</p>' : '') +
-      (pdf.id && drive ? '<div class="pubdown">' + (pdf.on ? btn('private', 'ghost', 'Make private', 'Making it private…') : '') +
-        btn('delpdf', 'ghost danger', 'Delete the PDF', 'Deleting…') + '</div>' : '') + '</div>' +
+      '<section class="pubopt" aria-labelledby="pubPdf"><h3 id="pubPdf">A link to the PDF</h3>' +
+      (on ? '<p class="pubnow" role="status"><b>' + (old ? 'Online, with changes not yet published' : 'Online and up to date') + '</b>' + (last ? '<small>Last published ' + esc(new Date(last).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })) + '</small>' : '') + '</p>' +
+        '<div class="publink"><input type="text" readonly value="' + esc(pdfLink(pdf)) + '" aria-label="Link to the PDF"><button type="button" class="b' + (old ? '' : ' pri') + '" data-p="copy" data-url="' + esc(pdfLink(pdf)) + '">Copy link</button></div>' +
+        '<p class="hint">The link stays the same when you update the PDF. Anyone who has it can see the PDF, which is kept in your ' + say('Google Drive') + '.</p>' +
+        '<label class="chk pubauto"><input type="checkbox" data-p="auto"' + (p.auto === true ? ' checked' : '') + '> Update the PDF automatically when the CV changes</label>' +
+        (drive ? '<div class="pubdown">' + btn('now', old ? 'pri' : '', 'Update the PDF', 'Updating…') + btn('private', 'ghost', 'Stop sharing', 'Making it private…') + btn('delpdf', 'ghost danger', 'Delete the PDF', 'Deleting…') + '</div>' : '<p class="hint">' + say('Sign in with Google') + ' to update it or stop sharing it.</p>')
+      : '<p class="hint">For an e-mail signature, your department’s page, or any website. The link stays the same when you update the PDF. Anyone who has the link can see it.</p>' +
+        (pdf.id ? '<p class="hint">Not shared now: the PDF is still in your ' + say('Google Drive') + ', but its link doesn’t open it.' + (placeNow() === 'dropbox' ? ' Sharing it again makes a new link.' : '') + '</p>' : '') +
+        '<div class="pubdown">' + (drive ? btn('make', 'pri', pdf.id ? 'Share it again' : 'Create the link', pdf.id ? 'Sharing it…' : 'Creating the link…') + (pdf.id ? btn('delpdf', 'ghost danger', 'Delete the PDF', 'Deleting…') : '') : '<button type="button" class="b pri" disabled aria-describedby="pubNeeds">Create the link</button>') + '</div>' +
+        (drive ? '' : '<p class="hint" id="pubNeeds">Sign in with Google first: Vita makes the PDF in your Google Drive.</p>')) + '</section>' +
       // The web page: the Website's own settings
-      '<div class="pubopt"><b>A web page</b><p class="hint">' + (webVersions(getCv()).length ? 'That’s the Website, a version of its own with its own entries and style.' : 'Make a Website: a version of its own, with its own entries and style, to put on a site kept on GitHub.') + '</p>' +
-      '<div class="pubdown"><button type="button" class="b" data-p="web">' + (webVersions(getCv()).length ? 'Open the Website' : 'Make a Website…') + '</button></div></div>' +
-      '<label class="chk pubauto"><input type="checkbox" data-p="auto"' + (p.auto === true ? ' checked' : '') + '> Update online automatically</label>' +
-      '<p class="hint">Otherwise, click Publish changes when you’re ready.</p>' +
-      '<p class="hint pubstat" role="status">' + (last ? 'Last published ' + esc(new Date(last).toLocaleString()) + '.' : 'Not published yet.') + '</p>' +
-      '<div class="acts end"><button type="button" class="b ghost" data-p="close">Done</button><button type="button" class="b pri" data-p="now"' + (doing === 'now' ? ' aria-busy="true" disabled' : pdf.on && !doing ? '' : ' disabled') + '>' + (doing === 'now' ? 'Publishing…' : 'Publish now') + '</button></div>' +
+      '<section class="pubopt" aria-labelledby="pubWeb"><h3 id="pubWeb">A web page</h3><p class="hint">Your CV as a page people read in a browser: a new site of its own, or part of a site you have. ' +
+      (webs ? 'That’s the Website, a version with its own entries and style.' : 'You choose what’s on it, and how it looks.') + '</p>' +
+      '<div class="pubdown"><button type="button" class="b" data-p="web">' + (webs ? 'Open the Website' : 'Make the web page…') + '</button></div></section>' +
+      '<div class="acts end"><button type="button" class="b ghost" data-p="close">Done</button></div>' +
       '</div></div>';
   }
   // (Drawn again after each change: it stays where it was scrolled to.)
@@ -53,7 +54,7 @@ export function makePublishSheet(root, { getCv, change, announce, toast, getDriv
     const b = e.target.closest('[data-p]'); if (!b) return;
     const k = b.dataset.p;
     if (k === 'close' && b.tagName === 'BUTTON') { close(); return; }
-    if (k === 'copy') { try { await navigator.clipboard.writeText(b.dataset.url); announce('Link copied'); b.textContent = 'Copied'; } catch { root.querySelector('.publink input').select(); } return; }
+    if (k === 'copy') { try { await navigator.clipboard.writeText(b.dataset.url); announce('Link copied'); clearTimeout(copied); copied = setTimeout(() => { if (b.isConnected) b.textContent = 'Copy link'; }, 2500); b.textContent = 'Copied'; } catch { root.querySelector('.publink input').select(); } return; }
     if (k === 'web') { close(); openWeb(); return; }
     // Taking things down: the PDF private (kept), or to Drive's trash.
     if (k === 'private' || k === 'delpdf') {
@@ -67,23 +68,21 @@ export function makePublishSheet(root, { getCv, change, announce, toast, getDriv
         toast(say(k === 'private' ? 'The PDF is private again (it stays in your Drive).' : 'The PDF is in your Drive’s trash.'), 5000);
         finished(k === 'private' ? 'The PDF is private' : 'The PDF is deleted', true);
       } catch (err) { toast(err.message, 7000); restStatus(); }
-      doing = ''; draw(k === 'private' ? '[data-p="delpdf"]' : '[data-p="pdf"]'); return;
+      doing = ''; draw('[data-p="make"]'); return;
     }
-    if (k === 'now') {
-      doing = 'now'; draw('[data-p="now"]');
-      try { await publishNow(v().id, true); } catch (err) { toast(err.message, 8000); }
-      doing = ''; draw('[data-p="now"]');
+    if (k === 'now' || k === 'make') {
+      const ver = v(), p = pub();
+      doing = k; draw('[data-p="' + k + '"]');
+      // (Create the link does it all: the PDF made, put in Drive and shared.)
+      if (k === 'make') p.pdf = { ...(p.pdf || {}), on: true };
+      try { await publishNow(ver.id, true); if (k === 'make') announce('The link is ready'); }
+      catch (err) { if (k === 'make') { p.pdf.on = false; if (!p.pdf.id) delete p.pdf; } toast(err.message, 8000); }
+      doing = ''; if (!root.hidden) draw(k === 'make' && p.pdf && p.pdf.on ? '[data-p="copy"]' : '[data-p="' + k + '"]');
     }
   });
-  root.addEventListener('change', async (e) => {
+  root.addEventListener('change', (e) => {
     const t = e.target, k = t.dataset && t.dataset.p; if (!k) return;
-    const p = pub();
-    if (k === 'pdf') {
-      p.pdf = { ...(p.pdf || {}), on: t.checked };
-      // Off: the file stays in Drive but is private again (ticked again, the next publish shares it again).
-      if (!t.checked && p.pdf.id && getDrive()) { try { await getDrive().unpublishPdf(p.pdf.id); delete p.pdf.url; toast(say('The PDF is private again (it stays in your Drive).'), 5000); } catch (err) { toast(err.message, 6000); } }
-      forget(v().id);
-    } else if (k === 'auto') p.auto = t.checked;
+    if (k === 'auto') pub().auto = t.checked;
     change();
     draw('[data-p="' + k + '"]');
   });

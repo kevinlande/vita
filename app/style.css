@@ -1280,16 +1280,17 @@ body.splashing { overflow: hidden; }
 .lsec.folded + .lsec { margin-top: 6px; }
 
 /* Publish online */
-.pubs .sbody { display: flex; flex-direction: column; gap: 10px; }
-.pubopt { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
-.pubopt .hint { margin: 0 0 0 26px; }
-.publink, .pubgh { margin-left: 26px; display: flex; gap: 8px; }
-.pubgh { flex-direction: column; gap: 8px; }
+.pubs .sbody { display: flex; flex-direction: column; gap: 12px; }
+.pubopt { border: 1px solid var(--line2); border-radius: 10px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+.pubopt h3 { margin: 0; font-size: 15px; font-weight: 600; }
+.pubs .hint { margin: 0; min-height: 0; font-size: 13px; line-height: 1.45; }
+.pubnow { margin: 0; font-size: 13.5px; } .pubnow small { display: block; color: var(--muted); font-size: 12.5px; }
+.publink { display: flex; gap: 8px; }
 .publink input { flex: 1; min-width: 0; font-size: 13px; }
-.pubgh .hint { margin-left: 0; }
-.pubstat { margin: 0; }
-.pubdown { margin-left: 26px; display: flex; gap: 8px; flex-wrap: wrap; }
+.pubs .chk { white-space: normal; }
+.pubdown { display: flex; gap: 8px; flex-wrap: wrap; }
 .pubdown .b.danger { color: var(--danger); }
+@media (pointer: coarse) { .pubs .chk, .pubs .b { min-height: 44px; } .publink input { font-size: 16px; min-height: 44px; } }
 .shs { width: min(440px, 100%); }
 .shs .sbody { display: flex; flex-direction: column; gap: 12px; }
 .vtb .vpub { display: inline-flex; margin-left: 5px; color: var(--accent); vertical-align: -1px; }
@@ -1560,7 +1561,7 @@ body.splashing { overflow: hidden; }
 .wset { overflow-y: auto; padding: 16px 18px 40px; border-left: 1px solid var(--line); background: var(--bg); display: flex; flex-direction: column; gap: 14px; }
 .wset > * { flex: none; }
 .wset h2 { margin: 0; font-size: 17px; } .wset h2:focus { outline: none; }
-.wset .hint { margin: 0; min-height: 0; line-height: 1.45; } .wset h2 + .hint { margin-top: -8px; }
+.wset .hint { margin: 0; min-height: 0; font-size: 13px; line-height: 1.45; } .wset h2 + .hint { margin-top: -8px; }
 .wset .chk { white-space: normal; align-items: flex-start; } .wset .chk input { flex: none; margin-top: 3px; }
 .wset .fld { font-size: 13px; } .wset .fld > span { font-size: 12px; font-weight: 500; color: var(--muted); }
 .wset .fld :is(input, select) { width: 100%; box-sizing: border-box; height: 34px; padding: 0 10px; border: 1px solid var(--line2); border-radius: 8px; background: var(--bg); color: var(--text); font: inherit; }
@@ -1574,6 +1575,17 @@ body:has(.ws.web[data-view="page"]:not(.has-sel)) #inspBtn { visibility: hidden;
 .wgh { border: 0; border-top: 1px solid var(--line); margin: 0; padding: 14px 0 0; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
 .wgh legend { float: left; width: 100%; padding: 0; font-size: 13.5px; font-weight: 600; } .wgh legend + * { clear: both; }
 .wgh i { font-style: normal; font-weight: 400; }
+/* where the page goes: three choices, each with a line about it, then that one's steps */
+.wgo .chk small { display: block; font-size: 13px; color: var(--muted); line-height: 1.4; } .wgo .chk b { font-weight: 600; }
+.wset .fld + .hint { margin-top: -6px; } .wset .hint.bad { color: var(--danger); } .wset .hint .wat { font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
+.wset [aria-invalid="true"] { border-color: var(--danger); }
+.wset code { font: 12px ui-monospace, Menlo, monospace; overflow-wrap: anywhere; }
+.wsteps { margin: 0; padding-left: 22px; font-size: 13px; line-height: 1.5; display: flex; flex-direction: column; gap: 8px; } .wsteps i { font-style: italic; }
+.wsetup summary { cursor: pointer; font-size: 13.5px; font-weight: 600; margin-bottom: 8px; } @media (pointer: coarse) { .wsetup summary { padding: 11px 0; margin: 0; } }
+.publay .lbl { font-size: 12px; font-weight: 500; color: var(--muted); }
+@media (max-width: 599px) { #pubBtn span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  /* (beside it the tab leaves out its own globe, so everything fits) */
+  #pubBtn { min-width: 44px; padding: 0; justify-content: center; } .bar:has(#pubBtn:not([hidden])) :is(.vweb, .vpub) { display: none; } .bar:has(#pubBtn:not([hidden])) .vt.on { max-width: 112px; } .bar:has(#pubBtn:not([hidden])) .vt.on .vtb { padding: 0 0 0 6px; } }
 #pubBtn i { font-style: normal; }
 body:has(.ws.web[data-view="page"]:not(.has-sel):not(.styling)) #pubBtn { display: none; }   /* (its settings have the button) */
 @media (max-width: 1599px) { .vtabs:not(.single) #vaddBtn span, #pubBtn i { display: none; } }

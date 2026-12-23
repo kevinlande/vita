@@ -3,13 +3,13 @@
 // and first entries, and the lines that weren't placed. Changes go into `fix` and the finder
 // (importfind.js) runs again, so the two sides always agree.
 
-import { findCv, respace } from './importfind.js?v=2026-12-23.03';
-import { KINDS, splitVenue, talkTitle } from './model.js?v=2026-12-23.03';
-import { formatPubStyled, resolveStyle } from './cvstyle.js?v=2026-12-23.03';
-import { crossrefFind, toRef } from './orcid.js?v=2026-12-23.03';
-import { toHtml } from './text.js?v=2026-12-23.03';
-import { FIELDSETS, MORE, fieldsetOf, partsOf, splitSection } from './parts.js?v=2026-12-23.03';
-import { linksOf } from './details.js?v=2026-12-23.03';
+import { findCv, respace } from './importfind.js?v=2026-12-23.04';
+import { KINDS, splitVenue, talkTitle } from './model.js?v=2026-12-23.04';
+import { formatPubStyled, resolveStyle } from './cvstyle.js?v=2026-12-23.04';
+import { crossrefFind, toRef } from './orcid.js?v=2026-12-23.04';
+import { toHtml } from './text.js?v=2026-12-23.04';
+import { FIELDSETS, MORE, fieldsetOf, partsOf, splitSection } from './parts.js?v=2026-12-23.04';
+import { linksOf } from './details.js?v=2026-12-23.04';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const AS = { name: 'Name', contact: 'Contact', title: 'Title', heading: 'Heading', dated: 'Dated', entry: 'Entry', ref: 'Reference',

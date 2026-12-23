@@ -10,12 +10,12 @@
 //   embed: with embed.js beside it, to put the CV inside a page of the site, embed.js).
 // Publishing again only happens when the page would change (a hash kept in this browser).
 
-import { renderCv } from './render.js?v=2026-12-23.03';
-import { resolveStyle, metrics } from './cvstyle.js?v=2026-12-23.03';
-import { embedFile } from './embed.js?v=2026-12-23.03';
-import { sideBody, SIDE_CSS } from './webpage.js?v=2026-12-23.03';
-import { fullUrl } from './text.js?v=2026-12-23.03';
-import { syncIn, syncOut, forSave, ensureVersions, addWebsite } from './versions.js?v=2026-12-23.03';
+import { renderCv } from './render.js?v=2026-12-23.04';
+import { resolveStyle, metrics } from './cvstyle.js?v=2026-12-23.04';
+import { embedFile } from './embed.js?v=2026-12-23.04';
+import { sideBody, SIDE_CSS } from './webpage.js?v=2026-12-23.04';
+import { fullUrl } from './text.js?v=2026-12-23.04';
+import { syncIn, syncOut, forSave, ensureVersions, addWebsite } from './versions.js?v=2026-12-23.04';
 
 export const TOKEN = 'vita.ghToken';
 export const ghToken = () => localStorage.getItem(TOKEN) || '';
@@ -102,7 +102,16 @@ export function hashOf(s) {
 
 /* ---------------------------------------------------------------- GitHub */
 const GH = 'https://api.github.com/repos/';
-export const repoOk = (r) => /^[\w.-]+\/[\w.-]+$/.test(String(r || '').trim());
+export const repoOk = (r) => /^[a-z\d-]+\/[\w.-]+$/i.test(String(r || '').trim());
+// However a repository is given -> 'owner/name': its address on GitHub, or the site's (ann.github.io, whose
+// repository is ann/ann.github.io); own: a username alone will do too. Anything else is left as typed.
+export function repoFrom(typed, own) {
+  const s = String(typed || '').trim().replace(/^git@github\.com:/i, '').replace(/^(https?:\/\/)?(www\.)?github\.com\//i, '').replace(/^https?:\/\//i, '').replace(/[?#].*$/, '').replace(/\/+$/, '');
+  const io = /^([a-z\d-]+)\.github\.io(?:\/.*)?$/i.exec(s); if (io) return io[1] + '/' + io[1].toLowerCase() + '.github.io';
+  if (own && /^[a-z\d](?:-?[a-z\d])*$/i.test(s)) return s + '/' + s.toLowerCase() + '.github.io';
+  const m = /^([a-z\d-]+)\/([\w.-]+?)(?:\.git)?(?:\/(?:tree|blob|settings)\b.*)?$/i.exec(s);
+  return m ? m[1] + '/' + m[2] : String(typed || '').trim();
+}
 const cleanFolder = (f) => String(f ?? 'cv').trim().replace(/^\/+|\/+$/g, '');
 const b64 = (bytes) => { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(s); };
 export const utf8 = (s) => new TextEncoder().encode(s);
@@ -128,46 +137,72 @@ export function pagesUrl(repo, folder, base) {
   return root + (f ? f + '/' : '');
 }
 
+// Where the page is, as one word: a page published there is Vita's own (gh.at, or, from before that was
+// kept, wherever it's set to go). After another repository or folder is chosen, it isn't until published.
+export const placeOf = (gh) => String(gh.repo || '').trim().toLowerCase() + ':' + cleanFolder(gh.folder);
+export const ownPage = (gh) => !!(gh && gh.live && (!gh.at || gh.at === placeOf(gh)));
+const ask = (fetchFn, url, o) => Promise.resolve().then(() => fetchFn(url, o)).catch(() => { throw new Error('Couldn’t reach GitHub. Check your connection and try again.'); });
+const headers = (token) => ({ Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' });
+const fileUrl = (repo, path) => GH + repo.trim() + '/contents/' + path.split('/').map(encodeURIComponent).join('/');
+// A file's text in the repository, or null if there's none.
+async function ghText(token, repo, path, fetchFn) {
+  const r = await ask(fetchFn, fileUrl(repo, path), { headers: headers(token), cache: 'no-store' });
+  if (r.status === 404) return null; if (!r.ok) throw ghError(r.status);
+  try { return atob(String((await r.json()).content || '').replace(/\s/g, '')); } catch { return ''; }
+}
+const isEmbed = (text) => /data-vita-cv/.test(text || '');
+// The files publishing would replace that Vita didn't put there: ['cv/index.html', …].
+export async function inTheWay(token, gh, names, fetchFn = fetch) {
+  const f = cleanFolder(gh.folder), own = ownPage(gh), out = [];
+  for (const n of names) {
+    if (own && (n === 'index.html' || (n === 'cv.pdf' && gh.pdfUp))) continue;
+    const text = await ghText(token, gh.repo, (f ? f + '/' : '') + n, fetchFn);
+    if (text !== null && !(n === 'embed.js' && isEmbed(text))) out.push((f ? f + '/' : '') + n);
+  }
+  return out;
+}
+
 // Write one file (bytes) to the repository, unless it's already the same. -> 'same' | 'written'
 export async function ghPut(token, repo, path, bytes, message, fetchFn = fetch) {
-  const url = GH + repo.trim() + '/contents/' + path.split('/').map(encodeURIComponent).join('/');
-  const head = { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' };
-  const got = await fetchFn(url, { headers: head, cache: 'no-store' });
+  const url = fileUrl(repo, path), head = headers(token);
+  const got = await ask(fetchFn, url, { headers: head, cache: 'no-store' });
   let sha;
   if (got.ok) { const j = await got.json(); sha = j.sha; if (j.content && j.content.replace(/\s/g, '') === b64(bytes)) return 'same'; }
   else if (got.status !== 404) throw ghError(got.status);
-  const put = await fetchFn(url, { method: 'PUT', headers: { ...head, 'Content-Type': 'application/json' }, body: JSON.stringify({ message, content: b64(bytes), ...(sha ? { sha } : {}) }) });
+  const put = await ask(fetchFn, url, { method: 'PUT', headers: { ...head, 'Content-Type': 'application/json' }, body: JSON.stringify({ message, content: b64(bytes), ...(sha ? { sha } : {}) }) });
   if (!put.ok) throw ghError(put.status);
   return 'written';
 }
 function ghError(status) {
-  return new Error(status === 401 ? 'GitHub didn’t accept the token (it may have expired).'
-    : status === 403 || status === 404 ? 'GitHub said no: check the repository’s name, and that the token can write its contents.'
+  return new Error(status === 401 ? 'GitHub didn’t accept the token. It may have expired: make a new one, and paste it in the Website’s settings.'
+    : status === 403 || status === 404 ? 'GitHub said no. Check the repository’s name, and that the token is for that repository, with Contents set to Read and write.'
     : 'GitHub answered ' + status + '.');
 }
 // Remove one file from the repository (if it's there). -> 'gone' | 'removed'
 export async function ghDelete(token, repo, path, message, fetchFn = fetch) {
-  const url = GH + repo.trim() + '/contents/' + path.split('/').map(encodeURIComponent).join('/');
-  const head = { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' };
-  const got = await fetchFn(url, { headers: head, cache: 'no-store' });
+  const url = fileUrl(repo, path), head = headers(token);
+  const got = await ask(fetchFn, url, { headers: head, cache: 'no-store' });
   if (got.status === 404) return 'gone';
   if (!got.ok) throw ghError(got.status);
-  const del = await fetchFn(url, { method: 'DELETE', headers: { ...head, 'Content-Type': 'application/json' }, body: JSON.stringify({ message, sha: (await got.json()).sha }) });
+  const del = await ask(fetchFn, url, { method: 'DELETE', headers: { ...head, 'Content-Type': 'application/json' }, body: JSON.stringify({ message, sha: (await got.json()).sha }) });
   if (!del.ok) throw ghError(del.status);
   return 'removed';
 }
-// Take a published page down: its index.html and cv.pdf (the rest of the site is left alone).
+// Take a published page down: the files Vita put there (the rest of the site is left alone).
 export async function takeDownPage(gh, token, fetchFn = fetch) {
   if (!token) throw new Error('Add the GitHub token first: Vita needs it to remove the page.');
   const f = cleanFolder(gh.folder), at = (n) => (f ? f + '/' : '') + n;
-  for (const n of ['index.html', 'cv.pdf', 'embed.js']) await ghDelete(token, gh.repo, at(n), 'Vita: take the CV ' + (n === 'cv.pdf' ? 'PDF' : n === 'embed.js' ? 'embed script' : 'page') + ' down', fetchFn);
+  for (const n of ['index.html', ...(gh.pdfUp ? ['cv.pdf'] : []), ...(isEmbed(await ghText(token, gh.repo, at('embed.js'), fetchFn)) ? ['embed.js'] : [])]) await ghDelete(token, gh.repo, at(n), 'Vita: take the CV ' + (n === 'cv.pdf' ? 'PDF' : n === 'embed.js' ? 'embed script' : 'page') + ' down', fetchFn);
 }
 
-// The site's address if GitHub knows it (a custom domain), else null.
+// The site's address if GitHub knows it (a custom domain), else null. (Reading it from Pages needs more than
+// the token may allow; the domain is also in a file of the repository's, CNAME.)
 export async function ghSite(token, repo, fetchFn = fetch) {
   try {
-    const r = await fetchFn(GH + repo.trim() + '/pages', { headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json' } });
-    return r.ok ? (await r.json()).html_url || null : null;
+    const r = await fetchFn(GH + repo.trim() + '/pages', { headers: headers(token) });
+    if (r.ok) { const u = (await r.json()).html_url; if (u) return u; }
+    const d = ((await ghText(token, repo, 'CNAME', fetchFn)) || '').trim();
+    return /^[a-z\d-]+(\.[a-z\d-]+)+$/i.test(d) ? 'https://' + d + '/' : null;
   } catch { return null; }
 }
 
@@ -210,7 +245,8 @@ export function splitWebsite(cv) {
   }
   return cv;
 }
-// Publish version vid. deps: { storage, toDocx, css, date, token, fetchFn, force }.
+// Publish version vid. deps: { storage, toDocx, css, date, token, fetchFn, force, replace }. (Without replace,
+// files in the way that aren't Vita's stop it: an error with .there, their paths.)
 // -> { did: [...], pdfUrl, pageUrl, pdfId, pdfAt, same } ; pdfId: a new file to remember, and pdfAt its
 // link when that can't be told from the id (Dropbox).
 export async function publishVersion(cv, vid, deps) {
@@ -219,10 +255,15 @@ export async function publishVersion(cv, vid, deps) {
   const pdfUrl = v ? pagePdf(cv, v) : null, copyOf = p.gh && p.gh.on && pdfUrl === 'cv.pdf' ? pdfSource(cv, v) : null;
   const html = pageHtml(c, { css: deps.css, date: deps.date, pdf: pdfUrl, side: !!(p.gh && p.gh.side) });
   const { last, key: _k, ...pk } = p;   // (when it was last published isn't part of what's published, nor whether it's live)
-  if (pk.gh) pk.gh = { ...pk.gh, live: undefined, pdfUp: undefined };
+  if (pk.gh) pk.gh = { ...pk.gh, live: undefined, pdfUp: undefined, at: undefined, where: undefined };
   const more = copyOf && copyOf !== v ? hashOf(pageHtml(versionCv(cv, copyOf.id), { css: '', date: '' })) : '';   // (the PDF's own content)
   const key = hashOf(html + JSON.stringify(pk) + more);
   if (!deps.force && deps.lastHash === key) return { ...out, same: true, key };
+  // Someone else's page there (or theirs from before Vita): asked about before anything goes up.
+  if (p.gh && p.gh.on && deps.token && !deps.replace) {
+    const there = await inTheWay(deps.token, p.gh, ['index.html', ...(copyOf ? ['cv.pdf'] : []), ...(p.gh.embed ? ['embed.js'] : [])], deps.fetchFn);
+    if (there.length) throw Object.assign(new Error('There’s already ' + (there.some((x) => /index\.html$/.test(x)) ? 'a page' : 'a file with that name') + ' at ' + pageAddress(p.gh).replace(/^https?:\/\//, '') + '. Nothing was published.'), { there });
+  }
   let pdf = null;
   if (p.pdf && p.pdf.on) {
     if (!deps.storage.publishPdf) throw new Error('A PDF needs Google Drive: sign in with Google.');
@@ -241,9 +282,9 @@ export async function publishVersion(cv, vid, deps) {
     const f = cleanFolder(p.gh.folder), at = (n) => (f ? f + '/' : '') + n;
     await ghPut(deps.token, p.gh.repo, at('index.html'), utf8(html), 'Vita: update the CV page', deps.fetchFn);
     if (copyOf) { await ghPut(deps.token, p.gh.repo, at('cv.pdf'), pdf, 'Vita: update the CV PDF', deps.fetchFn); out.pdfUp = true; }
-    else if (p.gh.pdfUp) await ghDelete(deps.token, p.gh.repo, at('cv.pdf'), 'Vita: the page no longer offers a PDF', deps.fetchFn);   // (only one Vita put there)
+    else if (p.gh.pdfUp && ownPage(p.gh)) await ghDelete(deps.token, p.gh.repo, at('cv.pdf'), 'Vita: the page no longer offers a PDF', deps.fetchFn);   // (only one Vita put there)
     if (p.gh.embed) await ghPut(deps.token, p.gh.repo, at('embed.js'), utf8(embedFile()), 'Vita: the script that puts the CV in a page', deps.fetchFn);
-    out.pageUrl = pageAddress({ ...p.gh, folder: f });
+    out.pageAt = placeOf(p.gh); out.pageUrl = pageAddress({ ...p.gh, folder: f });
     out.did.push('the web page');
   }
   out.key = hashOf(html + JSON.stringify({ ...pk, pdf: out.pdfId ? { ...p.pdf, id: out.pdfId, url: out.pdfAt } : p.pdf }) + more);
@@ -258,7 +299,7 @@ export function contentKey(cv, vid) {
   const pdfUrl = v ? pagePdf(cv, v) : null, copyOf = pdfUrl === 'cv.pdf' ? pdfSource(cv, v) : null;
   const html = pageHtml(versionCv(cv, vid), { css: '', date: '', pdf: pdfUrl }) + (copyOf && copyOf !== v ? hashOf(pageHtml(versionCv(cv, copyOf.id), { css: '', date: '' })) : '');
   const { last, key, auto, ...pk } = p;
-  if (pk.gh) pk.gh = { ...pk.gh, live: undefined, pdfUp: undefined };
+  if (pk.gh) pk.gh = { ...pk.gh, live: undefined, pdfUp: undefined, at: undefined, where: undefined };
   return hashOf(html + JSON.stringify(pk));
 }
 // A published PDF's link: Dropbox's, kept with it, or Drive's, made from its id.

@@ -13,12 +13,12 @@
 // as: name | contact | title | heading | dated | entry | ref | talk | group | joined |
 //     unplaced | dropped
 
-import { EMAIL, URL, bareUrl, contactParts, contactPart, takePronouns } from './importcontact.js?v=2026-12-23.03';
-import { fieldsetOf } from './parts.js?v=2026-12-23.03';
-import { newId, slug, upgrade, splitVenue, citeForm } from './model.js?v=2026-12-23.03';
-import { parsePub } from './importtex.js?v=2026-12-23.03';
-import { readRef, readTail } from './readref.js?v=2026-12-23.03';
-import { authorMatches } from './cvstyle.js?v=2026-12-23.03';
+import { EMAIL, URL, bareUrl, contactParts, contactPart, takePronouns } from './importcontact.js?v=2026-12-23.04';
+import { fieldsetOf } from './parts.js?v=2026-12-23.04';
+import { newId, slug, upgrade, splitVenue, citeForm } from './model.js?v=2026-12-23.04';
+import { parsePub } from './importtex.js?v=2026-12-23.04';
+import { readRef, readTail } from './readref.js?v=2026-12-23.04';
+import { authorMatches } from './cvstyle.js?v=2026-12-23.04';
 
 export const plain = (md) => String(md || '').replace(/\\([*\[\]\\])/g, '$1').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/\*+/g, '').replace(/\s+/g, ' ').trim();
 const unbold = (md) => String(md || '').replace(/^\*\*([\s\S]*)\*\*$/, '$1').replace(/\*\*/g, '').trim();

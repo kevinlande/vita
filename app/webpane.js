@@ -3,19 +3,21 @@
 // offers, where it goes, and publishing it. (Which entries are on it: Edit, as in any version.)
 // The settings are the version's: v.publish.gh (publish.js).
 
-import { pageHtml, versionCv, pageFile, filePdf, pagePdf, pdfSource, pdfLink, pagesUrl, pageAddress, embedBase, repoOk, ghSite, takeDownPage, isLive, ghToken, TOKEN } from './publish.js?v=2026-12-23.03';
-import { embedSnippet } from './embed.js?v=2026-12-23.03';
-import { currentVersion, printVersions, ownStyle } from './versions.js?v=2026-12-23.03';
-import { say } from './place.js?v=2026-12-23.03';
+import { pageHtml, versionCv, pageFile, filePdf, pagePdf, pdfSource, pdfLink, pagesUrl, pageAddress, embedBase, repoOk, repoFrom, placeOf, ownPage, ghSite, takeDownPage, isLive, ghToken, TOKEN } from './publish.js?v=2026-12-23.04';
+import { embedSnippet } from './embed.js?v=2026-12-23.04';
+import { currentVersion, printVersions, ownStyle } from './versions.js?v=2026-12-23.04';
+import { say } from './place.js?v=2026-12-23.04';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-const WIDE = 1160, PHONE = 390;
+const WIDE = 1160, PHONE = 390, SETTLE = 10 * 60000;   // (GitHub: up to ten minutes until a change shows)
 
 // root: #webpane. canPdf(): can this place make PDFs. behind(id): changes not yet online.
 export function makeWebPane(root, { getCv, css, date, change, announce, toast, canPdf, behind, download, publishNow, openTab, forget, working, finished, restStatus, onEntries, onEntry, onStyle }) {
-  let doing = '', shown = '', drawn = '', device = matchMedia('(max-width: 899px)').matches ? 'phone' : 'desk';
+  let doing = '', shown = '', drawn = '', there = null, setupOpen = null, openId = '', later = 0, device = matchMedia('(max-width: 899px)').matches ? 'phone' : 'desk';
   const v = () => currentVersion(getCv());
   const gh = () => { const x = v(); x.publish = x.publish || {}; return (x.publish.gh = x.publish.gh || { on: true, folder: 'cv', side: true }); };
+  // Where the page goes: 'new' (a free site made for it), 'mine' (a site kept on GitHub) or 'file' (uploaded by hand).
+  const whereOf = (g) => g.where || (g.repo ? 'mine' : '');
   const btn = (k, cls, label, now) => '<button type="button" class="b ' + cls + '" data-w="' + k + '"' + (doing === k ? ' aria-busy="true" disabled' : doing ? ' disabled' : '') + '>' + (doing === k ? now : label) + '</button>';
 
   root.innerHTML = '<div class="wview"><div class="wbar"><span class="waddr"></span>' +
@@ -25,17 +27,26 @@ export function makeWebPane(root, { getCv, css, date, change, announce, toast, c
   let frame = root.querySelector('iframe');
 
   function html() {
-    const cv = getCv(), ver = v(), g = gh(), p = ver.publish, live = isLive(ver), old = live && behind(ver.id), ok = repoOk(g.repo), tok = ghToken();
+    const cv = getCv(), ver = v(), g = gh(), p = ver.publish, live = isLive(ver), old = live && (behind(ver.id) || !ownPage(g)), ok = repoOk(g.repo), tok = ghToken(), where = whereOf(g), own = ownPage(g);
+    const file = where === 'file' && !live, fresh = own && !old && p.last && Date.now() - p.last < SETTLE, needs = !where ? 'Choose where it will go, below.' : ok && tok ? '' : 'First fill in ' + (ok ? 'the access token' : tok ? 'the repository' : 'the repository and access token') + ', below.';
     const from = pdfSource(cv, ver), link = from && from !== ver && from.publish && from.publish.pdf && from.publish.pdf.on && from.publish.pdf.id;
+    const git = where === 'new' || where === 'mine', full = where === 'mine' || (git && (g.url || g.embed)), ioName = where === 'new' && ok && /\/[\w-]+\.github\.io$/i.test(g.repo) ? g.repo.split('/')[1] : '';
+    const tokenLink = '<a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Make an access token</a>';
+    const tokenHow = 'Under Repository access choose Only select repositories, and pick your site’s. Under Permissions add Contents, and set it to Read and write. It expires on the date shown there; make a new one then.';
     return '<h2>' + esc(ver.name) + '</h2>' +
       '<p class="hint">A version of its own: what you leave out or move here' + (ownStyle(ver) ? ', and its style, don’t' : ' doesn’t') + ' change the others. The entries themselves are shared.</p>' +
       '<div class="wrow">' + btn('entries', '', 'Choose entries') + btn('style', '', 'Style…') + '</div>' +
-      '<section class="wst' + (old ? ' old' : live ? ' live' : '') + '"><p role="status"><b>' + (live ? (old ? 'Online, with changes not yet published' : 'Online and up to date') : 'Not online yet') + '</b>' +
-      (p.last && live ? '<br><small>Last published ' + esc(new Date(p.last).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })) + '</small>' : '') + '</p>' +
-      '<div class="wrow">' + (ok && tok || doing ? btn('now', live && !old ? '' : 'pri', live ? (old ? 'Publish changes' : 'Publish again') : 'Publish', 'Publishing…') : '<button type="button" class="b pri" disabled aria-describedby="wNeeds">Publish</button>') +
-      (live ? '<a class="b" href="' + esc(pageAddress(g)) + '" target="_blank" rel="noopener">Open the page</a>' : '') + '</div>' +
-      (ok && tok ? '' : '<p class="hint" id="wNeeds">To publish from here, fill in ' + (ok ? 'the access token' : tok ? 'the repository' : 'the repository and access token') + ' below. Or download the page, for any other site.</p>') +
-      '<label class="chk"><input type="checkbox" data-w="auto"' + (p.auto === true ? ' checked' : '') + '> Update online automatically</label></section>' +
+      '<section class="wst' + (old || there ? ' old' : live ? ' live' : '') + '">' +
+      (there ? '<div role="alert"><p><b>There’s already ' + (there.some((x) => /index\.html$/.test(x)) ? 'a page' : 'a file') + ' there that Vita didn’t make</b></p><p class="hint">Publishing would replace ' + there.map((x) => '<code>' + esc(x) + '</code>').join(' and ') + ' in ' + esc(g.repo) + '. Nothing has been published yet.</p></div>' +
+        '<div class="wrow">' + btn('elsewhere', 'pri', 'Use another folder') + btn('replace', 'danger', 'Replace it', 'Publishing…') + '</div>'
+      : '<p role="status"><b>' + (file ? 'Ready to download' : !live ? 'Not online yet' : old ? 'Online, with changes not yet published' : fresh ? 'Sent to GitHub' : 'Online and up to date') + '</b>' +
+        (p.last && live ? '<br><small>Last published ' + esc(new Date(p.last).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })) + '</small>' : '') + '</p>' +
+        (fresh ? '<p class="hint">It can take up to 10 minutes to show. Still missing then? ' + (g.url ? 'Check that your site has been updated from the repository.' : 'On GitHub, open the repository’s Settings › Pages, and check that it’s on.') + '</p>' : '') +
+        (live && !own ? '<p class="hint">The page you published before is still online, in <code>' + esc(String(g.at).replace(/:$/, '').replace(':', '/')) + '</code>. To take it down, put that repository and folder back first.</p>' : '') +
+        '<div class="wrow">' + (file ? btn('file', 'pri', 'Download the page (.html)', 'Making the page…') : needs ? '<button type="button" class="b pri" disabled aria-describedby="wNeeds">Publish</button>' : btn('now', live && !old ? '' : 'pri', live ? (old ? 'Publish changes' : 'Publish again') : 'Publish', 'Publishing…')) +
+        (own ? '<a class="b" href="' + esc(pageAddress(g)) + '" target="_blank" rel="noopener">Open the page</a>' : '') + '</div>' +
+        (needs && !file ? '<p class="hint" id="wNeeds">' + needs + '</p>' : '') +
+        (file ? '' : '<label class="chk"><input type="checkbox" data-w="auto"' + (p.auto === true ? ' checked' : '') + '> Update the page automatically when the CV changes</label>')) + '</section>' +
       '<fieldset class="publay"><legend>Page layout</legend><label class="chk"><input type="radio" name="wlay" data-w="side" value="1"' + (g.side ? ' checked' : '') + '> With a sidebar listing the sections</label>' +
       '<label class="chk"><input type="radio" name="wlay" data-w="side" value=""' + (g.side ? '' : ' checked') + '> Just the CV</label></fieldset>' +
       '<label class="fld"><span>PDF to download from the page</span><select data-w="pdfFrom"' + (canPdf() ? '' : ' disabled') + '><option value="">None</option>' +
@@ -44,25 +55,41 @@ export function makeWebPane(root, { getCv, css, date, change, announce, toast, c
       (canPdf() ? '' : '<p class="hint">A PDF needs you to be signed in.</p>') +
       (link ? '<label class="chk"><input type="checkbox" data-w="useLink"' + (g.withPdf ? '' : ' checked') + '> Use “' + esc(from.name) + '”’s own PDF link</label><p class="hint">Otherwise a copy (cv.pdf) goes beside the page, and is brought up to date when the page is.</p>' :
         from ? '<p class="hint">A copy (cv.pdf) goes beside the page, and is brought up to date when the page is.</p>' : '') +
-      '<fieldset class="wgh"><legend>On any site</legend><p class="hint">The whole page in one file, to upload to your site or your university’s. After changes, download it again.' +
-      (from && !filePdf(cv, ver) ? ' It leaves out the PDF button, unless “' + esc(from.name) + '” has a PDF link (Share).' : '') + '</p>' +
-      '<div class="wrow">' + btn('file', '', 'Download the page (.html)', 'Making the page…') + '</div></fieldset>' +
-      '<fieldset class="wgh"><legend>Publish with GitHub</legend><p class="hint">Into a folder of a site whose files are on GitHub (GitHub Pages, say).</p>' +
-      '<label class="fld"><span>Repository</span><input type="text" data-w="repo" value="' + esc(g.repo || '') + '" placeholder="username/username.github.io" spellcheck="false" autocapitalize="off"></label>' +
-      '<label class="fld"><span>Folder</span><input type="text" data-w="folder" value="' + esc(g.folder ?? 'cv') + '" placeholder="cv" spellcheck="false" autocapitalize="off"></label>' +
-      '<label class="fld"><span>Access token' + (tok ? ' (saved in this browser)' : '') + '</span><input type="password" data-w="token" value="" placeholder="' + (tok ? '••••••••  (type a new one to replace it)' : 'github_pat_…') + '" autocomplete="off" spellcheck="false"></label>' +
-      '<p class="hint">Make a <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">fine-grained token</a> for this repository only, with Contents: Read and write. It stays in this browser, never in your CV or ' + say('Drive') + '.' + (tok ? ' <button type="button" class="linkish" data-w="forget">Forget the token</button>' : '') + '</p>' +
-      '<label class="fld"><span>Page address <i>(if not on GitHub Pages)</i></span><input type="url" data-w="url" value="' + esc(g.url || '') + '" placeholder="' + esc(ok ? pagesUrl(g.repo, g.folder ?? 'cv', g.site) : 'https://www.example.com/cv/') + '" spellcheck="false" autocapitalize="off"></label>' +
-      '<p class="hint">For a site copied from the repository to another host: where visitors find the page.</p>' +
-      '<label class="chk"><input type="checkbox" data-w="embed"' + (g.embed ? ' checked' : '') + '> Also put it inside a page of your site</label>' +
-      '<p class="hint">Keeps your site’s own menu and footer around the CV.' + (g.embed ? ' Publish, then paste this into that page once, where the CV should go. It shows the latest CV from then on.' : '') + '</p>' +
-      (!g.embed ? '' : !ok ? '<p class="hint">Add the repository above to get the code to paste.</p>' :
-        '<div class="pubcode"><textarea readonly rows="4" spellcheck="false" aria-label="Code for your page">' + esc(embedSnippet(embedBase(g))) + '</textarea><button type="button" class="b" data-w="copycode">Copy code</button></div>' +
-        (g.url ? '<p class="hint">For a page on the same site as the address above.</p>' : '')) + '</fieldset>' +
-      '<div class="wrow">' + btn('tab', 'ghost', 'Preview in a new tab') + (g.live && ok ? btn('down', 'ghost danger', 'Take the page down…', 'Taking it down…') : '') + '</div>';
+      '<fieldset class="wgh wgo"><legend>Where will it go?</legend><p class="hint">Once it’s online, anyone can see it, and search engines can find it.</p>' +
+      [['new', 'A new free site', 'Made with GitHub. Setting it up takes five steps, once.'], ['mine', 'My site, kept on GitHub', 'As a page of it, or inside a page you already have.'], ['file', 'Another site', 'WordPress, Squarespace, your university’s: a file you upload.']]
+        .map(([k, name, say1]) => '<label class="chk"><input type="radio" name="wgo" data-w="where" value="' + k + '"' + (where === k ? ' checked' : '') + '><span><b>' + name + '</b><small>' + say1 + '</small></span></label>').join('') + '</fieldset>' +
+      (where === 'file' ? '<div class="wgh"><ol class="wsteps"><li>Download the page. It’s one file, cv.html, with everything in it.</li><li>Upload it to your site, and link to it from your menu or home page.</li><li>After changes, download it again and upload it over the old one. Vita can’t tell whether the one on your site is up to date.</li></ol>' +
+        '<p class="hint">If your site doesn’t take HTML files (WordPress and Squarespace often don’t), link to the PDF instead: open another version, then Export › Publish online.</p>' +
+        (from && !filePdf(cv, ver) ? '<p class="hint">The file leaves out the PDF button, unless “' + esc(from.name) + '” has a PDF link of its own.</p>' : '') + (live ? '<div class="wrow">' + btn('file', '', 'Download the page (.html)', 'Making the page…') + '</div>' : '') + '</div>' : '') +
+      (where === 'new' ? '<div class="wgh"><details class="wsetup"' + (setupOpen ?? !(ok && tok) ? ' open' : '') + '><summary>Setting it up</summary><ol class="wsteps">' +
+        '<li>Make a free account at <a href="https://github.com/signup" target="_blank" rel="noopener">github.com</a>. Your username becomes your site’s address: <i>username</i>.github.io.</li>' +
+        '<li><a href="https://github.com/new" target="_blank" rel="noopener">Make a repository</a>, the folder your site’s files are kept in. Name it <b>' + esc(ioName || 'username.github.io') + '</b>' + (ioName ? '' : ', with your own username') + '. Choose Public, and turn on Add README.</li>' +
+        '<li>In the repository, open Settings › Pages. Under Branch, choose main, then Save. (If it already says main, leave it.)</li>' +
+        '<li>' + tokenLink + ', a password that lets Vita change this site and nothing else. ' + tokenHow + '</li>' +
+        '<li>Fill in the boxes below, then Publish.</li></ol></details>' : '') +
+      (git ? (where === 'mine' ? '<div class="wgh">' : '') +
+        '<label class="fld"><span>' + (where === 'new' ? 'Your GitHub username' : 'Repository') + '</span><input type="text" data-w="repo" value="' + esc(ioName ? g.repo.split('/')[0] : g.repo || '') + '" placeholder="' + (where === 'new' ? 'username' : 'username/username.github.io') + '" spellcheck="false" autocapitalize="off"' + (g.repo && !ok ? ' aria-invalid="true"' : '') + ' aria-describedby="wRepo"></label>' +
+        '<p class="hint' + (g.repo && !ok ? ' bad" role="alert' : '') + '" id="wRepo">' + (g.repo && !ok ? (where === 'new' ? 'That isn’t a GitHub username. It’s the name you sign in to GitHub with, in letters, numbers and hyphens.' : 'This should look like username/repository: the end of the address when you look at your site’s files on github.com, not your site’s own address.')
+          : where === 'new' ? (ok ? 'The repository is ' + esc(g.repo) + '.' : 'Vita works out the repository from it.') : 'Where your site’s files are kept. Paste its address from github.com, or type username/repository.') + '</p>' +
+        '<label class="fld"><span>Folder</span><input type="text" data-w="folder" value="' + esc(g.folder ?? 'cv') + '" placeholder="cv" spellcheck="false" autocapitalize="off" aria-describedby="wFold"></label>' +
+        '<p class="hint" id="wFold">' + (ok ? 'The page will be at <b class="wat">' + esc(pageAddress(g).replace(/^https?:\/\//, '')) + '</b>.' : 'The last part of the page’s address: cv makes it …/cv/.') + ' Vita makes the folder' + (String(g.folder ?? 'cv').trim() ? '.' : '. Left empty, the CV is your home page.') + '</p>' +
+        '<label class="fld"><span>Access token' + (tok ? ' (saved in this browser)' : '') + '</span><input type="password" data-w="token" value="" placeholder="' + (tok ? '••••••••  (type a new one to replace it)' : 'github_pat_…') + '" autocomplete="off" spellcheck="false" aria-describedby="wTok"></label>' +
+        '<p class="hint" id="wTok">' + (where === 'mine' ? tokenLink + ', a password that lets Vita change this site and nothing else. ' + tokenHow + ' ' : '') + 'It stays in this browser, never in your CV or ' + say('Drive') + '.' + (tok ? ' <button type="button" class="linkish" data-w="forget">Forget the token</button>' : '') + '</p>' +
+        (full ? '<label class="fld"><span>The page’s address, if your site has its own domain</span><input type="url" data-w="url" value="' + esc(g.url || '') + '" placeholder="https://www.example.com/cv/" spellcheck="false" autocapitalize="off" aria-describedby="wUrl"></label>' +
+          '<p class="hint" id="wUrl">Your domain, then the folder, as visitors see it. It doesn’t matter where you bought the domain. Leave it empty if your site is at username.github.io.</p>' +
+          '<div class="publay" role="radiogroup" aria-labelledby="wAs"><span class="lbl" id="wAs">How will it show?</span><label class="chk"><input type="radio" name="wemb" data-w="embed" value=""' + (g.embed ? '' : ' checked') + '> As a page of its own</label>' +
+          '<label class="chk"><input type="radio" name="wemb" data-w="embed" value="1"' + (g.embed ? ' checked' : '') + '> Inside a page I already have, with my site’s menu and footer</label></div>' +
+          (!g.embed ? '' : !ok ? '<p class="hint">Fill in the repository to get the code for that page.</p>' :
+            '<ol class="wsteps"><li>Publish.</li><li>Open that page’s HTML file, and paste this where the CV should go. You do this once: it shows the latest CV from then on.</li></ol>' +
+            '<div class="pubcode"><textarea readonly rows="4" spellcheck="false" aria-label="Code for your page">' + esc(embedSnippet(embedBase(g))) + '</textarea><button type="button" class="b" data-w="copycode">Copy code</button></div>' +
+            (g.url ? '<p class="hint">For a page on the same site as the address above.</p>' : '')) : '') +
+        (needs || there || live ? '' : '<div class="wrow">' + btn('now', 'pri', 'Publish', 'Publishing…') + '</div>') + '</div>' : '') +
+      '<div class="wrow">' + btn('tab', 'ghost', 'Preview in a new tab') + (own && ok ? btn('down', 'ghost danger', 'Take the page down…', 'Taking it down…') : '') + '</div>';
   }
   // Drawn again only when something in it changed, keeping its place and what's focused.
   function draw(focus) {
+    if (!(v() || {}).web) return;   // (another version is open by now)
+    clearTimeout(later); { const p = v().publish || {}, left = (p.last || 0) + SETTLE - Date.now(); if (left > 0) later = setTimeout(() => { if (!root.hidden) draw(); }, left + 500); }
     const next = html(); if (next === drawn && !focus) return;
     const a = document.activeElement, k = set.contains(a) && a.dataset.w, top = set.scrollTop, val = k && a.type === 'radio' ? '[value="' + a.value + '"]' : '';
     drawn = next; set.innerHTML = next; set.scrollTop = top;
@@ -115,14 +142,15 @@ export function makeWebPane(root, { getCv, css, date, change, announce, toast, c
     }
     else if (k === 'forget') { localStorage.removeItem(TOKEN); draw('[data-w="token"]'); announce('Token forgotten'); }
     else if (k === 'copycode') { const x = set.querySelector('.pubcode textarea'); try { await navigator.clipboard.writeText(x.value); announce('Code copied'); b.textContent = 'Copied'; } catch { x.focus(); x.select(); } }
-    else if (k === 'now') {
-      doing = 'now'; draw();
-      try { await publishNow(ver.id, true); } catch (err) { toast(err.message, 8000); }
-      doing = ''; if (v() === ver) draw('[data-w="now"]');
+    else if (k === 'elsewhere') { there = null; draw('[data-w="folder"]'); const f = set.querySelector('[data-w="folder"]'); if (f) { f.scrollIntoView({ block: 'center' }); f.select(); } }
+    else if (k === 'now' || k === 'replace') {
+      doing = k; draw(); let stop = null;
+      try { await publishNow(ver.id, true, k === 'replace'); } catch (err) { stop = err.there || null; if (!stop) toast(err.message, 8000); }
+      doing = ''; if (v() === ver) { there = stop; if (stop) showThere(); else draw('[data-w="now"]'); }
     } else if (k === 'down') {
-      if (!confirm('Take the page down? Vita removes index.html, cv.pdf and embed.js from ' + g.repo + (g.folder ? '/' + g.folder : '') + ' (GitHub keeps them in the repository’s history). This version stays here.')) return;
+      if (!confirm('Take the page down? Vita removes ' + (g.pdfUp ? 'index.html, cv.pdf' : 'index.html') + (g.embed ? ' and embed.js' : '') + ' from ' + g.repo + (g.folder ? '/' + g.folder : '') + ' (GitHub keeps them in the repository’s history). This version stays here.')) return;
       doing = 'down'; draw(); working('Taking the page down…');
-      try { await takeDownPage(g, ghToken()); delete g.live; delete g.pdfUp; delete ver.publish.auto; delete ver.publish.key; forget(ver.id); change(); finished('The page is down'); }
+      try { await takeDownPage(g, ghToken()); delete g.live; delete g.at; delete g.pdfUp; delete ver.publish.auto; delete ver.publish.key; forget(ver.id); change(); finished('The page is down'); }
       catch (err) { toast(err.message, 8000); restStatus(); }
       doing = ''; if (v() === ver) draw('[data-w="repo"]');
     }
@@ -130,22 +158,38 @@ export function makeWebPane(root, { getCv, css, date, change, announce, toast, c
   set.addEventListener('change', async (e) => {
     const t = e.target, k = t.dataset.w; if (!k) return;
     const ver = v(), g = gh();
-    if (k === 'token') { if (t.value.trim()) localStorage.setItem(TOKEN, t.value.trim()); drawn = ''; draw(); return; }
+    if (k === 'token') {
+      if (t.value.trim()) localStorage.setItem(TOKEN, t.value.trim()); drawn = ''; draw();
+      // (The site's own domain can be asked for now; not for a page already online, which it would seem to change.)
+      if (ghToken() && repoOk(g.repo) && !g.site && !g.live) { const repo = g.repo, site = await ghSite(ghToken(), repo); if (site && g.repo === repo) { g.site = site; change(); if (v() === ver) { draw(); page(); } } }
+      return;
+    }
+    there = null;
     if (k === 'auto') ver.publish.auto = t.checked;
     else if (k === 'side') { if (t.value) g.side = true; else delete g.side; }
-    else if (k === 'embed') { if (t.checked) g.embed = true; else delete g.embed; }
+    else if (k === 'where') { g.where = t.value; if (t.value === 'new' && !g.live) { delete g.url; delete g.embed; } }
+    else if (k === 'embed') { if (t.value) g.embed = true; else delete g.embed; }
     else if (k === 'pdfFrom') { if (t.value) { g.pdfFrom = t.value; g.withPdf = true; } else { delete g.pdfFrom; delete g.withPdf; } }
     else if (k === 'useLink') g.withPdf = !t.checked;
-    else if (k === 'url') g.url = t.value.trim();
+    else if (k === 'url') {
+      // (The domain alone: the folder is added, there to see and change.)
+      const u = t.value.trim(), f = String(g.folder ?? 'cv').trim().replace(/^\/+|\/+$/g, '').split('/').pop();
+      g.url = f && /^(https?:\/\/)?[a-z\d-]+(\.[a-z\d-]+)+$/i.test(u) ? u + '/' + f + '/' : u;
+    }
     else if (k === 'repo' || k === 'folder') {
-      g[k] = t.value.trim(); delete g.site;
+      if (g.live && !g.at) g.at = placeOf(g);   // (what's online stays where it is until the next Publish)
+      g[k] = k === 'repo' ? repoFrom(t.value, whereOf(g) === 'new') : t.value.trim(); if (k === 'repo') delete g.site;
       if (k === 'repo' && repoOk(g.repo) && ghToken()) { const repo = g.repo, site = await ghSite(ghToken(), repo); if (site && g.repo === repo) g.site = site; }
     }
     change(); if (v() === ver) { draw(); page(); }
   });
 
+  // What's in the way, brought into view and read out.
+  function showThere() { draw(); const b = set.querySelector('[data-w="elsewhere"]'); if (b) { b.closest('.wst').scrollIntoView({ block: 'nearest' }); b.focus({ preventScroll: true }); } }
+  set.addEventListener('toggle', (e) => { if (e.target.matches('.wsetup')) { const was = setupOpen; setupOpen = e.target.open; if (was !== setupOpen) drawn = ''; } }, true);
   return {
-    update() { draw(); page(); requestAnimationFrame(fit); },
+    askReplace(files) { openId = v().id; there = files; showThere(); },
+    update() { if (v().id !== openId) { openId = v().id; there = null; setupOpen = null; } draw(); page(); requestAnimationFrame(fit); },
     status() { draw(); },
     // An entry brought into view on the page, and marked for a moment.
     reveal(id) {
