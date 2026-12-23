@@ -7,16 +7,16 @@
 // { gh: { on, repo, folder, pdfFrom, withPdf, side, embed }, auto } on the Website (v.web, webpane.js).
 //   (pdfFrom: the version whose PDF the page offers: with withPdf a copy beside the page, else that version's own link;
 //   side: the page has a sidebar with the CV's sections, webpage.js; without it, just the CV;
-//   embed: with embed.js beside it, to put the CV inside a page of the site, embed.js;
-//   frame: with frame.html beside it, the page as any other website can show it in a frame).
+//   embed: also for inside a page of any site: embed.js and cv-data.js beside it, and frame.html where scripts aren't
+//   allowed; (frame: the same, from when it was a choice of its own)).
 // Publishing again only happens when the page would change (a hash kept in this browser).
 
-import { renderCv } from './render.js?v=2026-12-23.05';
-import { resolveStyle, metrics } from './cvstyle.js?v=2026-12-23.05';
-import { embedFile } from './embed.js?v=2026-12-23.05';
-import { sideBody, SIDE_CSS } from './webpage.js?v=2026-12-23.05';
-import { fullUrl } from './text.js?v=2026-12-23.05';
-import { syncIn, syncOut, forSave, ensureVersions, addWebsite } from './versions.js?v=2026-12-23.05';
+import { renderCv } from './render.js?v=2026-12-23.06';
+import { resolveStyle, metrics } from './cvstyle.js?v=2026-12-23.06';
+import { embedFile, cvData } from './embed.js?v=2026-12-23.06';
+import { sideBody, SIDE_CSS } from './webpage.js?v=2026-12-23.06';
+import { fullUrl } from './text.js?v=2026-12-23.06';
+import { syncIn, syncOut, forSave, ensureVersions, addWebsite } from './versions.js?v=2026-12-23.06';
 
 export const TOKEN = 'vita.ghToken';
 export const ghToken = () => localStorage.getItem(TOKEN) || '';
@@ -134,12 +134,6 @@ export function pageAddress(gh) {
   if (u) return (/^https?:\/\//i.test(u) ? u : 'https://' + u).replace(/\/?$/, '/');
   return pagesUrl(gh.repo, gh.folder ?? 'cv', gh.site);
 }
-// The page's folder as a page of the site should name it: on your own site just its path (so www. or
-// not doesn't matter); a GitHub Pages address in full, as pages anywhere may load from it.
-export function embedBase(gh) {
-  const u = pageAddress(gh);
-  try { return String(gh.url || '').trim() ? new URL(u).pathname : u; } catch { return u; }
-}
 export function pagesUrl(repo, folder, base) {
   const [o, r] = String(repo).trim().split('/'), f = cleanFolder(folder);
   const root = base ? base.replace(/\/?$/, '/') : 'https://' + o.toLowerCase() + '.github.io/' + (r.toLowerCase() === o.toLowerCase() + '.github.io' ? '' : r + '/');
@@ -159,7 +153,9 @@ async function ghText(token, repo, path, fetchFn) {
   if (r.status === 404) return null; if (!r.ok) throw ghError(r.status);
   try { return atob(String((await r.json()).content || '').replace(/\s/g, '')); } catch { return ''; }
 }
-const OURS = { 'embed.js': /data-vita-cv/, 'frame.html': new RegExp(FRAME) };   // (files known by what's in them)
+const EMBED = ['cv-data.js', 'embed.js', 'frame.html'];
+export const inPage = (gh) => !!(gh && (gh.embed || gh.frame));
+const OURS = { 'cv-data.js': /'vita-cv'/, 'embed.js': /data-vita-cv/, 'frame.html': new RegExp(FRAME) };   // (files known by what's in them)
 const isOurs = (n, text) => !!OURS[n] && OURS[n].test(text || '');
 // The files publishing would replace that Vita didn't put there: ['cv/index.html', …].
 export async function inTheWay(token, gh, names, fetchFn = fetch) {
@@ -204,7 +200,7 @@ export async function takeDownPage(gh, token, fetchFn = fetch) {
   const f = cleanFolder(gh.folder), at = (n) => (f ? f + '/' : '') + n;
   const names = ['index.html', ...(gh.pdfUp ? ['cv.pdf'] : [])];
   for (const n of Object.keys(OURS)) if (isOurs(n, await ghText(token, gh.repo, at(n), fetchFn))) names.push(n);
-  for (const n of names) await ghDelete(token, gh.repo, at(n), 'Vita: take the CV ' + ({ 'cv.pdf': 'PDF', 'embed.js': 'embed script', 'frame.html': 'frame' }[n] || 'page') + ' down', fetchFn);
+  for (const n of names) await ghDelete(token, gh.repo, at(n), 'Vita: take the CV ' + ({ 'cv.pdf': 'PDF', 'cv-data.js': 'embed data', 'embed.js': 'embed script', 'frame.html': 'frame' }[n] || 'page') + ' down', fetchFn);
 }
 
 // The site's address if GitHub knows it (a custom domain), else null. (Reading it from Pages needs more than
@@ -267,13 +263,13 @@ export async function publishVersion(cv, vid, deps) {
   const pdfUrl = v ? pagePdf(cv, v) : null, copyOf = p.gh && p.gh.on && pdfUrl === 'cv.pdf' ? pdfSource(cv, v) : null;
   const html = pageHtml(c, { css: deps.css, date: deps.date, pdf: pdfUrl, side: !!(p.gh && p.gh.side) });
   const { last, key: _k, ...pk } = p;   // (when it was last published isn't part of what's published, nor whether it's live)
-  if (pk.gh) pk.gh = { ...pk.gh, live: undefined, pdfUp: undefined, at: undefined, where: undefined };
+  if (pk.gh) pk.gh = { ...pk.gh, live: undefined, pdfUp: undefined, at: undefined, where: undefined, embedUp: undefined };
   const more = copyOf && copyOf !== v ? hashOf(pageHtml(versionCv(cv, copyOf.id), { css: '', date: '' })) : '';   // (the PDF's own content)
   const key = hashOf(html + JSON.stringify(pk) + more);
   if (!deps.force && deps.lastHash === key) return { ...out, same: true, key };
   // Someone else's page there (or theirs from before Vita): asked about before anything goes up.
   if (p.gh && p.gh.on && deps.token && !deps.replace) {
-    const there = await inTheWay(deps.token, p.gh, ['index.html', ...(copyOf ? ['cv.pdf'] : []), ...(p.gh.embed ? ['embed.js'] : []), ...(p.gh.frame ? ['frame.html'] : [])], deps.fetchFn);
+    const there = await inTheWay(deps.token, p.gh, ['index.html', ...(copyOf ? ['cv.pdf'] : []), ...(inPage(p.gh) ? EMBED : [])], deps.fetchFn);
     if (there.length) throw Object.assign(new Error('There’s already ' + (there.some((x) => /index\.html$/.test(x)) ? 'a page' : 'a file with that name') + ' at ' + pageAddress(p.gh).replace(/^https?:\/\//, '') + '. Nothing was published.'), { there });
   }
   let pdf = null;
@@ -295,8 +291,11 @@ export async function publishVersion(cv, vid, deps) {
     await ghPut(deps.token, p.gh.repo, at('index.html'), utf8(html), 'Vita: update the CV page', deps.fetchFn);
     if (copyOf) { await ghPut(deps.token, p.gh.repo, at('cv.pdf'), pdf, 'Vita: update the CV PDF', deps.fetchFn); out.pdfUp = true; }
     else if (p.gh.pdfUp && ownPage(p.gh)) await ghDelete(deps.token, p.gh.repo, at('cv.pdf'), 'Vita: the page no longer offers a PDF', deps.fetchFn);   // (only one Vita put there)
-    if (p.gh.embed) await ghPut(deps.token, p.gh.repo, at('embed.js'), utf8(embedFile()), 'Vita: the script that puts the CV in a page', deps.fetchFn);
-    if (p.gh.frame) await ghPut(deps.token, p.gh.repo, at('frame.html'), utf8(frameHtml(c, { css: deps.css, date: deps.date, pdf: pdfUrl, side: !!p.gh.side })), 'Vita: update the CV for frames', deps.fetchFn);
+    if (inPage(p.gh)) {   // (the script last: it needs the others)
+      const files = { 'cv-data.js': cvData(html), 'frame.html': frameHtml(c, { css: deps.css, date: deps.date, pdf: pdfUrl, side: !!p.gh.side }), 'embed.js': embedFile() };
+      for (const n of Object.keys(files)) await ghPut(deps.token, p.gh.repo, at(n), utf8(files[n]), 'Vita: update the CV for other pages (' + n + ')', deps.fetchFn);
+      out.embedUp = true;
+    }
     out.pageAt = placeOf(p.gh); out.pageUrl = pageAddress({ ...p.gh, folder: f });
     out.did.push('the web page');
   }
@@ -312,13 +311,16 @@ export function contentKey(cv, vid) {
   const pdfUrl = v ? pagePdf(cv, v) : null, copyOf = pdfUrl === 'cv.pdf' ? pdfSource(cv, v) : null;
   const html = pageHtml(versionCv(cv, vid), { css: '', date: '', pdf: pdfUrl }) + (copyOf && copyOf !== v ? hashOf(pageHtml(versionCv(cv, copyOf.id), { css: '', date: '' })) : '');
   const { last, key, auto, ...pk } = p;
-  if (pk.gh) pk.gh = { ...pk.gh, live: undefined, pdfUp: undefined, at: undefined, where: undefined };
+  if (pk.gh) pk.gh = { ...pk.gh, live: undefined, pdfUp: undefined, at: undefined, where: undefined, embedUp: undefined };
   return hashOf(html + JSON.stringify(pk));
 }
 // A published PDF's link: Dropbox's, kept with it, or Drive's, made from its id.
 export const pdfLink = (pdf) => pdf.url || driveLink(pdf.id);
 // The code that shows an address in a frame, in any website; for a PDF in Drive, Drive's own viewer.
 export const frameCode = (url, title, height = 800) => '<iframe src="' + esc(url) + '" title="' + esc(title) + '" width="100%" height="' + height + '" style="border:0" loading="lazy"></iframe>';
+// The code for a page of any site, base being the published page's address: the script puts the CV in the div in
+// place of what's there; without it there's the frame, and without that the link.
+export const embedSnippet = (base) => '<div data-vita-cv>\n' + frameCode(base + 'frame.html', 'Curriculum vitae') + '\n<p><a href="' + esc(base) + '">Curriculum vitae: open as a page</a></p>\n</div>\n<script src="' + esc(base) + 'embed.js" defer></script>';
 export const pdfFrame = (pdf) => (pdf.url || !pdf.id ? null : 'https://drive.google.com/file/d/' + pdf.id + '/preview');
 export const driveLink = (id) => 'https://drive.google.com/file/d/' + id + '/view';
 // Set to publish (and so published again after saves)…

@@ -1,9 +1,9 @@
 // The Publish online sheet, for the open version: a link to its PDF (made, updated, stopped), and the way
 // to the Website. The work is in publish.js; main.js publishes after saves.
 
-import { pdfLink, pdfFrame, frameCode, contentKey } from './publish.js?v=2026-12-23.05';
-import { say, placeNow } from './place.js?v=2026-12-23.05';
-import { currentVersion, webVersions } from './versions.js?v=2026-12-23.05';
+import { pdfLink, pdfFrame, frameCode, contentKey } from './publish.js?v=2026-12-23.06';
+import { say, placeNow } from './place.js?v=2026-12-23.06';
+import { currentVersion, webVersions } from './versions.js?v=2026-12-23.06';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 

@@ -3,10 +3,9 @@
 // offers, where it goes, and publishing it. (Which entries are on it: Edit, as in any version.)
 // The settings are the version's: v.publish.gh (publish.js).
 
-import { pageHtml, versionCv, pageFile, filePdf, pagePdf, pdfSource, pdfLink, pagesUrl, pageAddress, embedBase, frameCode, repoOk, repoFrom, placeOf, ownPage, ghSite, takeDownPage, isLive, ghToken, TOKEN } from './publish.js?v=2026-12-23.05';
-import { embedSnippet } from './embed.js?v=2026-12-23.05';
-import { currentVersion, printVersions, ownStyle } from './versions.js?v=2026-12-23.05';
-import { say } from './place.js?v=2026-12-23.05';
+import { pageHtml, versionCv, pageFile, filePdf, pagePdf, pdfSource, pdfLink, pagesUrl, pageAddress, embedSnippet, inPage, repoOk, repoFrom, placeOf, ownPage, ghSite, takeDownPage, isLive, ghToken, TOKEN } from './publish.js?v=2026-12-23.06';
+import { currentVersion, printVersions, ownStyle } from './versions.js?v=2026-12-23.06';
+import { say } from './place.js?v=2026-12-23.06';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const WIDE = 1160, PHONE = 390, SETTLE = 10 * 60000;   // (GitHub: up to ten minutes until a change shows)
@@ -30,7 +29,7 @@ export function makeWebPane(root, { getCv, css, date, change, announce, toast, c
     const cv = getCv(), ver = v(), g = gh(), p = ver.publish, live = isLive(ver), old = live && (behind(ver.id) || !ownPage(g)), ok = repoOk(g.repo), tok = ghToken(), where = whereOf(g), own = ownPage(g);
     const file = where === 'file' && !live, fresh = own && !old && p.last && Date.now() - p.last < SETTLE, needs = !where ? 'Choose where it will go, below.' : ok && tok ? '' : 'First fill in ' + (ok ? 'the access token' : tok ? 'the repository' : 'the repository and access token') + ', below.';
     const from = pdfSource(cv, ver), link = from && from !== ver && from.publish && from.publish.pdf && from.publish.pdf.on && from.publish.pdf.id;
-    const anew = where === 'new' || where === 'frame', git = anew || where === 'mine', full = where === 'mine' || (git && (g.url || g.embed)), ioName = anew && ok && /\/[\w-]+\.github\.io$/i.test(g.repo) ? g.repo.split('/')[1] : '';
+    const anew = where === 'new' || where === 'frame', git = anew || where === 'mine', full = where === 'mine' || (git && g.url), within = inPage(g), ioName = anew && ok && /\/[\w-]+\.github\.io$/i.test(g.repo) ? g.repo.split('/')[1] : '';
     const asName = anew && (!ok || ioName);   // (the username is enough, unless it's a repository of another name)
     const tokenLink = '<a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Make an access token</a>';
     const tokenHow = 'Under Repository access choose Only select repositories, and pick your site’s. Under Permissions add Contents, and set it to Read and write. It expires on the date shown there; make a new one then.';
@@ -57,12 +56,12 @@ export function makeWebPane(root, { getCv, css, date, change, announce, toast, c
       (link ? '<label class="chk"><input type="checkbox" data-w="useLink"' + (g.withPdf ? '' : ' checked') + '> Use “' + esc(from.name) + '”’s own PDF link</label><p class="hint">Otherwise a copy (cv.pdf) goes beside the page, and is brought up to date when the page is.</p>' :
         from ? '<p class="hint">A copy (cv.pdf) goes beside the page, and is brought up to date when the page is.</p>' : '') +
       '<fieldset class="wgh wgo"><legend>Where will it go?</legend><p class="hint">Once it’s online, anyone can see it, and search engines can find it.</p>' +
-      [['new', 'A new free site', 'Made with GitHub. Setting it up takes five steps, once.'], ['mine', 'My site, kept on GitHub', 'As a page of it, or inside a page you already have.'], ['frame', 'Inside any other website', 'WordPress, Squarespace, Google Sites, your university’s: paste a line of code once, and it stays up to date.'], ['file', 'A file to upload', 'For a site that takes HTML files. Upload it again after changes.']]
+      [['new', 'A new free site', 'Made with GitHub. Setting it up takes five steps, once.'], ['mine', 'My site, kept on GitHub', 'As a page of it, or inside a page you already have.'], ['frame', 'Inside any other website', 'WordPress, Squarespace, Google Sites, your university’s: paste some code once, and it stays up to date.'], ['file', 'A file to upload', 'For a site that takes HTML files. Upload it again after changes.']]
         .map(([k, name, say1]) => '<label class="chk"><input type="radio" name="wgo" data-w="where" value="' + k + '"' + (where === k ? ' checked' : '') + '><span><b>' + name + '</b><small>' + say1 + '</small></span></label>').join('') + '</fieldset>' +
       (where === 'file' ? '<div class="wgh"><ol class="wsteps"><li>Download the page. It’s one file, cv.html, with everything in it.</li><li>Upload it to your site, and link to it from your menu or home page.</li><li>After changes, download it again and upload it over the old one. Vita can’t tell whether the one on your site is up to date.</li></ol>' +
         '<p class="hint">If your site doesn’t take HTML files (WordPress and Squarespace often don’t), choose Inside any other website.</p>' +
         (from && !filePdf(cv, ver) ? '<p class="hint">The file leaves out the PDF button, unless “' + esc(from.name) + '” has a PDF link of its own.</p>' : '') + (live ? '<div class="wrow">' + btn('file', '', 'Download the page (.html)', 'Making the page…') + '</div>' : '') + '</div>' : '') +
-      (anew ? '<div class="wgh">' + (where === 'frame' ? '<p class="hint">Vita keeps the page on a free GitHub site, and your website shows it in a frame: a box on one of its pages. Rather not use GitHub? Embed the PDF instead, which needs only Google: open another version, then Export › Publish online.</p>' : '') + '<details class="wsetup"' + (setupOpen ?? !(ok && tok) ? ' open' : '') + '><summary>Setting it up</summary><ol class="wsteps">' +
+      (anew ? '<div class="wgh">' + (where === 'frame' ? '<p class="hint">Vita keeps the page on a free GitHub site, and your website shows it on one of its own pages, with its menu and footer. Rather not use GitHub? Embed the PDF instead, which needs only Google: open another version, then Export › Publish online.</p>' : '') + '<details class="wsetup"' + (setupOpen ?? !(ok && tok) ? ' open' : '') + '><summary>Setting it up</summary><ol class="wsteps">' +
         '<li>Make a free account at <a href="https://github.com/signup" target="_blank" rel="noopener">github.com</a>. Your username becomes your site’s address: <i>username</i>.github.io.</li>' +
         '<li><a href="https://github.com/new" target="_blank" rel="noopener">Make a repository</a>, the folder your site’s files are kept in. Name it <b>' + esc(ioName || 'username.github.io') + '</b>' + (ioName ? '' : ', with your own username') + '. Choose Public, and turn on Add README.</li>' +
         '<li>In the repository, open Settings › Pages. Under Branch, choose main, then Save. (If it already says main, leave it.)</li>' +
@@ -78,16 +77,13 @@ export function makeWebPane(root, { getCv, css, date, change, announce, toast, c
         '<p class="hint" id="wTok">' + (where === 'mine' ? tokenLink + ', a password that lets Vita change this site and nothing else. ' + tokenHow + ' ' : '') + 'It stays in this browser, never in your CV or ' + say('Drive') + '.' + (tok ? ' <button type="button" class="linkish" data-w="forget">Forget the token</button>' : '') + '</p>' +
         (full ? '<label class="fld"><span>The page’s address, if your site has its own domain</span><input type="url" data-w="url" value="' + esc(g.url || '') + '" placeholder="https://www.example.com/cv/" spellcheck="false" autocapitalize="off" aria-describedby="wUrl"></label>' +
           '<p class="hint" id="wUrl">Your domain, then the folder, as visitors see it. It doesn’t matter where you bought the domain. Leave it empty if your site is at username.github.io.</p>' +
-          '<div class="publay" role="radiogroup" aria-labelledby="wAs"><span class="lbl" id="wAs">How will it show?</span><label class="chk"><input type="radio" name="wemb" data-w="embed" value=""' + (g.embed ? '' : ' checked') + '> As a page of its own</label>' +
-          '<label class="chk"><input type="radio" name="wemb" data-w="embed" value="1"' + (g.embed ? ' checked' : '') + '> Inside a page I already have, with my site’s menu and footer</label></div>' +
-          (!g.embed ? '' : !ok ? '<p class="hint">Fill in the repository to get the code for that page.</p>' :
-            '<ol class="wsteps"><li>Publish.</li><li>Open that page’s HTML file, and paste this where the CV should go. You do this once: it shows the latest CV from then on.</li></ol>' +
-            '<div class="pubcode"><textarea readonly rows="4" spellcheck="false" aria-label="Code for your page">' + esc(embedSnippet(embedBase(g))) + '</textarea><button type="button" class="b" data-w="copycode">Copy code</button></div>' +
-            (g.url ? '<p class="hint">For a page on the same site as the address above.</p>' : '')) : '') +
-        (where !== 'frame' ? '' : '<div class="wframe"><h3>Put it in your website</h3>' + (!ok ? '<p class="hint">Fill in your GitHub username to get the code.</p>' :
-          '<ol class="wsteps"><li>' + (own && !old ? 'Published. Give GitHub up to 10 minutes the first time.' : '<b>Publish</b> first, or the frame will be empty.') + '</li><li>Copy this code.<div class="pubcode"><textarea readonly rows="4" spellcheck="false" data-code aria-label="Code for your website">' + esc(frameCode(pageAddress(g) + 'frame.html', 'Curriculum vitae')) + '</textarea><button type="button" class="b" data-w="copycode">Copy code</button></div></li>' +
-          '<li>Paste it into a page of your website:<ul><li><b>WordPress:</b> a Custom HTML block</li><li><b>Squarespace:</b> a Code block</li><li><b>Google Sites:</b> Insert › Embed › Embed code</li><li><b>Wix:</b> Embed Code › Embed HTML</li><li><b>Others:</b> wherever it takes HTML or “embed code”</li></ul></li></ol>' +
-          '<p class="hint">You do this once: after that, publishing updates it. For a taller or shorter box, change 800. If the code disappears when you save, your site doesn’t allow it (some university sites and cheaper plans don’t): link to the page instead.</p>') + '</div>') +
+          (where !== 'mine' ? '' : '<div class="publay" role="radiogroup" aria-labelledby="wAs"><span class="lbl" id="wAs">How will it show?</span><label class="chk"><input type="radio" name="wemb" data-w="embed" value=""' + (within ? '' : ' checked') + '> As a page of its own</label>' +
+          '<label class="chk"><input type="radio" name="wemb" data-w="embed" value="1"' + (within ? ' checked' : '') + '> Inside a page I already have, with my site’s menu and footer</label></div>') : '') +
+        (where !== 'frame' && !(where === 'mine' && within) ? '' : '<div class="wframe"><h3>Put it in your page</h3>' + (!ok ? '<p class="hint">Fill in ' + (asName ? 'your GitHub username' : 'the repository') + ' to get the code.</p>' :
+          '<ol class="wsteps"><li>' + (own && g.embedUp && !old ? 'Published. ' + (g.url ? 'It shows once your site has been updated.' : 'Give GitHub up to 10 minutes the first time.') : '<b>' + (live ? 'Publish again' : 'Publish') + '</b> first, so there’s something to show.') + '</li><li>Copy this code. It’s the same for any site.<div class="pubcode"><textarea readonly rows="4" spellcheck="false" data-code aria-label="Code for your page">' + esc(embedSnippet(pageAddress(g))) + '</textarea><button type="button" class="b" data-w="copycode">Copy code</button></div></li>' +
+          '<li>Paste it into the page, where the CV should go:<ul><li><b>Your own HTML:</b> in the page’s file</li><li><b>WordPress:</b> a Custom HTML block</li><li><b>Squarespace:</b> a Code block</li><li><b>Google Sites:</b> Insert › Embed › Embed code</li><li><b>Wix:</b> Embed Code › Embed HTML</li><li><b>Others:</b> wherever it takes HTML or “embed code”</li></ul></li></ol>' +
+          '<p class="hint">You do this once: after that, publishing updates it. Where your site allows scripts, the CV becomes part of the page, in your site’s style. Where it doesn’t, it shows in a box that scrolls (for a taller or shorter one, change 800), or as a link.</p>' +
+          '') + '</div>') +
         (needs || there || live ? '' : '<div class="wrow">' + btn('now', 'pri', 'Publish', 'Publishing…') + '</div>') + '</div>' : '') +
       '<div class="wrow">' + btn('tab', 'ghost', 'Preview in a new tab') + (own && ok ? btn('down', 'ghost danger', 'Take the page down…', 'Taking it down…') : '') + '</div>';
   }
@@ -153,9 +149,9 @@ export function makeWebPane(root, { getCv, css, date, change, announce, toast, c
       try { await publishNow(ver.id, true, k === 'replace'); } catch (err) { stop = err.there || null; if (!stop) toast(err.message, 8000); }
       doing = ''; if (v() === ver) { there = stop; if (stop) showThere(); else draw('[data-w="now"]'); }
     } else if (k === 'down') {
-      if (!confirm('Take the page down? Vita removes ' + ['index.html', g.pdfUp && 'cv.pdf', g.embed && 'embed.js', g.frame && 'frame.html'].filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' and $1') + ' from ' + g.repo + (g.folder ? '/' + g.folder : '') + ' (GitHub keeps them in the repository’s history). This version stays here.')) return;
+      if (!confirm('Take the page down? Vita removes ' + ['index.html', g.pdfUp && 'cv.pdf', g.embedUp && 'the files for other pages (cv-data.js, embed.js, frame.html)'].filter(Boolean).join(', ').replace(/, (the files.*|[^,]*)$/, ' and $1') + ' from ' + g.repo + (g.folder ? '/' + g.folder : '') + ' (GitHub keeps them in the repository’s history). This version stays here.')) return;
       doing = 'down'; draw(); working('Taking the page down…');
-      try { await takeDownPage(g, ghToken()); delete g.live; delete g.at; delete g.pdfUp; delete ver.publish.auto; delete ver.publish.key; forget(ver.id); change(); finished('The page is down'); }
+      try { await takeDownPage(g, ghToken()); delete g.live; delete g.at; delete g.pdfUp; delete g.embedUp; delete ver.publish.auto; delete ver.publish.key; forget(ver.id); change(); finished('The page is down'); }
       catch (err) { toast(err.message, 8000); restStatus(); }
       doing = ''; if (v() === ver) draw('[data-w="repo"]');
     }
@@ -172,8 +168,8 @@ export function makeWebPane(root, { getCv, css, date, change, announce, toast, c
     there = null;
     if (k === 'auto') ver.publish.auto = t.checked;
     else if (k === 'side') { if (t.value) g.side = true; else delete g.side; }
-    else if (k === 'where') { g.where = t.value; if (t.value === 'frame') g.frame = true; if (!g.live) { if (t.value !== 'frame') delete g.frame; if (t.value === 'new' || t.value === 'frame') { delete g.url; delete g.embed; } } }
-    else if (k === 'embed') { if (t.value) g.embed = true; else delete g.embed; }
+    else if (k === 'where') { g.where = t.value; if (!g.live) { if (t.value === 'new' || t.value === 'frame') delete g.url; delete g.embed; delete g.frame; } if (t.value === 'frame') g.embed = true; }
+    else if (k === 'embed') { if (t.value) g.embed = true; else { delete g.embed; delete g.frame; } }
     else if (k === 'pdfFrom') { if (t.value) { g.pdfFrom = t.value; g.withPdf = true; } else { delete g.pdfFrom; delete g.withPdf; } }
     else if (k === 'useLink') g.withPdf = !t.checked;
     else if (k === 'url') {

@@ -1,46 +1,46 @@
 // Vita: open the CV (Drive, or ?local for a test copy in this browser), edit it,
 // preview it, save it, and export it.
-import { renderCv, printCss } from './render.js?v=2026-12-23.05';
-import { layPages, clearPages } from './pages.js?v=2026-12-23.05';
-import { toTexFile } from './tex.js?v=2026-12-23.05';
-import { importTex } from './importtex.js?v=2026-12-23.05';
-import { today, upgrade, citeForm, rangePresets, isLit, HL_COLORS, hlHex } from './model.js?v=2026-12-23.05';
-import { store } from './store.js?v=2026-12-23.05';
-import { placeNow, setPlace, placeName, say, dropboxOffered } from './place.js?v=2026-12-23.05';
-import { makeAuth, makeDrive } from './google.js?v=2026-12-23.05';
-import { makeDropboxAuth, makeDropbox, makeChooser } from './dropbox.js?v=2026-12-23.05';
-import { makeDropboxStorage } from './storage-dropbox.js?v=2026-12-23.05';
-import { makeDriveStorage, makeLocalStorage, decode, FIRST_TITLE } from './storage.js?v=2026-12-23.05';
-import { toDocx } from './docx.js?v=2026-12-23.05';
-import { defaultStyle } from './importtex.js?v=2026-12-23.05';
-import { makeEditor } from './editor.js?v=2026-12-23.05';
-import { makeAddMenu } from './addmenu.js?v=2026-12-23.05';
-import { makeStylePanel } from './stylepanel.js?v=2026-12-23.05';
-import { resolveStyle, metrics, styleUpdate, updateStyle } from './cvstyle.js?v=2026-12-23.05';
-import { makeTimeline } from './timeline.js?v=2026-12-23.05';
-import { record, begin, backfill, takeBackfill } from './history.js?v=2026-12-23.05';
-import { ensureVersions, syncIn, currentVersion, isFirst, addVersion, removeVersion, setMode, forSave, exportName, versionFromSnapshot, snapshotOf, ownStyle, setOwnStyle, addWebsite, printVersions, webVersions } from './versions.js?v=2026-12-23.05';
-import { icon } from './icons.js?v=2026-12-23.05';
-import { docxLines } from './importdocx.js?v=2026-12-23.05';
-import { pdfLines } from './importpdf.js?v=2026-12-23.05';
-import { checkOrcid, suggestOrcid, orcidOk } from './orcid.js?v=2026-12-23.05';
-import { makeOrcidSheet } from './orcidsheet.js?v=2026-12-23.05';
-import { makeTidySheet, things } from './tidysheet.js?v=2026-12-23.05';
-import { makeYearSheet } from './yearsheet.js?v=2026-12-23.05';
-import { makeSnapside } from './snapside.js?v=2026-12-23.05';
-import { putBack } from './putback.js?v=2026-12-23.05';
-import { makeHelp } from './tour.js?v=2026-12-23.05';
-import { makeRail } from './rail.js?v=2026-12-23.05';
-import { makeSettings } from './settings.js?v=2026-12-23.05';
-import { makeSplash, remember, recent } from './splash.js?v=2026-12-23.05';
-import { texLines, isVitaTex } from './importtexlines.js?v=2026-12-23.05';
-import { makeReview } from './importreview.js?v=2026-12-23.05';
-import { mergeInto } from './importfind.js?v=2026-12-23.05';
-import { publishVersion, cvCss, isPublished, isLive, ownPage, contentKey, pageAddress, pdfLink, pageHtml, versionCv, pagePdf, splitWebsite, ghToken } from './publish.js?v=2026-12-23.05';
-import { makeWebPane } from './webpane.js?v=2026-12-23.05';
-import { makePublishSheet } from './publishsheet.js?v=2026-12-23.05';
-import { askConflict } from './conflict.js?v=2026-12-23.05';
-import { makeFitSheet, fitSummary, noYear, noYearSays, PURPOSES, yearOptions, limitOptions, fitTo } from './fitsheet.js?v=2026-12-23.05';
+import { renderCv, printCss } from './render.js?v=2026-12-23.06';
+import { layPages, clearPages } from './pages.js?v=2026-12-23.06';
+import { toTexFile } from './tex.js?v=2026-12-23.06';
+import { importTex } from './importtex.js?v=2026-12-23.06';
+import { today, upgrade, citeForm, rangePresets, isLit, HL_COLORS, hlHex } from './model.js?v=2026-12-23.06';
+import { store } from './store.js?v=2026-12-23.06';
+import { placeNow, setPlace, placeName, say, dropboxOffered } from './place.js?v=2026-12-23.06';
+import { makeAuth, makeDrive } from './google.js?v=2026-12-23.06';
+import { makeDropboxAuth, makeDropbox, makeChooser } from './dropbox.js?v=2026-12-23.06';
+import { makeDropboxStorage } from './storage-dropbox.js?v=2026-12-23.06';
+import { makeDriveStorage, makeLocalStorage, decode, FIRST_TITLE } from './storage.js?v=2026-12-23.06';
+import { toDocx } from './docx.js?v=2026-12-23.06';
+import { defaultStyle } from './importtex.js?v=2026-12-23.06';
+import { makeEditor } from './editor.js?v=2026-12-23.06';
+import { makeAddMenu } from './addmenu.js?v=2026-12-23.06';
+import { makeStylePanel } from './stylepanel.js?v=2026-12-23.06';
+import { resolveStyle, metrics, styleUpdate, updateStyle } from './cvstyle.js?v=2026-12-23.06';
+import { makeTimeline } from './timeline.js?v=2026-12-23.06';
+import { record, begin, backfill, takeBackfill } from './history.js?v=2026-12-23.06';
+import { ensureVersions, syncIn, currentVersion, isFirst, addVersion, removeVersion, setMode, forSave, exportName, versionFromSnapshot, snapshotOf, ownStyle, setOwnStyle, addWebsite, printVersions, webVersions } from './versions.js?v=2026-12-23.06';
+import { icon } from './icons.js?v=2026-12-23.06';
+import { docxLines } from './importdocx.js?v=2026-12-23.06';
+import { pdfLines } from './importpdf.js?v=2026-12-23.06';
+import { checkOrcid, suggestOrcid, orcidOk } from './orcid.js?v=2026-12-23.06';
+import { makeOrcidSheet } from './orcidsheet.js?v=2026-12-23.06';
+import { makeTidySheet, things } from './tidysheet.js?v=2026-12-23.06';
+import { makeYearSheet } from './yearsheet.js?v=2026-12-23.06';
+import { makeSnapside } from './snapside.js?v=2026-12-23.06';
+import { putBack } from './putback.js?v=2026-12-23.06';
+import { makeHelp } from './tour.js?v=2026-12-23.06';
+import { makeRail } from './rail.js?v=2026-12-23.06';
+import { makeSettings } from './settings.js?v=2026-12-23.06';
+import { makeSplash, remember, recent } from './splash.js?v=2026-12-23.06';
+import { texLines, isVitaTex } from './importtexlines.js?v=2026-12-23.06';
+import { makeReview } from './importreview.js?v=2026-12-23.06';
+import { mergeInto } from './importfind.js?v=2026-12-23.06';
+import { publishVersion, cvCss, isPublished, isLive, ownPage, contentKey, pageAddress, pdfLink, pageHtml, versionCv, pagePdf, splitWebsite, ghToken } from './publish.js?v=2026-12-23.06';
+import { makeWebPane } from './webpane.js?v=2026-12-23.06';
+import { makePublishSheet } from './publishsheet.js?v=2026-12-23.06';
+import { askConflict } from './conflict.js?v=2026-12-23.06';
+import { makeFitSheet, fitSummary, noYear, noYearSays, PURPOSES, yearOptions, limitOptions, fitTo } from './fitsheet.js?v=2026-12-23.06';
 
 const $ = (id) => document.getElementById(id);
 // ?local: a test copy in this browser; ?sample: the made-up sample CV, kept in this browser apart from it.
@@ -394,7 +394,7 @@ async function publishOne(vid, force, auto, replace) {
   localStorage.setItem(pubKey(vid), out.key);
   const v = cv.versions.find((x) => x.id === vid);
   if (out.pdfId) { v.publish.pdf = { ...v.publish.pdf, id: out.pdfId, url: out.pdfAt }; if (!out.pdfAt) delete v.publish.pdf.url; }
-  if (out.pageUrl) { v.publish.gh.live = true; v.publish.gh.at = out.pageAt; if (out.pdfUp) v.publish.gh.pdfUp = true; else delete v.publish.gh.pdfUp; }   // (so they can be taken down)
+  if (out.pageUrl) { v.publish.gh.live = true; v.publish.gh.at = out.pageAt; if (out.embedUp) v.publish.gh.embedUp = true; else delete v.publish.gh.embedUp; if (out.pdfUp) v.publish.gh.pdfUp = true; else delete v.publish.gh.pdfUp; }   // (so they can be taken down)
   v.publish.last = Date.now(); v.publish.key = contentKey(cv, vid);
   scheduleSave(true);   // (the PDF's file, the time and what went up, kept with the version; no undo step)
   checkStale(); publishSheet.refresh();

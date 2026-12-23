@@ -1,10 +1,10 @@
 // "Your year": what happened in a year (or an academic year), read off the CV's own dates, to copy
 // into an annual report. Nothing is stored in the CV. The sheet is yearsheet.js.
 
-import { spans, ym, talkTitle, secTitle, dateKey } from './model.js?v=2026-12-23.05';
-import { inVersion } from './versions.js?v=2026-12-23.05';
-import { formatPubStyled, resolveStyle } from './cvstyle.js?v=2026-12-23.05';
-import { toHtml, toPlain, toBlockHtml, blocks } from './text.js?v=2026-12-23.05';
+import { spans, ym, talkTitle, secTitle, dateKey } from './model.js?v=2026-12-23.06';
+import { inVersion } from './versions.js?v=2026-12-23.06';
+import { formatPubStyled, resolveStyle } from './cvstyle.js?v=2026-12-23.06';
+import { toHtml, toPlain, toBlockHtml, blocks } from './text.js?v=2026-12-23.06';
 
 const str = (x) => String(x ?? '').trim();
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];

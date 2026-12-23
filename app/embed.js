@@ -1,6 +1,9 @@
-// The published CV inside a page of your own site: a file (embed.js) written beside the web page.
-// A page with <div data-vita-cv></div> and this script gets the CV, between its own menu and footer.
-// It reads index.html from its own folder each visit, so publishing again is all it takes to update.
+// The published CV inside a page of any site: files written beside the web page. A page there with the code
+// (embedSnippet, publish.js) gets the CV between its own menu and footer, where scripts are allowed; where
+// they're taken out, the frame in the code shows instead, and where that goes too, a link.
+//   embed.js     what shows the CV. Hosts may have browsers keep it for weeks, so the CV isn't in it.
+//   cv-data.js   the CV: a script too, as a page elsewhere may load one but not read a file; asked for with
+//                a new address every ten minutes, so publishing again is all it takes to update.
 // The CV goes in a shadow root: the site's styles and the CV's (both may have a .cv) stay apart.
 // Section links are worked by the script, as an address's #talks doesn't reach into a shadow root.
 
@@ -10,7 +13,11 @@ function place(script, CSS) {
   const host = document.querySelector('[data-vita-cv]');
   if (!host || !script || host.shadowRoot) return;
   const from = new URL('index.html', script.src);
-  fetch(from, { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); }).then((text) => {
+  new Promise((ok, no) => {
+    document.addEventListener('vita-cv', (e) => ok(e.detail), { once: true });
+    const s = document.createElement('script'); s.onerror = () => no(new Error('no cv-data.js'));
+    s.src = new URL('cv-data.js?' + Math.floor(Date.now() / 600000), from).href; document.head.append(s);
+  }).then((text) => {
     const page = new DOMParser().parseFromString(text, 'text/html'), cv = page.querySelector('article.cv');
     if (!cv) throw new Error('no CV in the page');
     const css = [...page.querySelectorAll('style')].map((s) => s.textContent).join('\n');
@@ -22,13 +29,16 @@ function place(script, CSS) {
 
     // The site's own type and ink for the list of sections; a sheet of paper only on a dark or coloured page.
     const look = getComputedStyle(host), wrap = el('div', 'vita');
-    let bg = [255, 255, 255];
+    let bg = null;
     for (let e = host; e; e = e.parentElement) {
       const m = getComputedStyle(e).backgroundColor.match(/[\d.]+/g);
       if (m && (m.length < 4 || +m[3] > 0.5)) { bg = m.slice(0, 3).map(Number); break; }
     }
+    // (A builder's box with no background shows the site through it, which can't be seen from here: white then.)
+    const boxed = !bg && window.top !== window; if (boxed) wrap.classList.add('boxed');
+    bg = bg || [255, 255, 255];
     if (Math.min(...bg) >= 238) wrap.classList.add('flat');
-    wrap.style.setProperty('--page', 'rgb(' + bg.join(',') + ')'); wrap.style.setProperty('--ink', look.color); wrap.style.setProperty('--face', look.fontFamily);
+    wrap.style.setProperty('--page', 'rgb(' + bg.join(',') + ')'); wrap.style.setProperty('--ink', boxed ? '#222' : look.color); wrap.style.setProperty('--face', look.fontFamily);
 
     const secs = [...cv.querySelectorAll('.sec[id]')], pdf = page.querySelector('a.pdf, .meta a[href$=".pdf"], .meta a[href*="drive.google.com"], .meta a[href*="www.dropbox.com"]');
     const list = () => { const ol = el('ol'); for (const s of secs) ol.append(el('li', '', link('#' + s.id, (s.querySelector('h2 .tt') || s).textContent))); const nav = el('nav', '', ol); nav.setAttribute('aria-label', 'Sections of the CV'); return nav; };
@@ -43,6 +53,8 @@ function place(script, CSS) {
       wrap.append(link('#cv', 'Skip to the CV', 'over'), el('div', 'strip', menu, ...pdfLink()), el('div', 'side', list(), ...pdfLink(), ...when()));
     } else if (pdf) wrap.append(el('div', 'strip', ...pdfLink()));
     wrap.append(paper, el('div', 'foot', ...when()));
+    // In a site builder's own box (Wix, Google Sites): links out in a new tab, as journals don't load in one.
+    if (window.top !== window) for (const a of wrap.querySelectorAll('a[href]')) if (a.getAttribute('href')[0] !== '#') { a.target = '_blank'; a.rel = 'noopener'; }
     const root = host.attachShadow({ mode: 'open' }), st = el('style'); st.textContent = css.replace(/@font-face\s*\{[^}]*\}/g, '') + CSS; root.append(st, wrap);
 
     // A menu of the site's that stays at the top: keep clear of it.
@@ -83,7 +95,7 @@ function place(script, CSS) {
     root.addEventListener('click', (e) => {
       const a = e.target.closest('a[href^="#"]'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
       e.preventDefault(); if (menu) menu.open = false;
-      if (a.hash !== location.hash) history.pushState(null, '', a.hash);
+      try { if (a.hash !== location.hash) history.pushState(null, '', a.hash); } catch { /* a site builder's box: no address of its own */ }
       go(a.hash, true);
     });
     if (menu) {
@@ -105,6 +117,7 @@ const CSS = `
 .vita { all: initial; display: block; color: var(--ink); font: 15px/1.45 var(--face); --link: #33456e; }
 .vita .paper { max-width: 8.5in; margin: 0 auto; padding: .7in; outline: none; }
 .vita.flat .paper { background: none; box-shadow: none; border-radius: 0; padding: 0; max-width: 7.2in; }
+.vita.boxed { background: #fff; padding: 16px; }
 .vita .sec:focus { outline: none; }
 .vita nav a, .vita summary, .vita .when { color: var(--ink); font-family: var(--face); }
 .vita ol { list-style: none; margin: 0; padding: 0; }
@@ -135,6 +148,6 @@ const CSS = `
 @media print { .vita.listed { display: block; } .vita .strip, .vita.listed .side, .vita .over, .vita .foot { display: none !important; } .vita .paper { padding: 0; max-width: none; } }
 `;
 
-// The file, and what to paste in the page. src: embed.js's address from there.
-export const embedFile = () => '// Made by Vita: puts the CV beside this file into a page of your site.\n(' + place.toString() + ')(document.currentScript || document.querySelector(\'script[src$="embed.js"]\'), ' + JSON.stringify(CSS) + ');\n';
-export const embedSnippet = (base) => '<div data-vita-cv><a href="' + base + '">Curriculum vitae</a></div>\n<script src="' + base + 'embed.js" defer></script>';
+// The files.
+export const embedFile = () => '// Made by Vita: puts the CV beside this file into a page of a site.\n(' + place.toString() + ')(document.currentScript || document.querySelector(\'script[src$="embed.js"]\'), ' + JSON.stringify(CSS) + ');\n';
+export const cvData = (html) => '// Made by Vita: the CV, for embed.js.\ndocument.dispatchEvent(new CustomEvent(\'vita-cv\', { detail: ' + JSON.stringify(html) + ' }));\n';
