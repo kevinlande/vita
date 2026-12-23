@@ -2,10 +2,10 @@
 // into Vita's JSON. Unknown markup is kept as text, so nothing is lost silently;
 // the import report lists anything it could not place.
 
-import { styleFor } from './cvstyle.js?v=2026-12-22.12';
-import { contactParts, contactPart, takePronouns } from './importcontact.js?v=2026-12-22.12';
-import { texToMd, tidy, readGroup, readOpt } from './text.js?v=2026-12-22.12';
-import { newId, slug, upgrade } from './model.js?v=2026-12-22.12';
+import { styleFor } from './cvstyle.js?v=2026-12-22.13';
+import { contactParts, contactPart, takePronouns } from './importcontact.js?v=2026-12-22.13';
+import { texToMd, tidy, readGroup, readOpt } from './text.js?v=2026-12-22.13';
+import { newId, slug, upgrade } from './model.js?v=2026-12-22.13';
 
 const md = (tex) => tidy(texToMd(tex));
 

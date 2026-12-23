@@ -6,7 +6,7 @@
 //
 // The section's set: s.fields (a key of FIELDSETS | 'none'), or guessed from its title.
 
-import { splitLead } from './text.js?v=2026-12-22.12';
+import { splitLead } from './text.js?v=2026-12-22.13';
 
 export const FIELDSETS = {
   position: { label: 'Position, institution, place', parts: [['role', 'Position'], ['org', 'Institution'], ['place', 'Place']] },

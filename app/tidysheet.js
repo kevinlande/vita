@@ -1,11 +1,11 @@
 // The check-up's sheet: one thing at a time, each a short list with a suggested answer to keep or
 // untick. What's found, and the fixing, are in tidy.js.
 
-import { findTidy, fix, lookUp, dontAsk, noteLooked, askAgain, setAside } from './tidy.js?v=2026-12-22.12';
-import { formatPubStyled, resolveStyle } from './cvstyle.js?v=2026-12-22.12';
-import { today, talkTitle } from './model.js?v=2026-12-22.12';
-import { toHtml, toPlain } from './text.js?v=2026-12-22.12';
-import { icon } from './icons.js?v=2026-12-22.12';
+import { findTidy, fix, lookUp, dontAsk, noteLooked, askAgain, setAside } from './tidy.js?v=2026-12-22.13';
+import { formatPubStyled, resolveStyle } from './cvstyle.js?v=2026-12-22.13';
+import { today, talkTitle } from './model.js?v=2026-12-22.13';
+import { toHtml, toPlain } from './text.js?v=2026-12-22.13';
+import { icon } from './icons.js?v=2026-12-22.13';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const n = (k, one, many = one + 's') => k + ' ' + (k === 1 ? one : many);

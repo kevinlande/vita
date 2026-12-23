@@ -2,8 +2,8 @@
 // print check, test/print-check.html, runs the same code). Breaks are worked out from the page,
 // a spacer before the entry that starts each page makes the gap between sheets, and each sheet
 // carries the header and footer it prints with. Print CSS hides the sheets and spacers.
-import { runningSlots, slotText } from './render.js?v=2026-12-22.12';
-import { FONTS } from './cvstyle.js?v=2026-12-22.12';
+import { runningSlots, slotText } from './render.js?v=2026-12-22.13';
+import { FONTS } from './cvstyle.js?v=2026-12-22.13';
 
 // Where the pages will break when printed, worked out from the page (the margins metrics() gives the print
 // CSS sets): rows, references, talks and lists in columns aren't split, and a heading stays with what follows.
@@ -25,8 +25,14 @@ export function pageBreaks(cvEl, pageH) {
     while (t >= start + 2 * pageH) { start += pageH; breaks.push({ y: start }); }   // text that can break anywhere
     // A section set to start a new page.
     if (el.matches('.sec.newpage > h2') && t > start + 1) { const top = pos(el.parentElement).t; start = top; breaks.push({ y: top, el: el.parentElement }); }
-    // A heading in the margin sits beside its entries, and print breaks it with them.
-    if (el.matches('.hd-margin .sec h2')) continue;
+    // A heading in the margin sits beside its entries: the whole section goes to the next page when
+    // the heading or its first entry doesn't fit, as in print.
+    if (el.matches('.hd-margin .sec h2')) {
+      const sec = el.parentElement, top = pos(sec).t;
+      if (b > start + pageH && top > start && b - top < pageH) { start = top; breaks.push({ y: top, el: sec }); }
+      keep = { t: top, el: sec };
+      continue;
+    }
     // Past the page's end, or running over it: a new page from here, or from the heading it follows.
     const from = () => keep && keep.t > start ? keep : { t, el };
     if (t >= start + pageH) { const k = from(); start = k.t; breaks.push({ y: k.t, el: k.el }); }

@@ -461,6 +461,9 @@ body.moving, body.moving * { -webkit-user-select: none !important; user-select: 
 .cv .sec h2 .note { display: block; }
 .cv.hd-margin .sec { display: grid; grid-template-columns: var(--hw, 1.2in) 1fr; column-gap: var(--hg, .05in); }
 .cv.hd-margin .sec h2 { font-variant: small-caps; padding-right: 6pt; }
+/* (printed whole: a title of two lines, or its note, isn't split between pages) */
+.cv.hd-margin .sec h2 .tt { display: block; break-inside: avoid; }
+.cv.hd-margin .sec h2 .note { break-inside: avoid; break-before: avoid; }
 /* Latin Modern's own small capitals (its caps face), as LaTeX's \textsc; other faces get the browser's. */
 .cv.f-lm.hd-margin .sec h2, .cv.f-lm.hdr-center .cvhead .name { font-family: "Latin Modern Roman Caps", var(--cv-font); font-variant: normal; }
 .cv:not(.hd-margin) .sec h2 { break-after: avoid; }

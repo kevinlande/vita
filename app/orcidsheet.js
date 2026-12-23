@@ -2,11 +2,11 @@
 // CV (tick); "Not mine" hides a work for good. Add and update applies the ticked ones as one
 // change (Undo takes it back). The checking itself is in orcid.js.
 
-import { checkOrcid, guessSection, orcidOk } from './orcid.js?v=2026-12-22.12';
-import { newId, today, splitVenue } from './model.js?v=2026-12-22.12';
-import { placeByType, placeByStage, hasHeads } from './bytype.js?v=2026-12-22.12';
-import { formatPubStyled, resolveStyle } from './cvstyle.js?v=2026-12-22.12';
-import { toHtml, toPlain } from './text.js?v=2026-12-22.12';
+import { checkOrcid, guessSection, orcidOk } from './orcid.js?v=2026-12-22.13';
+import { newId, today, splitVenue } from './model.js?v=2026-12-22.13';
+import { placeByType, placeByStage, hasHeads } from './bytype.js?v=2026-12-22.13';
+import { formatPubStyled, resolveStyle } from './cvstyle.js?v=2026-12-22.13';
+import { toHtml, toPlain } from './text.js?v=2026-12-22.13';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const LABEL = { doi: 'DOI', year: 'Year', venue: 'Venue', status: 'Status' };
