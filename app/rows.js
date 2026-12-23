@@ -1,9 +1,9 @@
 // How an entry reads in the editor's list: publications by title, with who and where in grey
 // (the page keeps the citation style), and what Find looks in, counts and marks.
 
-import { KINDS } from './model.js?v=2026-12-23.01';
-import { toPlain } from './text.js?v=2026-12-23.01';
-import { authorMatches, inBook, isBook, isWork } from './cvstyle.js?v=2026-12-23.01';
+import { KINDS } from './model.js?v=2026-12-23.02';
+import { toPlain } from './text.js?v=2026-12-23.02';
+import { authorMatches, inBook, isBook, isWork } from './cvstyle.js?v=2026-12-23.02';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 

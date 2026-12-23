@@ -4,15 +4,15 @@
 // to cv.style (a preset plus what you changed, see cvstyle.js), with undo, and the page redraws.
 // The style is the open version's: the one all versions share, or its own (versions.js).
 
-import { currentVersion, ownStyle, sharing, setOwnStyle } from './versions.js?v=2026-12-23.01';
+import { currentVersion, ownStyle, sharing, setOwnStyle } from './versions.js?v=2026-12-23.02';
 import { OPTIONS, PRESETS, SIZES, resolveStyle, matchPreset, styleFor, styleFrom, styleUpdate, updateStyle,
   sizeNow, setSize, resetSize, resetStyle, changes, limitsOf, upgradeStyle, MM_PER, ACCENTS,
   setRunning, runningOf, slotParts, fieldText, TOKENS, SECTION_SIZES, SECTION_PLACES, withSection, setSectionValue, sectionSizeNow, aosSections,
-  styleFile, readStyleFile, applyStyle, sameStyle, HEAD_KEYS, CONTACT, DOC_TITLES, styleValueNow, setStyleValue, fitHeads, metrics, accentContrast } from './cvstyle.js?v=2026-12-23.01';
-import { today, visibleSections, hlHex, secTitle } from './model.js?v=2026-12-23.01';
-import { toPlain } from './text.js?v=2026-12-23.01';
-import { renderCv } from './render.js?v=2026-12-23.01';
-import { icon } from './icons.js?v=2026-12-23.01';
+  styleFile, readStyleFile, applyStyle, sameStyle, HEAD_KEYS, CONTACT, DOC_TITLES, styleValueNow, setStyleValue, fitHeads, metrics, accentContrast } from './cvstyle.js?v=2026-12-23.02';
+import { today, visibleSections, hlHex, secTitle } from './model.js?v=2026-12-23.02';
+import { toPlain } from './text.js?v=2026-12-23.02';
+import { renderCv } from './render.js?v=2026-12-23.02';
+import { icon } from './icons.js?v=2026-12-23.02';
 
 const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 const OPT = Object.fromEntries(OPTIONS.flatMap((g) => g.items).map((x) => [x.k, x]));

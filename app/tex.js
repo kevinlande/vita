@@ -2,12 +2,12 @@
 // (cvstyle.js): typeface, size, colour, spacing, references, refereed marks, header and footer,
 // and the layout (tex-layout.js redefines the commands for headings above and other dates).
 
-import { PREAMBLE } from './tex-preamble.js?v=2026-12-23.01';
-import { layoutTex, sectionTex, sectionDef, nameBlockTex, contactTex, aosTex, datedTex, original, flushList, numList, pronTex } from './tex-layout.js?v=2026-12-23.01';
-import { addressLines, pronounsOf } from './details.js?v=2026-12-23.01';
-import { toTex, toBlockTex, hasBullets, withDate } from './text.js?v=2026-12-23.01';
-import { grouped, visibleSections, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex, secTitle } from './model.js?v=2026-12-23.01';
-import { resolveStyle, metrics, fitHeads, formatPubStyled, refMark, aosSections, showNote, pubNumber, numberWidth, runningOf, slotParts, fieldText, sectionOf, withSection, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-23.01';
+import { PREAMBLE } from './tex-preamble.js?v=2026-12-23.02';
+import { layoutTex, sectionTex, sectionDef, nameBlockTex, contactTex, aosTex, datedTex, original, flushList, numList, pronTex } from './tex-layout.js?v=2026-12-23.02';
+import { addressLines, pronounsOf } from './details.js?v=2026-12-23.02';
+import { toTex, toBlockTex, hasBullets, withDate } from './text.js?v=2026-12-23.02';
+import { grouped, visibleSections, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex, secTitle } from './model.js?v=2026-12-23.02';
+import { resolveStyle, metrics, fitHeads, formatPubStyled, refMark, aosSections, showNote, pubNumber, numberWidth, runningOf, slotParts, fieldText, sectionOf, withSection, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-23.02';
 
 // Highlighting (only added when something is lit): rows get a cyan band, references a cyan box.
 const HL_MACROS = String.raw`

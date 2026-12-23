@@ -2,8 +2,8 @@
 // spotlight on one part of Vita at a time). Both open from the foot of the sidebar.
 // Keep FEATURES and TOUR_STEPS up to date as features come and go.
 
-import { icon } from './icons.js?v=2026-12-23.01';
-import { say } from './place.js?v=2026-12-23.01';
+import { icon } from './icons.js?v=2026-12-23.02';
+import { say } from './place.js?v=2026-12-23.02';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -43,7 +43,7 @@ export const FEATURES = [
   { area: 'Versions and snapshots', items: [
     ['Versions', 'The same CV cut for one use, such as a two-page CV for a grant. Each chooses its entries, their order and its highlighting, and can have its own style; an edit to an entry shows in every version. Say what it’s for and it starts with the years and pages such forms ask for.', '+ Version at the top; the version’s tab and its menu', 'copy', 'tailored short cv grant job market'],
     ['A section’s title in a version', 'A version can call a section something else: “Selected publications” in a short CV, “Publications” in Full.', 'A section’s settings › Title in the version', 'text', 'rename section heading selected'],
-    ['Snapshots', 'A copy of a version as it was on a day (as sent to a committee, say), to look back at or send again. Beside it: what’s new, reworded or gone since. It can’t be edited; a version can be made from it.', 'Export › Save a snapshot…; listed in the sidebar', 'camera', 'archive copy frozen sent'],
+    ['Snapshots', 'A copy of a version as it was on a day (as sent to a committee, say), to look back at or send again. Beside it: what’s new, reworded or gone since, with Put back to undo any of it.', 'Export › Save a snapshot…; listed in the sidebar', 'camera', 'archive copy frozen sent put back restore recover deleted'],
   ] },
   { area: 'Look', items: [
     ['Style', 'Layouts (headings in the margin, ruled, and others), type and sizes, page size and margins, headings, the name block, dates, the running head and foot, and the accent colour. A section can have its own dates and headings. Save a style to a file to use it again or share it. Vita warns if a colour is too faint to read.', 'Style, at the top', 'sliders', 'layout font size margin heading colour accent header footer page'],

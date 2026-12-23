@@ -1512,7 +1512,12 @@ body.splashing { overflow: hidden; }
 .snside .snr { display: flex; gap: 8px; padding: 5px 8px; font-size: 12.5px; line-height: 1.4; }
 .snside .sndf { overflow-wrap: anywhere; }
 .snside del { color: var(--muted); text-decoration: line-through; } .snside ins { text-decoration: underline; text-decoration-thickness: 2px; text-decoration-color: var(--accent); text-underline-offset: 2px; font-weight: 500; }
-.snoth { margin: 2px 0 0; padding: 0 0 0 18px; font-size: 12.5px; line-height: 1.5; }
+.snoth { list-style: none; margin: 2px 0 0; padding: 0; font-size: 12.5px; line-height: 1.4; } .snoth li { padding: 3px 0; } .snoth li > span { flex: 1; min-width: 0; padding: 5px 0; }
+.snside .tlwhat li, .snoth li { display: flex; align-items: flex-start; gap: 4px; } .snside .tlwhat li > :first-child { flex: 1; min-width: 0; } .snside .tlwhat { margin-right: 0; }
+.snh { display: flex; align-items: center; gap: 8px; margin: 14px 0 6px; } .snside .snh h4 { flex: 1; margin: 0; } .snh + .hint { margin: 2px 0 4px; }
+.snside .tlwhat button.pb, .pb { flex: none; display: inline-flex; align-items: center; width: auto; min-height: 28px; padding: 0 9px; border: 1px solid var(--line2); border-radius: 7px; background: var(--panel); color: var(--text); font: inherit; font-size: 12px; white-space: nowrap; cursor: pointer; }
+@media (hover: hover) { .snside .tlwhat button.pb:hover, .pb:hover { background: var(--hover); } }
+@media (pointer: coarse) { .snside .tlwhat button.pb, .pb { min-height: 44px; } }
 .snels { margin-top: 12px !important; }
 .snsec { list-style: none; margin: 8px 0 0; padding: 0; font-size: 12.5px; } .snsec li { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; } .snsec .cnt { color: var(--muted); font-variant-numeric: tabular-nums; }
 .snapbar [data-sn="info"][aria-expanded="true"] { background: var(--accent-soft); }
