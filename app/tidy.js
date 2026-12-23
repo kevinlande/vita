@@ -4,11 +4,11 @@
 // In the file:  cv.tidy = { no: ['doi:<id>', …], looked: { 'out:<id>': '2026-12-21' } }
 //   no: not to be asked again; looked: asked Crossref then and it knew nothing (asked again later).
 
-import { splitVenue, pubVenue, sortInGroups, dashDate } from './model.js?v=2026-12-22.13';
-import { splitDate, applyParts } from './parts.js?v=2026-12-22.13';
-import { crossrefWork, crossrefSearch, changesFor, toRef, normDoi } from './orcid.js?v=2026-12-22.13';
-import { toPlain } from './text.js?v=2026-12-22.13';
-import { placeByType, placeByStage } from './bytype.js?v=2026-12-22.13';
+import { splitVenue, pubVenue, sortInGroups, dashDate } from './model.js?v=2026-12-23.01';
+import { splitDate, applyParts } from './parts.js?v=2026-12-23.01';
+import { crossrefWork, crossrefSearch, changesFor, toRef, normDoi } from './orcid.js?v=2026-12-23.01';
+import { toPlain } from './text.js?v=2026-12-23.01';
+import { placeByType, placeByStage } from './bytype.js?v=2026-12-23.01';
 
 const str = (x) => String(x ?? '').trim();
 const AGAIN = 90;   // days before Crossref is asked about the same thing again
@@ -68,8 +68,8 @@ export function findTidy(cv, today) {
       if (to) put('chapter', { s, it, to });
       if (lacksJournal(it)) put('journal', { s, it, to: splitVenue(it) });
       if (!str(it.year) && !str(it.status) && str(it.venue || it.journal)) put('date', { s, it });
-      if (out(it) && !str(it.doi) && !['book', 'edited', 'other'].includes(it.type || '')) put('doi', { s, it });
-      if ((out(it) || soon(it)) && !it.refereed && !['edited', 'review', 'other'].includes(it.type || '')) put('refereed', { s, it, likely: !it.type && !to && !!str(it.journal || it.venue) });
+      if (out(it) && !str(it.doi) && !['book', 'edited', 'other', 'patent', 'report', 'dataset'].includes(it.type || '')) put('doi', { s, it });
+      if ((out(it) || soon(it)) && !it.refereed && !['edited', 'review', 'other', 'preprint', 'patent', 'report', 'dataset'].includes(it.type || '')) put('refereed', { s, it, likely: !it.type && !to && !!str(it.journal || it.venue) });
     }
   }
   return Object.entries(got).filter(([, rows]) => rows.length).map(([kind, rows]) => ({ kind, rows }));

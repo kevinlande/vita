@@ -4,15 +4,15 @@
 // to cv.style (a preset plus what you changed, see cvstyle.js), with undo, and the page redraws.
 // The style is the open version's: the one all versions share, or its own (versions.js).
 
-import { currentVersion, ownStyle, sharing, setOwnStyle } from './versions.js?v=2026-12-22.13';
+import { currentVersion, ownStyle, sharing, setOwnStyle } from './versions.js?v=2026-12-23.01';
 import { OPTIONS, PRESETS, SIZES, resolveStyle, matchPreset, styleFor, styleFrom, styleUpdate, updateStyle,
   sizeNow, setSize, resetSize, resetStyle, changes, limitsOf, upgradeStyle, MM_PER, ACCENTS,
   setRunning, runningOf, slotParts, fieldText, TOKENS, SECTION_SIZES, SECTION_PLACES, withSection, setSectionValue, sectionSizeNow, aosSections,
-  styleFile, readStyleFile, applyStyle, sameStyle, HEAD_KEYS, CONTACT, DOC_TITLES, styleValueNow, setStyleValue, fitHeads, metrics, accentContrast } from './cvstyle.js?v=2026-12-22.13';
-import { today, visibleSections, hlHex, secTitle } from './model.js?v=2026-12-22.13';
-import { toPlain } from './text.js?v=2026-12-22.13';
-import { renderCv } from './render.js?v=2026-12-22.13';
-import { icon } from './icons.js?v=2026-12-22.13';
+  styleFile, readStyleFile, applyStyle, sameStyle, HEAD_KEYS, CONTACT, DOC_TITLES, styleValueNow, setStyleValue, fitHeads, metrics, accentContrast } from './cvstyle.js?v=2026-12-23.01';
+import { today, visibleSections, hlHex, secTitle } from './model.js?v=2026-12-23.01';
+import { toPlain } from './text.js?v=2026-12-23.01';
+import { renderCv } from './render.js?v=2026-12-23.01';
+import { icon } from './icons.js?v=2026-12-23.01';
 
 const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 const OPT = Object.fromEntries(OPTIONS.flatMap((g) => g.items).map((x) => [x.k, x]));
@@ -32,6 +32,8 @@ const VCH = {
   'heads.caps': ['Capitals', [['none', 'None'], ['small', 'Small caps'], ['all', 'All caps']]],
   'heads.align': ['Alignment', [['left', 'Left'], ['center', 'Centred']]],
   'entries.bullet': ['Plain lists', [['none', 'No bullets'], ['bullet', '•', 'Bullets'], ['dash', '–', 'Dashes']]],
+  'entries.number': ['Number publications', [['none', 'No'], ['up', '1, 2, 3', '1, 2, 3, from the top'], ['down', '3, 2, 1', '3, 2, 1: the first has the highest number']]],
+  'entries.authors': ['Long author lists', [['all', 'All'], ['3', '3', 'Shorten to 3'], ['6', '6', 'Shorten to 6'], ['10', '10', 'Shorten to 10']]],
 };
 const UNITS = { mm: 'mm', in: 'in', pt: 'pt' };
 const DIGITS = { mm: 1, in: 2, pt: 1 };
@@ -220,7 +222,7 @@ export function makeStylePanel(el, { getCv, change, onClose, onPeek }) {
       return '<details class="sgrp" data-g="' + g.id + '"' + (closed.has(g.id) ? '' : ' open') + '><summary><h3>' + g.name + '</h3></summary>' +
         g.keys.map((k) => choice(o, k) + (k === 'footer' ? running(o, getCv()) + (o.footer !== 'none' ? '<div class="szs" role="group" aria-label="Header and footer size">' + size(o, set, 'running.size') + '</div>' : '') : '')).join('') +
         (g.id === 'heads' ? headsGroup(o, set) : g.id === 'name' ? nameGroup(o, set) : '') +
-        (g.id === 'entries' ? vchoice(o, 'entries.bullet') + '<div class="szs" role="group" aria-label="References and lists">' + size(o, set, 'entries.hang') + '</div>' : '') +
+        (g.id === 'entries' ? vchoice(o, 'entries.number') + vchoice(o, 'entries.authors') + (styleValueNow(o, 'entries.authors') === 'all' ? '' : '<p class="hint gap">The first names, then “et al.” You’re always kept, wherever you come in the list.</p>') + vchoice(o, 'entries.bullet') + '<div class="szs" role="group" aria-label="References and lists">' + size(o, set, 'entries.hang') + '</div>' : '') +
         (sizes.length ? '<div class="szs' + (g.id === 'page' ? ' grid2' : '') + '" role="group" aria-label="' + esc(g.sizesLabel || g.name) + ' (exact sizes)">' + (g.sizesLabel ? '<span class="lbl">' + g.sizesLabel + '</span>' : '') + sizes.join('') + '</div>' : '') +
         '</details>';
     }).join('') + sectionGroup(o, getCv());

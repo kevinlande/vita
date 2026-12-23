@@ -12,8 +12,8 @@
 // The open version is what's played, without its date filter, page limit and highlighting. The last
 // year is the CV as it is.
 
-import { startYear, endYear, visibleSections, talkTitle, secTitle, spans } from './model.js?v=2026-12-22.13';
-import { toPlain } from './text.js?v=2026-12-22.13';
+import { startYear, endYear, visibleSections, talkTitle, secTitle, spans } from './model.js?v=2026-12-23.01';
+import { toPlain } from './text.js?v=2026-12-23.01';
 
 const EARLIEST = 1950;
 const FIXED = /grant|fellowship|award|fund|prize|honou?r|scholarship/i;   // sections of things with a term

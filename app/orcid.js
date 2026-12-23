@@ -7,7 +7,7 @@
 // cv.person.orcid = '0000-0002-1825-0097'
 // cv.orcid = { checked: 'YYYY-MM-DD', ignore: [key, ...] }   (key: 'doi:…' or 'orcid:<put-code>')
 
-import { pubVenue } from './model.js?v=2026-12-22.13';
+import { pubVenue } from './model.js?v=2026-12-23.01';
 
 const ORCID = 'https://pub.orcid.org/v3.0/';
 const CROSSREF = 'https://api.crossref.org/works/';
@@ -162,6 +162,10 @@ export function toRef(w, meta) {
   ref.year = (meta && meta.year) || w.year || '';
   ref.title = tidyTitle((meta && meta.title) || w.title);
   ref.venue = meta && meta.container !== undefined ? venueOf(meta) : (w.journal || (meta && meta.journal) ? '*' + esc(w.journal || meta.journal) + '*' : '');
+  // A preprint, a dataset, a report: the type, with where it is in that type's fields.
+  const t = (meta && meta.type) || '';
+  if (t === 'posted-content' && (meta.server || meta.publisher)) { ref.type = 'preprint'; ref.journal = meta.server || meta.publisher; ref.venue = ''; }
+  else if (/^(dataset|report)$/.test(t) && meta.publisher) { ref.type = t; ref.publisher = meta.publisher; ref.venue = ''; }
   if (w.doi) ref.doi = w.doi;
   return ref;
 }

@@ -1,9 +1,9 @@
 // How an entry reads in the editor's list: publications by title, with who and where in grey
 // (the page keeps the citation style), and what Find looks in, counts and marks.
 
-import { KINDS } from './model.js?v=2026-12-22.13';
-import { toPlain } from './text.js?v=2026-12-22.13';
-import { authorMatches, inBook, isBook } from './cvstyle.js?v=2026-12-22.13';
+import { KINDS } from './model.js?v=2026-12-23.01';
+import { toPlain } from './text.js?v=2026-12-23.01';
+import { authorMatches, inBook, isBook, isWork } from './cvstyle.js?v=2026-12-23.01';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -17,13 +17,13 @@ export function pubLine(it, citeName = '') {
   who = who.length > 4 ? who.slice(0, 3).join(', ') + ' et al.' : who.length > 1 ? who.slice(0, -1).join(', ') + ' & ' + who[who.length - 1] : who[0] || '';
   // (Imported papers may have the journal inside the volume: "*Noûs, 55*(3), 649–677".)
   const ital = /(?:^|[^*])\*([^*]+)\*(?!\*)/.exec(String(it.venue || ''));
-  const place = inBook(it) ? it.book : isBook(it) ? it.publisher : it.journal || (ital ? ital[1].replace(/,\s*\d[\d\s–-]*$/, '') : it.venue);
+  const place = inBook(it) ? it.book : isBook(it) ? it.publisher : isWork(it) ? [it.venue, it.publisher].filter(Boolean).join(', ') : it.journal || (ital ? ital[1].replace(/,\s*\d[\d\s–-]*$/, '') : it.venue);
   return { title, rest: [who, toPlain(place || '').trim(), toPlain(it.status || '').trim()].filter(Boolean).join(' · ') };
 }
 
 // The badges beside an entry: what kind of thing it is when it isn't the usual, and refereed.
 // (A journal article is the usual, and says nothing; so does "Other".)
-const TYPE_BADGES = { chapter: 'Chapter', conference: 'Conference paper', book: 'Book', edited: 'Edited volume', review: 'Review' };
+const TYPE_BADGES = { chapter: 'Chapter', conference: 'Conference paper', book: 'Book', edited: 'Edited volume', review: 'Review', preprint: 'Preprint', report: 'Report', dataset: 'Dataset or software', patent: 'Patent' };
 export function badgesOf(x, kind) {
   const what = kind === 'publications' ? TYPE_BADGES[x.type] : kind === 'talks' ? x.format : '';
   return [x.refereed && (kind === 'publications' || kind === 'talks') ? { t: 'Refereed', ok: true } : null, what ? { t: what } : null].filter(Boolean);

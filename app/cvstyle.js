@@ -1,4 +1,5 @@
-import { boldSelf, meFinder, pubVenue, visibleSections } from './model.js?v=2026-12-22.13';
+import { boldSelf, meFinder, pubVenue, splitVenue, visibleSections } from './model.js?v=2026-12-23.01';
+import { readAuthors } from './readref.js?v=2026-12-23.01';
 // CV styles: the presets, the options a style is made of, and the pieces of text that
 // change with them (references, refereed marks). Used by render.js (page and PDF),
 // docx.js (Word) and tex.js (.tex), and by the Style panel.
@@ -24,8 +25,8 @@ export const OPTIONS = [
     { k: 'accent', l: 'Colour', v: [['none', 'Black'], ['navy', 'Navy'], ['burgundy', 'Burgundy'], ['green', 'Green'], ['teal', 'Teal']] },
   ] },
   { group: 'Entries', items: [
-    { k: 'cite', l: 'Publications', v: [['apa', 'APA'], ['chicago', 'Chicago author-date'], ['title', 'Title first']],
-      hint: 'Title first leaves your own name out and names co-authors after it, as many humanities CVs do.' },
+    { k: 'cite', l: 'Publications', v: [['apa', 'APA'], ['chicago', 'Chicago author-date'], ['title', 'Title first'], ['vancouver', 'Vancouver']],
+      hint: 'Vancouver (“Lande KJ, Lee B. Title. Journal. 2024;12(3):1–20”) is usual in medicine and the life sciences. Title first leaves your own name out and names co-authors after it, as many humanities CVs do.' },
     { k: 'me', l: 'Your name in author lists', v: [['bold', 'Bold'], ['plain', 'Plain']] },
     { k: 'ref', l: 'Refereed talks', v: [['star', '* before'], ['word', '“(refereed)” after'], ['none', 'Not marked']] },
     { k: 'footer', l: 'Header and footer', v: [['full', 'Footer: Name CV (date), 1 of N'], ['num', 'Footer: page number'], ['custom', 'Your own'], ['none', 'None']] },
@@ -82,7 +83,7 @@ export const TOKENS = [['{page}', 'Page number'], ['{pages}', 'Page count'], ['{
 // and as a multiple of the type size) or the layout (dates.width, in mm).
 const OPTIONAL = ['text.line', 'text.sectionGap', 'text.entryGap', 'text.groupGap', 'dates.width',
   'heads.size', 'heads.weight', 'heads.caps', 'heads.spacing', 'heads.rule', 'heads.align', 'heads.after',
-  'header.nameSize', 'header.contact', 'header.address', 'header.labels', 'header.pronouns', 'header.title', 'running.size', 'entries.hang', 'entries.bullet'];
+  'header.nameSize', 'header.contact', 'header.address', 'header.labels', 'header.pronouns', 'header.title', 'running.size', 'entries.hang', 'entries.bullet', 'entries.number', 'entries.authors'];
 // Section headings: how each layout draws them (size as a multiple of the type size, letter
 // spacing in em, space after in pt), and what of that the user can change in each layout.
 export const HEAD_LOOK = {
@@ -109,7 +110,7 @@ export const LIMITS = {
   'heads.size': [0.7, 2], 'heads.spacing': [0, 0.3], 'heads.after': [0, 18], 'header.nameSize': [0.8, 3], 'running.size': [6, 12], 'entries.hang': [0, 20],
 };
 // Choices beyond the panel's options above.
-const MORE_CHOICES = { 'heads.weight': ['normal', 'bold'], 'heads.caps': ['none', 'small', 'all'], 'heads.align': ['left', 'center'], 'entries.bullet': ['none', 'bullet', 'dash'], 'entries.indent': ['list', 'flush'] };
+const MORE_CHOICES = { 'heads.weight': ['normal', 'bold'], 'heads.caps': ['none', 'small', 'all'], 'heads.align': ['left', 'center'], 'entries.bullet': ['none', 'bullet', 'dash'], 'entries.number': ['none', 'up', 'down'], 'entries.authors': ['all', '3', '6', '10'], 'entries.indent': ['list', 'flush'] };
 const ALLOWED = new Set([...Object.values(PATHS), ...OPTIONAL]);
 const CHOICES = { ...Object.fromEntries(OPTIONS.flatMap((g) => g.items).map((x) => [PATHS[x.k], x.v.map(([v]) => String(v))])), ...MORE_CHOICES };
 const clone = (x) => JSON.parse(JSON.stringify(x));
@@ -250,6 +251,8 @@ export function styleValueNow(o, path) {
   if (path === 'header.contact') return m.name.contact.join(',');
   if (path === 'header.address' || path === 'header.labels' || path === 'header.pronouns' || path === 'header.title') return m.name[k];
   if (path === 'entries.bullet') return m.bullet;
+  if (path === 'entries.number') return m.number;
+  if (path === 'entries.authors') return String(maxAuthors(o) || 'all');
   return undefined;
 }
 // Set one of those choices (a switch, a choice, or the contact list as 'email,orcid'). The same
@@ -468,6 +471,8 @@ export function metrics(o, layout = o.heads) {
     // References and plain lists: the hanging indent (pt; hangSet when the user set it), and a bullet.
     hang: en.hang != null ? mm(en.hang) : layout === 'margin' ? size : 21.6, hangSet: en.hang != null,
     bullet: en.bullet || 'none',
+    // Publications numbered: 'up' from 1, or 'down', the first (newest) having the highest.
+    number: en.number || 'none',
   };
 }
 
@@ -534,21 +539,25 @@ export function refMark(md, refereed, o) {
 
 // A section's note, unless it explains the * and refereed talks aren't starred. When refereed
 // entries are starred and the section has no note, one says what the * means.
-export function showNote(s, o) {
-  // (A † after an author: a student co-author, said under the section unless its note does.)
-  const dagger = s.kind === 'publications' && s.items.some((it) => !it.hidden && /†/.test(it.authors || '')) ? '† student co-author' : '';
+export function showNote(s, o, citeName = '') {
+  // (A mark after an author, † for a student: said under the section unless its note does.)
+  const used = s.kind === 'publications' ? s.items.filter((it) => !it.hidden && /[†‡#]/.test(it.authors || '')).map((it) => formatPubStyled({ type: it.type, authors: it.authors }, citeName, { ...o, tree: o.tree, ref: 'none' })).join(' ') : '';
+  const said = MARKS.filter(([c]) => used.includes(c));
+  const word = ([c, l]) => c + (c === '‡' ? '\u00a0' : ' ') + l, keys = said.map(word).join('; ');   // ("# corresponding" is too wide for the margin's column to keep whole)
   if (!s.note) {
     const starred = o.ref === 'star' && s.items.some((it) => !it.hidden && (it.refereed || (it.events || []).some((e) => e.refereed && !e.hidden)));
-    return [starred ? '\\* refereed' : '', dagger].filter(Boolean).join('; ');
+    return [starred ? '\\* refereed' : '', keys].filter(Boolean).join('; ');
   }
   const note = o.ref !== 'star' && /\*/.test(s.note.replace(/\*\*|\*[^*"“”]+\*/g, '')) ? '' : s.note;
-  return dagger && !/†/.test(note) ? [note, dagger].filter(Boolean).join('; ') : note;
+  return [note, ...said.filter(([c]) => !note.includes(c)).map(word)].filter(Boolean).join('; ');
 }
 
 /* ---------------------------------------------------------------- references */
 // Authors as stored: "Beck, J., & Lande, K.J." (APA). Split into [{ last, init }].
-const AUTH = /([\p{Lu}][\p{L}'’\-]+(?: (?:de |van |von |der |da |le )?[\p{Lu}][\p{L}'’\-]+)*), ((?:[\p{Lu}]\.[\s-]?)+)(†)?/gu;
-// Each author as written in the field (for marking students), in order.
+const AUTH = /([\p{Lu}][\p{L}'’\-]+(?: (?:de |van |von |der |da |le )?[\p{Lu}][\p{L}'’\-]+)*), ((?:[\p{Lu}]\.[\s-]?)+)([†‡#]+)?/gu;
+// The marks an author can carry, after the name, and what each means under the section.
+export const MARKS = [['‡', 'equal contribution'], ['#', 'corresponding author'], ['†', 'student co-author']];
+// Each author as written in the field (for the marks), in order.
 export const authorMatches = (s) => [...String(s || '').matchAll(new RegExp(AUTH.source, 'gu'))];
 export function splitAuthors(s) {
   const plain = String(s || '').replace(/\*\*/g, '');
@@ -587,15 +596,71 @@ function refPub(md, p, o) {
 // Types (p.type; none is an article): chapters and conference papers are "In" a book, books and
 // edited volumes have their title in italics and a publisher instead of a journal.
 export const PUB_TYPES = [['', 'Journal article'], ['chapter', 'Book chapter'], ['conference', 'Conference paper'],
-  ['book', 'Book'], ['edited', 'Edited volume'], ['review', 'Review'], ['other', 'Other']];
+  ['book', 'Book'], ['edited', 'Edited volume'], ['preprint', 'Preprint'], ['report', 'Report'], ['dataset', 'Dataset or software'], ['patent', 'Patent'], ['review', 'Review'], ['other', 'Other']];
 export const isBook = (p) => p.type === 'book' || p.type === 'edited';
 export const inBook = (p) => p.type === 'chapter' || p.type === 'conference';
+// Works that stand alone, with a number or version and who put them out.
+export const isWork = (p) => p.type === 'patent' || p.type === 'dataset' || p.type === 'report';
 const clean = (x) => String(x || '').trim();
+const noStars = (x) => clean(x).replace(/^\*+|\*+$/g, '');
+// Where an article or a preprint is: a preprint says it's one.
+const venueMd = (p) => { const v = pubVenue(p); return p.type === 'preprint' && v && !/preprint/i.test(v) ? v + ' [Preprint]' : v; };
+
+// The authors one by one, for the forms made from the names (Vancouver, and shortened lists): also
+// names splitAuthors leaves alone ("van der Berg, J.", a consortium). null when it isn't a list.
+const INIT = /^((?:\p{Lu}\p{Ll}?\.[\s‐-]*)+)([†‡#]*)$/u, JR = /^(?:Jr|Sr|II|III|IV)\.?$/;
+function people(s) {
+  const t = clean(s).replace(/\*\*/g, '').replace(/,?\s*&\s*/g, ', ').replace(/,\s+and\s+/g, ', ').replace(/(\.[†‡#]*)\s+and\s+(?=\p{L})/gu, '$1, ');
+  const w = t.split(/,\s*/).map((x) => x.trim()).filter(Boolean), out = [];
+  for (let i = 0; i < w.length; i++) {
+    const m = INIT.exec(w[i + 1] || '');
+    if (/^et al\.?$/i.test(w[i])) { out.etal = true; continue; }
+    if (JR.test(w[i]) && out.length) { out[out.length - 1].jr = w[i]; continue; }
+    if (m && !JR.test(w[i + 1])) { out.push({ last: w[i], init: m[1].trim(), mark: m[2] }); i++; } else out.push({ last: w[i], init: '', mark: '' });
+  }
+  return out.some((a) => a.init) ? out : null;
+}
+// Lists shortened (Style › Entries): how many names are kept; 0 when all are.
+export const maxAuthors = (o) => +((o.tree && o.tree.entries && o.tree.entries.authors) || 0) || 0;
+// The first few names, then yours if it comes later, then "et al.": "Li, W., Okafor, J., … Lande, K.J., et al."
+function shortNames(list, max, citeName, f) {
+  const at = list.findIndex((a) => isMe(a, citeName)), keep = list.slice(0, max);
+  let s = keep.map(f).join(', ');
+  if (at >= max) s += (at > max ? ', … ' : ', ') + f(list[at], at);
+  return s + (list.etal || Math.max(at + 1, max) < list.length ? ', et al.' : '');
+}
+const apaName = (a) => a.last + (a.init ? ', ' + a.init : '') + (a.jr ? ', ' + a.jr : '');
+// Vancouver: "Lande KJ, Lee B. Title. Journal. 2024;12(3):1–20."
+function vancouver(p, citeName, o) {
+  const me = o.me !== 'plain', max = maxAuthors(o), list = people(p.authors);
+  const f = (a) => bold(a.last + (a.init ? ' ' + a.init.replace(/[^\p{L}]/gu, '') : '') + (a.jr ? ' ' + a.jr.replace(/\.$/, '') : ''), me && isMe(a, citeName)) + a.mark;
+  let s = !list ? (me ? boldSelf(p.authors, citeName) : clean(p.authors).replace(/\*\*/g, '')) : max && list.length > max ? shortNames(list, max, citeName, f) : list.map(f).join(', ') + (list.etal ? ', et al.' : '');
+  if (p.type === 'edited' && s) s += list && list.length > 1 ? ', editors' : ', editor';
+  if (s) s = endDot(s);
+  const add = (x) => { if (clean(x)) s += (s ? ' ' : '') + endDot(clean(x)); };
+  const y = clean(p.year), pubYear = [clean(p.publisher), y].filter(Boolean).join('; ');
+  add(isBook(p) || isWork(p) ? noStars(p.title) : p.title);
+  if (inBook(p)) {
+    const e = clean(p.editors), el = e && people(readAuthors(e, true)), eds = el ? el.map((a) => a.last + ' ' + a.init.replace(/[^\p{L}]/gu, '')).join(', ') : e;
+    const book = noStars(p.book);
+    if (eds || book) add('In: ' + (eds ? eds + (manyEds(e) ? ', editors' : ', editor') + (book ? '. ' : '') : '') + book);
+    add(pubYear); if (clean(p.pages)) add('p. ' + clean(p.pages).replace(/^pp?\.\s*/, ''));
+  } else if (isBook(p)) add(pubYear);
+  else if (isWork(p)) { add(p.venue); add(pubYear); }
+  else {
+    const q = splitVenue({ journal: p.journal, venue: p.venue }), j = noStars(q.journal), v = clean(q.venue);
+    const m = j && /^(\d+)?\s*(\([^)]*\))?(?:(?:^|,)\s*([\p{L}]?\d[^,]*))?$/u.exec(v);
+    add(j ? j + (p.type === 'preprint' && !/preprint/i.test(j + v) ? ' [Preprint]' : '') : v);
+    if (m) add([y, (m[1] || '') + (m[2] || '') + (m[3] ? ':' + m[3] : '')].filter(Boolean).join(m[1] || m[2] ? ';' : '')); else { if (j) add(v); add(y); }
+  }
+  return (s + tail(p)).trim();
+}
 const manyEds = (e) => /&| and |;|,.*,/.test(e);
 // What follows the title, in each citation style.
 function typedVenue(p, o) {
   const pub = clean(p.publisher);
   if (isBook(p)) return pub;
+  if (isWork(p)) return [p.type === 'report' ? '' : clean(p.venue).replace(/\.$/, ''), pub].filter(Boolean).join('. ');
   if (!inBook(p)) return pubVenue(p);
   const eds = clean(p.editors), book = clean(p.book).replace(/^\*+|\*+$/g, ''), pages = clean(p.pages);
   if (o.cite === 'chicago' || o.cite === 'title') {
@@ -608,31 +673,41 @@ function typedVenue(p, o) {
   return v === 'In ' ? pub : v + (pub ? '. ' + pub : '');
 }
 function fmtPub(p, citeName, o) {
-  const list = splitAuthors(p.authors);
-  const me = o.me !== 'plain';
-  const typed = !!p.type && p.type !== 'review' && p.type !== 'other';
+  if (o.cite === 'vancouver') return vancouver(p, citeName, o);
+  const me = o.me !== 'plain', max = maxAuthors(o), all = max ? people(p.authors) : null;
+  const cut = all && all.length > max ? all : null, list = splitAuthors(p.authors) || (cut && cut.every((a) => a.init) ? cut : null);
+  const typed = !!p.type && !['review', 'other', 'preprint'].includes(p.type), ital = isBook(p) || isWork(p);
+  // The names as each style has them: all, or the list shortened.
+  const chicagoNames = () => {
+    const f = (a, i) => bold(i === 0 ? a.last + ', ' + a.init : a.init + ' ' + a.last, me && isMe(a, citeName)) + a.mark;
+    if (cut) return shortNames(cut, max, citeName, f);
+    const names = list.map(f);
+    return names.length < 3 ? names.join(' and ') : names.slice(0, -1).join(', ') + ', and ' + names[names.length - 1];
+  };
+  const withNames = (x) => (max && x.length > max ? x.slice(0, max).join(', ') + ', et al.' : x.length < 3 ? x.join(' and ') : x.slice(0, -1).join(', ') + ', and ' + x[x.length - 1]);
+  const allNames = () => (cut ? shortNames(cut, max, citeName, (a) => a.init + ' ' + a.last + a.mark) : list.map((a) => a.init + ' ' + a.last + a.mark).join(', '));
+  const apaNames = () => (cut ? shortNames(cut, max, citeName, (a) => bold(apaName(a), me && isMe(a, citeName)) + a.mark) : me ? boldSelf(p.authors, citeName) : String(p.authors || '').replace(/\*\*/g, ''));
   if (typed) {
     // Books: *Title*. Edited volumes: "(Ed.)" after the names.
-    const title = clean(p.title) ? (isBook(p) ? '*' + clean(p.title).replace(/^\*+|\*+$/g, '') + '*' : clean(p.title)) : '';
+    const title = (clean(p.title) ? (ital ? '*' + noStars(p.title) + '*' : clean(p.title)) : '') + (p.type === 'report' && clean(p.venue) ? ' (' + clean(p.venue) + ')' : '');
     const venue = typedVenue(p, o), ed = p.type === 'edited' ? (manyEds(p.authors || '') ? 'Eds.' : 'Ed.') : '';
     if (o.cite === 'chicago' && list) {
-      const names = list.map((a, i) => bold(i === 0 ? a.last + ', ' + a.init : a.init + ' ' + a.last, me && isMe(a, citeName)) + a.mark);
-      let s = endDot((names.length < 3 ? names.join(' and ') : names.slice(0, -1).join(', ') + ', and ' + names[names.length - 1]) + (ed ? ', ' + ed.toLowerCase() : ''));
+      let s = endDot(chicagoNames() + (ed ? ', ' + ed.toLowerCase() : ''));
       if (p.year) s += ' ' + p.year + '.';
-      if (title) s += ' ' + (isBook(p) ? endDot(title) : '“' + endDot(p.title) + '”');
+      if (title) s += ' ' + (ital ? endDot(title) : '“' + endDot(p.title) + '”');
       if (venue) s += ' ' + endDot(venue);
       return (s + tail(p)).trim();
     }
     if (o.cite === 'title' && list) {
       const others = list.filter((a) => !isMe(a, citeName)).map((a) => a.init + ' ' + a.last + a.mark);
-      let s = title ? (isBook(p) ? title + (ed ? ' (' + ed.toLowerCase() + ')' : '') : '“' + endDot(p.title) + '”') : '';
-      if (venue) s += (isBook(p) ? ' (' + venue + (p.year ? ', ' + p.year : '') + ')' : ' ' + venue.replace(/\.$/, ''));
-      if (p.year && !(isBook(p) && venue)) s += ' (' + p.year + ')';
-      if (others.length && others.length < list.length) s += ' (with ' + (others.length < 3 ? others.join(' and ') : others.slice(0, -1).join(', ') + ', and ' + others[others.length - 1]) + ')';
-      else if (others.length) s = endDot(list.map((a) => a.init + ' ' + a.last + a.mark).join(', ')) + ' ' + s;
+      let s = title ? (ital ? title + (ed ? ' (' + ed.toLowerCase() + ')' : '') : '“' + endDot(p.title) + '”') : '';
+      if (venue) s += (ital ? ' (' + venue + (p.year ? ', ' + p.year : '') + ')' : ' ' + venue.replace(/\.$/, ''));
+      if (p.year && !(ital && venue)) s += ' (' + p.year + ')';
+      if (others.length && others.length < list.length) s += ' (with ' + withNames(others) + ')';
+      else if (others.length) s = endDot(allNames()) + ' ' + s;
       return (endDot(s) + tail(p)).trim();
     }
-    let s = me ? boldSelf(p.authors, citeName) : String(p.authors || '').replace(/\*\*/g, '');
+    let s = apaNames();
     if (ed) s += ' (' + ed + ').';
     if (p.year) s += ' (' + p.year + ').';
     else if (s && !ed) s = endDot(s);
@@ -641,29 +716,30 @@ function fmtPub(p, citeName, o) {
     return (s + tail(p)).trim();
   }
   if (o.cite === 'chicago' && list) {
-    const names = list.map((a, i) => bold(i === 0 ? a.last + ', ' + a.init : a.init + ' ' + a.last, me && isMe(a, citeName)) + a.mark);
-    const au = names.length < 3 ? names.join(' and ') : names.slice(0, -1).join(', ') + ', and ' + names[names.length - 1];
-    let s = endDot(au);
+    let s = endDot(chicagoNames());
     if (p.year) s += ' ' + p.year + '.';
     if (p.title) s += ' “' + endDot(p.title) + '”';
-    if (pubVenue(p)) s += ' ' + endDot(chicagoVenue(pubVenue(p)));
+    if (pubVenue(p)) s += ' ' + endDot(chicagoVenue(venueMd(p)));
     return (s + tail(p)).trim();
   }
   if (o.cite === 'title' && list) {
     const others = list.filter((a) => !isMe(a, citeName)).map((a) => a.init + ' ' + a.last + a.mark);
     let s = p.title ? '“' + endDot(p.title) + '”' : '';
-    const venue = chicagoVenue(pubVenue(p)).replace(/ \(([^)]+)\):/, '($1):');
+    const venue = chicagoVenue(venueMd(p)).replace(/ \(([^)]+)\):/, '($1):');
     if (venue) s += ' ' + venue.replace(/\.$/, '');
     if (p.year) s += ' (' + p.year + ')';
-    if (others.length && others.length < list.length) s += ' (with ' + (others.length < 3 ? others.join(' and ') : others.slice(0, -1).join(', ') + ', and ' + others[others.length - 1]) + ')';
-    else if (others.length) s = endDot(list.map((a) => a.init + ' ' + a.last + a.mark).join(', ')) + ' ' + s;
+    if (others.length && others.length < list.length) s += ' (with ' + withNames(others) + ')';
+    else if (others.length) s = endDot(allNames()) + ' ' + s;
     return (endDot(s) + tail(p)).trim();
   }
   // APA (as stored)
-  let s = me ? boldSelf(p.authors, citeName) : String(p.authors || '').replace(/\*\*/g, '');
+  let s = apaNames();
   if (p.year) s += ' (' + p.year + ').';
   else if (s) s = endDot(s);
   if (p.title) s += ' ' + endDot(p.title);
-  if (pubVenue(p)) s += ' ' + endDot(pubVenue(p));
+  if (pubVenue(p)) s += ' ' + endDot(venueMd(p));
   return (s + tail(p)).trim();
 }
+// Numbered publications (Style › Entries): the number of the i-th of n, and the room it takes (pt).
+export const pubNumber = (m, i, n) => (m.number === 'up' ? i + 1 + '.' : m.number === 'down' ? n - i + '.' : '');
+export const numberWidth = (m, n) => r2(m.size * (n > 99 ? 2.5 : n > 9 ? 2 : 1.5));

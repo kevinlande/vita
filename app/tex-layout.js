@@ -4,9 +4,9 @@
 // original preamble, redefining its commands (\section, \dateitem, \job, \talk, the lists), so
 // the body is written the same way for every layout. Sizes come from metrics(), as on the page.
 
-import { linksOf, addressesOf, pronounsOf } from './details.js?v=2026-12-22.13';
-import { toTex } from './text.js?v=2026-12-22.13';
-import { ACCENTS, metrics } from './cvstyle.js?v=2026-12-22.13';
+import { linksOf, addressesOf, pronounsOf } from './details.js?v=2026-12-23.01';
+import { toTex } from './text.js?v=2026-12-23.01';
+import { ACCENTS, metrics } from './cvstyle.js?v=2026-12-23.01';
 
 const r2 = (x) => Math.round(x * 100) / 100;
 // Measures of the page's CSS (style.css), in inches: the colour bar's column and its gap.
@@ -27,6 +27,13 @@ function ownHead(o, m, caps = true) {
 export const original = (o) => o.heads === 'margin' && o.dates === 'left';
 // Headings in the margin, flush (Margin's v2): publications and plain lists start at the main column,
 // the rest of each at the hanging indent (1em unless set), instead of indented as a LaTeX list.
+// Numbered publications: the number in its own column (#1 wide), the text hanging after it. In the margin
+// layout a list, as lonelist is there; with headings above, paragraphs with a left skip.
+export const numList = (o, m, anyLit) => o.heads === 'margin'
+  ? '\\newenvironment{numlist}[1]{\\vspace{-\\baselineskip}\\begin{list}{}{\\setlength{\\leftmargin}{' + (o.indent === 'flush' ? '#1' : '\\dimexpr\\leftmargini+#1\\relax') + '}\\setlength{\\itemindent}{0pt}\\setlength{\\labelwidth}{#1}\\setlength{\\labelsep}{0pt}\\setlength{\\partopsep}{0pt}\\setlength{\\topsep}{0pt}\\renewcommand{\\makelabel}[1]{##1\\hfil}}}{\\end{list}\\vspace{-.6\\baselineskip}}'
+  : '\\newenvironment{numlist}[1]{\\par\\begingroup\\advance\\leftskip #1\\relax\\setlength{\\parindent}{0pt}\\setlength{\\parskip}{' + m.groupGap + 'pt}' +
+    (anyLit ? '\\renewcommand{\\hlbox}[1]{\\colorbox{hl}{\\parbox[t]{\\dimexpr\\vitaw-#1-2\\fboxsep\\relax}{##1}}}' : '') +
+    '\\renewcommand{\\item}[1][]{\\par\\noindent\\hskip-#1\\makebox[#1][l]{##1}\\ignorespaces}}{\\par\\endgroup}';
 export const flushList = (m) => { const hg = m.hangSet ? m.hang + 'pt' : '1em'; return '\\renewenvironment{lonelist}[1][]{\\vspace{-\\baselineskip}\\begin{list}{}{\\setlength{\\leftmargin}{' + hg + '}\\setlength{\\itemindent}{-' + hg + '}\\setlength{\\labelwidth}{0pt}\\setlength{\\labelsep}{0pt}\\setlength{\\partopsep}{0pt}\\setlength{\\topsep}{0pt}}}{\\end{list}\\vspace{-.6\\baselineskip}}'; };
 
 // The body is \\raggedright (no left indent); headings and the name block come before it.

@@ -4,11 +4,11 @@
 // put headings above their entries. Highlighted entries are shaded cyan; the footer is
 // "Lande CV (date), page N of M", a page number, or nothing. Word, Pages and Google Docs open it.
 
-import { linksOf, addressesOf, addressLines, pronounsOf } from './details.js?v=2026-12-22.13';
-import { parseInline, fullUrl, blocks, hasBullets, splitLead, withDate } from './text.js?v=2026-12-22.13';
-import { grouped, visibleSections, today, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex, secTitle } from './model.js?v=2026-12-22.13';
-import { resolveStyle, metrics, fitHeads, formatPubStyled, refMark, aosSections, showNote, runningOf, slotParts, fieldText, sectionOf, withSection, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-22.13';
-import { zip } from './zip.js?v=2026-12-22.13';
+import { linksOf, addressesOf, addressLines, pronounsOf } from './details.js?v=2026-12-23.01';
+import { parseInline, fullUrl, blocks, hasBullets, splitLead, withDate } from './text.js?v=2026-12-23.01';
+import { grouped, visibleSections, today, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex, secTitle } from './model.js?v=2026-12-23.01';
+import { resolveStyle, metrics, fitHeads, formatPubStyled, refMark, aosSections, showNote, pubNumber, numberWidth, runningOf, slotParts, fieldText, sectionOf, withSection, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-23.01';
+import { zip } from './zip.js?v=2026-12-23.01';
 
 const LINK = '00004D';
 let HL = '9FF0F0';   // the highlight colour, set from the CV in toDocx
@@ -190,6 +190,9 @@ export function toDocx(cv, opts = {}) {
         if (s.kind === 'publications' && (it.group || '') !== pg) { if (it.group) out.push(para(runs(it.group, { b: true }), { keepNext: true, before: k ? D.rg * TW : 0, after: 3 * TW })); pg = it.group || ''; ps = null; }
         if (s.kind === 'publications' && (it.subgroup || '') !== ps) { if (it.subgroup) out.push(para(runs(it.subgroup + ':', { i: true }), { keepNext: true, before: k ? D.rg * TW : 0 })); ps = it.subgroup || ''; }
         const md = s.kind === 'publications' ? formatPubStyled(it, p.citeName, o) : it.text;
+        // Numbered: the number, a tab, and the text hanging after it.
+        const num = s.kind === 'publications' && m.number !== 'none' ? pubNumber(m, k, s.items.length) : '';
+        if (num) { const w = tw(numberWidth(m, s.items.length)); out.push(para(text(num + '\t') + runs(md), { left: first + w, hanging: w, tabs: [first + w], after: D.rg * TW, keepLines: true, shd: lit(it, s.kind) })); return; }
         out.push(paras(md, { left: first + hang, hanging: hang, after: D.rg * TW, keepLines: true, shd: lit(it, s.kind) }, bul ? text(bul) : ''));
       });
       return out.join('');
@@ -331,7 +334,7 @@ export function toDocx(cv, opts = {}) {
     cur = { date: sx.dateW != null ? tw(sx.dateW + m.date.gap) : DATE, eg: tw(sx.entryGap ?? m.entryGap) };
     const b = body(s) || para('');
     base = 0;
-    section(secTitle(s), showNote(s, o), b, sx);
+    section(secTitle(s), showNote(s, o, p.citeName), b, sx);
     forSection(o);
   }
 

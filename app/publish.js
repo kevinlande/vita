@@ -10,12 +10,12 @@
 //   embed: with embed.js beside it, to put the CV inside a page of the site, embed.js).
 // Publishing again only happens when the page would change (a hash kept in this browser).
 
-import { renderCv } from './render.js?v=2026-12-22.13';
-import { resolveStyle, metrics } from './cvstyle.js?v=2026-12-22.13';
-import { embedFile } from './embed.js?v=2026-12-22.13';
-import { sideBody, SIDE_CSS } from './webpage.js?v=2026-12-22.13';
-import { fullUrl } from './text.js?v=2026-12-22.13';
-import { syncIn, syncOut, forSave, ensureVersions, addWebsite } from './versions.js?v=2026-12-22.13';
+import { renderCv } from './render.js?v=2026-12-23.01';
+import { resolveStyle, metrics } from './cvstyle.js?v=2026-12-23.01';
+import { embedFile } from './embed.js?v=2026-12-23.01';
+import { sideBody, SIDE_CSS } from './webpage.js?v=2026-12-23.01';
+import { fullUrl } from './text.js?v=2026-12-23.01';
+import { syncIn, syncOut, forSave, ensureVersions, addWebsite } from './versions.js?v=2026-12-23.01';
 
 export const TOKEN = 'vita.ghToken';
 export const ghToken = () => localStorage.getItem(TOKEN) || '';

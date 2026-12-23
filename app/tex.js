@@ -2,12 +2,12 @@
 // (cvstyle.js): typeface, size, colour, spacing, references, refereed marks, header and footer,
 // and the layout (tex-layout.js redefines the commands for headings above and other dates).
 
-import { PREAMBLE } from './tex-preamble.js?v=2026-12-22.13';
-import { layoutTex, sectionTex, sectionDef, nameBlockTex, contactTex, aosTex, datedTex, original, flushList, pronTex } from './tex-layout.js?v=2026-12-22.13';
-import { addressLines, pronounsOf } from './details.js?v=2026-12-22.13';
-import { toTex, toBlockTex, hasBullets, withDate } from './text.js?v=2026-12-22.13';
-import { grouped, visibleSections, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex, secTitle } from './model.js?v=2026-12-22.13';
-import { resolveStyle, metrics, fitHeads, formatPubStyled, refMark, aosSections, showNote, runningOf, slotParts, fieldText, sectionOf, withSection, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-22.13';
+import { PREAMBLE } from './tex-preamble.js?v=2026-12-23.01';
+import { layoutTex, sectionTex, sectionDef, nameBlockTex, contactTex, aosTex, datedTex, original, flushList, numList, pronTex } from './tex-layout.js?v=2026-12-23.01';
+import { addressLines, pronounsOf } from './details.js?v=2026-12-23.01';
+import { toTex, toBlockTex, hasBullets, withDate } from './text.js?v=2026-12-23.01';
+import { grouped, visibleSections, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex, secTitle } from './model.js?v=2026-12-23.01';
+import { resolveStyle, metrics, fitHeads, formatPubStyled, refMark, aosSections, showNote, pubNumber, numberWidth, runningOf, slotParts, fieldText, sectionOf, withSection, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-23.01';
 
 // Highlighting (only added when something is lit): rows get a cyan band, references a cyan box.
 const HL_MACROS = String.raw`
@@ -36,8 +36,8 @@ const groupLine = (g) => {
   return '\\textbf{' + toTex(g) + '}';
 };
 
-function sectionTitle(s, o) {
-  const note = showNote(s, o);
+function sectionTitle(s, o, citeName) {
+  const note = showNote(s, o, citeName);
   return sectionTex(toTex(secTitle(s)), note ? toTex(note).replace(/``\*''/, () => "``$*$''") : '', o);
 }
 
@@ -56,16 +56,17 @@ function body(s, cv, o) {
     const bul = s.kind === 'list' && m.bullet !== 'none' ? (m.bullet === 'dash' ? '\\textendash' : '\\textbullet') + '\\ \\ ' : '';
     // (Publications in groups: a heading over each run, each run its own list, as in render.js.)
     const runsOf = s.kind === 'publications' && s.items.some((it) => it.group || it.subgroup) ? grouped(s.items) : [{ group: '', subs: [{ subgroup: '', items: s.items }] }];
+    const num = s.kind === 'publications' && m.number !== 'none', n = s.items.length; let k = 0;
     runsOf.forEach((g, gi) => {
       if (g.group) out.push((gi ? '\\vspace{6pt}\n' : '') + groupLine(g.group));
       g.subs.forEach((sg, si) => {
         if (sg.subgroup) out.push((si || gi ? '\\vspace{6pt}\n' : '') + '\\emph{' + toTex(sg.subgroup) + ':}\n');
-        out.push('\\begin{lonelist}');
+        out.push(num ? '\\begin{numlist}{' + numberWidth(m, n) + 'pt}' : '\\begin{lonelist}');
         for (const it of sg.items) {
           const t = s.kind === 'publications' ? toTex(formatPubStyled(it, cv.person.citeName, o)) : toBlockTex(it.text);
-          out.push('\\item[] ' + bul + (lit(it) ? '\\hlbox{' + t + '}' : t));
+          out.push((num ? '\\item[' + pubNumber(m, k++, n) + '] ' : '\\item[] ') + bul + (lit(it) ? '\\hlbox{' + t + '}' : t));
         }
-        out.push('\\end{lonelist}');
+        out.push(num ? '\\end{numlist}' : '\\end{lonelist}');
       });
     });
     if (o.heads === 'margin') out.push('\\');
@@ -174,6 +175,7 @@ export function toTexFile(cv) {
   // A bullet under an entry: a paragraph with a hanging indent (by \leftskip in a list, whose
   // \parshape would override \hangindent; not grouped otherwise, as a table cell can't end after a \par).
   if (visibleSections(cv).some((s) => !s.inline && ['entries', 'list', 'text'].includes(s.kind) && s.items.some((it) => hasBullets(it.text)))) extra.push(VITABUL);
+  if (m.number !== 'none') extra.push(numList(o, m, cv.highlight && cv.highlight.on));
   if (extra.length) pre += '\n' + extra.join('\n') + '\n';
   const anyLit = cv.highlight && cv.highlight.on;
   // Sections with their own date placement or heading style.
@@ -213,7 +215,7 @@ export function toTexFile(cv) {
     // Colour-bar headings: the entries are indented past the bar. A section's own placement
     // takes in its heading too; otherwise the group is the entries'.
     const b = own ? body(s, cv, so) : group(body(s, cv, so));
-    const sec = [sectionTitle(s, so), ...(so.heads === 'bar' ? ['\\begin{barbody}', b, '\\end{barbody}'] : [b])];
+    const sec = [sectionTitle(s, so, p.citeName), ...(so.heads === 'bar' ? ['\\begin{barbody}', b, '\\end{barbody}'] : [b])];
     lines.push(own ? group(sec.join('\n')) : sec.join('\n'), '');
   }
   lines.push('}', '\\end{document}', '');

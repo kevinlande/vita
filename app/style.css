@@ -98,9 +98,11 @@ body:has(.ws.setting-up) .brand { width: auto; background: none; border-right: 0
 .mmenu > button .ic, .mmenu label.btn .ic { flex: none; color: var(--muted); }
 .vmenu [data-vdo="fit"] { flex-direction: column; align-items: flex-start; gap: 0; }
 .vmenu .vsum { display: block; font-size: 11.5px; color: var(--muted); font-weight: 400; margin-top: 1px; }
-.insp fieldset.stu { border: 0; margin: 0; padding: 0; min-width: 0; }
-.insp fieldset.stu legend { padding: 0; margin-bottom: 4px; font-size: 12px; font-weight: 500; color: var(--muted); }
-.insp .stu .chips { display: flex; flex-wrap: wrap; gap: 2px 14px; }
+.insp .amarks { overflow-x: auto; max-height: 320px; overflow-y: auto; }
+.insp .amarks table { border-collapse: collapse; width: 100%; font-size: 13px; }
+.insp .amarks th { text-align: left; font-weight: 500; padding: 2px 8px 2px 0; } .insp .amarks thead th { font-size: 12px; color: var(--muted); position: sticky; top: 0; background: var(--insp); }
+.insp .amarks td { padding: 0 8px 0 0; } .insp .amarks .chk { min-width: 28px; min-height: 28px; }
+@media (pointer: coarse) { .insp .amarks { max-height: 60vh; } .insp .amarks .chk { min-width: 44px; min-height: 44px; } .insp .amarks .chk input { width: 20px; height: 20px; } }
 .fits .sbody { display: flex; flex-direction: column; gap: 14px; }
 .fitopt { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; }
 .fitopt h3 { margin: 0; font-size: 14px; }
@@ -521,6 +523,9 @@ body.moving, body.moving * { -webkit-user-select: none !important; user-select: 
 .cv:not(.hd-margin) .refs .ref { padding-left: .3in; text-indent: -.3in; }
 /* Your own hanging indent, and a bullet before each entry of a plain list. */
 .cv.hang .refs .ref { padding-left: var(--hang); text-indent: calc(-1 * var(--hang)); }
+/* numbered publications: the number in a column of its own */
+.cv.cv.cv .refs.numd .ref { padding-left: var(--nw); text-indent: calc(-1 * var(--nw)); }
+.cv .numd .num { display: inline-block; min-width: calc(var(--nw) - .3em); text-indent: 0; }
 .cv.bl-bullet .k-list .refs .ref::before { content: "•\00a0\00a0"; }
 .cv.bl-dash .k-list .refs .ref::before { content: "–\00a0\00a0"; }
 /* talks by date: date, title, then the venue under it */
@@ -609,6 +614,7 @@ body.moving, body.moving * { -webkit-user-select: none !important; user-select: 
 .stylep .sseg.joined button[aria-pressed="true"] { background: var(--accent-soft); }
 .stylep .sw { display: inline-block; width: 10px; height: 10px; border-radius: 50%; vertical-align: -1px; margin-right: 5px; border: 1px solid rgba(0,0,0,.2); }
 .stylep .hint { font-size: 11.5px; color: var(--muted); margin: 4px 0 0; line-height: 1.4; }
+.stylep .hint.gap { margin-bottom: 14px; }
 #styleBtn[aria-pressed="true"] { background: var(--accent-soft); color: var(--text); }
 @media (max-width: 899px) {
   .ws.styling { grid-template-columns: 1fr; }

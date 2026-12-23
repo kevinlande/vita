@@ -117,7 +117,7 @@ export function readRef(md) {
   t = t.replace(/[\s,]*(?:available (?:at|from):?\s*)?(?:doi:?\s*)?(?:https?:\/\/(?:dx\.)?doi\.org\/|doi:?\s*)(10\.\d{4,}\/[^\s\])>]+)/i, (x, d) => { doi = doi || d.replace(/[.,;]+$/, ''); return ''; });
   // PubMed's numbers are kept, as a note (grant reports ask for the PMCID).
   t = t.replace(/[\s.;,[(]*\b(PMC?ID):?\s*((?:PMC)?\d{4,9})[\]).;]*/gi, (x, k, n) => { extra.push(k.toUpperCase() + ': ' + n); return '. '; }).replace(/[\s.]*(?:doi:?)?[\s.]*$/i, '.');
-  const p = t.replace(/\\\*/g, '').replace(/\*+/g, '').replace(/\s+([.,;])/g, '$1');
+  const p = t.replace(/\\\*/g, '').replace(/\*+/g, '').replace(/(?<=\p{Lu}[†‡]*)#(?=[†‡#]*[,.;])/gu, '').replace(/\s+([.,;])/g, '$1');
   const done = (authors, year, r) => {
     if (!r || !r.title || !(r.year || year)) return null;
     const o = { authors, year: (year || r.year).replace(/^\p{Ll}/u, (c) => c.toUpperCase()), title: r.title.replace(/[.,]$/, '').trim(), ...(r.journal ? { journal: r.journal } : {}), venue: r.venue || '' };

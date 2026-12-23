@@ -19,7 +19,7 @@
 // beside it (last 30 kept).
 // Local (?local): this browser only, seeded from data/cv.json, for trying things out.
 
-import { today } from './model.js?v=2026-12-22.13';
+import { today } from './model.js?v=2026-12-23.01';
 
 export const FILE = 'cv.json';
 export const APP_FOLDER = 'Vita';

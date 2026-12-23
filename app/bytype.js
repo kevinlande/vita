@@ -5,16 +5,17 @@
 // In the file:  s.byType = { mode: 'type' | 'refereed', names?: { chapter: 'Chapters' } }
 //   'refereed': articles in two groups, refereed first; names: headings renamed by the user.
 
-import { runAt } from './groups.js?v=2026-12-22.13';
-import { dateKey } from './model.js?v=2026-12-22.13';
+import { runAt } from './groups.js?v=2026-12-23.01';
+import { dateKey } from './model.js?v=2026-12-23.01';
 
 // In the order they're put on the CV.
 const HEADS = [['book', 'Books'], ['edited', 'Edited volumes'], ['refereed', 'Refereed articles'], ['article', 'Journal articles'], ['chapter', 'Book chapters'],
-  ['conference', 'Conference papers'], ['review', 'Reviews'], ['other', 'Other publications'], ['wip', 'Work in progress']];
+  ['conference', 'Conference papers'], ['preprint', 'Preprints'], ['report', 'Reports'], ['dataset', 'Datasets and software'], ['patent', 'Patents'], ['review', 'Reviews'], ['other', 'Other publications'], ['wip', 'Work in progress']];
 const rank = (k) => HEADS.findIndex(([x]) => x === k);
 
 // Which heading an entry belongs under. (Work in progress: a status, and neither a year nor "Forthcoming".)
 export function headKey(s, it) {
+  if (['preprint', 'report', 'dataset', 'patent'].includes(it.type)) return it.type;   // (a patent only filed is still a patent)
   const y = String(it.year || '').trim();
   if (!y && String(it.status || '').trim() && !/forthcoming|in press|accepted|to appear/i.test(it.status)) return 'wip';
   if (it.type) return it.type;

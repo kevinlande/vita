@@ -2,8 +2,8 @@
 // spotlight on one part of Vita at a time). Both open from the foot of the sidebar.
 // Keep FEATURES and TOUR_STEPS up to date as features come and go.
 
-import { icon } from './icons.js?v=2026-12-22.13';
-import { say } from './place.js?v=2026-12-22.13';
+import { icon } from './icons.js?v=2026-12-23.01';
+import { say } from './place.js?v=2026-12-23.01';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -21,7 +21,9 @@ export const FEATURES = [
     ['Add, from anywhere', 'Choose a section and the entry goes in it, from the entries or the page. A new publication starts with a box to paste its citation or DOI into; the fields fill themselves in.', '+ Add at the top (N)', 'plus', 'new entry publication talk paste citation shortcut'],
     ['Sidebar as a rail', 'Fold the sidebar to its icons with the sidebar icon at its top (or ⌘\\), to give the entries more room. Rest the pointer on the rail and it opens over the entries, to pick or reorder sections; it closes when you leave. Click the icon again to keep it open.', 'The icon at the top of the sidebar', 'rail', 'collapse fold hide sidebar icons peek dock'],
     ['Bullet points', 'Say what you did in a job or on a grant: bullets under any entry, on the page, in Word and in LaTeX. Importing keeps the ones your CV has.', 'An entry’s details › Bullet points, or the buttons over its text', 'entry', 'bullet list points duties bold italic format resume'],
-    ['Publication types', 'Chapters, books and edited volumes get their own fields (editors, book, publisher, pages). Mark refereed work, and student co-authors with †.', 'A publication’s details › Type', 'book', 'type chapter book edited volume conference review refereed peer-reviewed student co-author dagger publisher editors'],
+    ['Publication types', 'Chapters, books, preprints, reports, datasets and patents get their own fields. Mark refereed work.', 'A publication’s details › Type', 'book', 'type chapter book edited volume conference review refereed peer-reviewed publisher editors preprint patent dataset software report'],
+    ['Marks on authors', 'Equal contribution (‡), corresponding author (#) and student co-author (†), each explained under the section.', 'A publication’s details › Mark authors', 'book', 'equal contribution first author corresponding student co-author dagger star science'],
+    ['Numbered and shortened publications', 'Number your publications, up or down, set them in Vancouver style, and shorten long author lists to the first few names. You’re always kept.', 'Style › Entries', 'sort', 'vancouver number numbered et al authors medicine science nih long list'],
     ['Group by type', 'Headings in a publications section for journal articles, book chapters, books and so on, with refereed articles apart if you like. Entries go under the right one as their type changes.', 'Add ▾ by a publications section’s name; its settings › Headings', 'group', 'publications headings categories refereed articles chapters books order'],
     ['Entry fields', 'Posts, degrees, grants, courses, supervision, service and media can be written in fields, still printed as one line. Older entries can be split into them.', 'An entry in one of those sections; or a section’s settings', 'sliders', 'fields position institution degree grant funder amount start end dates split structured'],
     ['Fit to a form', 'For grant and job forms: a version can show only work from a chosen year on, and warn when it runs past a page limit.', 'The version’s menu › Fit to a form…', 'sliders', 'grant form recent last 5 years page limit since date filter'],

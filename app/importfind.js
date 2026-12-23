@@ -13,11 +13,12 @@
 // as: name | contact | title | heading | dated | entry | ref | talk | group | joined |
 //     unplaced | dropped
 
-import { EMAIL, URL, bareUrl, contactParts, contactPart, takePronouns } from './importcontact.js?v=2026-12-22.13';
-import { fieldsetOf } from './parts.js?v=2026-12-22.13';
-import { newId, slug, upgrade, splitVenue, citeForm } from './model.js?v=2026-12-22.13';
-import { parsePub } from './importtex.js?v=2026-12-22.13';
-import { readRef, readTail } from './readref.js?v=2026-12-22.13';
+import { EMAIL, URL, bareUrl, contactParts, contactPart, takePronouns } from './importcontact.js?v=2026-12-23.01';
+import { fieldsetOf } from './parts.js?v=2026-12-23.01';
+import { newId, slug, upgrade, splitVenue, citeForm } from './model.js?v=2026-12-23.01';
+import { parsePub } from './importtex.js?v=2026-12-23.01';
+import { readRef, readTail } from './readref.js?v=2026-12-23.01';
+import { authorMatches } from './cvstyle.js?v=2026-12-23.01';
 
 export const plain = (md) => String(md || '').replace(/\\([*\[\]\\])/g, '$1').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/\*+/g, '').replace(/\s+/g, ' ').trim();
 const unbold = (md) => String(md || '').replace(/^\*\*([\s\S]*)\*\*$/, '$1').replace(/\*\*/g, '').trim();
@@ -161,6 +162,48 @@ function cutPlain(md, fromStart, fromEnd) {
 // First as this file reads them (APA, Chicago, title or year first, with their italics); what that
 // can't read, or reads only in part, goes to readref.js (Vancouver, Harvard, IEEE, MLA, Nature, plain text).
 export function parseRef(md) {
+  const r = parseAny(md);
+  // On a preprint server: a preprint.
+  if (r && !r.type && PREPRINT.test(String(r.journal || '').replace(/^\*/, ''))) r.type = 'preprint';
+  return r;
+}
+const PREPRINT = /^(?:\w*rxiv|OSF Preprints|Research Square|SSRN)\b/i;
+
+// "(* equal contribution)" -> "\* equal contribution": the star kept, as a star.
+const noteOf = (l) => { const m = /^\(\s*\\?\*(?!\*)\s*([^*]+)\)$/.exec(String(l.text || '').trim()); return m ? '\\* ' + plain(m[1]) : l.p.slice(1, -1); };
+
+// ---- marks after authors' names ------------------------------------------------------
+// What the marks mean here, by the text that says so ("* equal contribution", "Corresponding authors are
+// marked with #"): { '*': '‡' }, the CV's own mark (‡ equal contribution, # corresponding, † student).
+const MEANS = [['‡', /\bequal(?:ly)?\b[^.;]*(?:contribut|author|first)|\b(?:co-?|joint |shared )first\b/i], ['#', /\bcorrespond/i], ['†', /\b(?:students?|trainees?|mentees?|advisees?|supervisees?)\b/i]];
+const starry = (md) => plain(String(md || '').replace(/\\\*/g, '∗').replace(/(\p{L}\.?,?)\*(?=[,;\s&]|$)/gu, '$1∗'));
+export function marksKey(texts) {
+  const out = {};
+  for (const t of texts) {
+    // (A star before words is a key only when no other star closes it: "*Mind*" is italic.)
+    const p = starry(String(t || '').replace(/(^|[(;,]\s*)\*(?=\s*[=:]?\s*\p{L}[^*]*$)/u, '$1∗'));
+    if (p.length > 300) continue;
+    for (const m of p.matchAll(/([∗†‡§#])\s*(?:[=:–-]|denotes|indicates|marks|means)?\s*(\p{L}[^;,.()∗†‡§#]{2,60})/gu)) { const x = MEANS.find(([, r]) => r.test(m[2])); if (x) out[m[1]] ||= x[0]; }
+    const r = /([^;.]{4,80}?)\b(?:marked|indicated|denoted|noted|shown)\s+(?:with|by)\s+(?:an?\s+)?(asterisk|dagger|[∗†‡§#])/iu.exec(p), x = r && MEANS.find(([, q]) => q.test(r[1]));
+    if (x) out[{ asterisk: '∗', dagger: '†' }[r[2].toLowerCase()] || r[2]] ||= x[0];
+  }
+  return out;
+}
+// A reference's authors with the marks its text had after their names. Returns how many were put on.
+export function keepMarks(ref, md, key) {
+  if (!Object.keys(key).length || !ref.authors) return 0;
+  let text = starry(md), n = 0; const t = plain(ref.title || '').slice(0, 14), cut = t ? text.indexOf(t) : -1;
+  if (cut > 0) text = text.slice(0, cut);
+  for (const m of authorMatches(ref.authors).reverse()) {
+    if (m[3]) continue;
+    const f = m[1].replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), hit = new RegExp('(?<!\\p{L})' + f + '(?:,?\\s*(?:\\p{Lu}{1,3}(?!\\p{L})[.\\s-]*){1,4})?,?([∗†‡§#]+)', 'u').exec(text);
+    const marks = hit ? [...new Set([...hit[1]].map((c) => key[c]).filter(Boolean))].join('') : '';
+    if (!marks) continue;
+    const at = m.index + m[0].trimEnd().length; ref.authors = ref.authors.slice(0, at) + marks + ref.authors.slice(at); n++;
+  }
+  return n;
+}
+function parseAny(md) {
   const a = readOld(md);
   // The list of authors ran on into the title ("and Lindqvist, M. (2023) …", "*, Okafor, J. …").
   const cut = a && a.authors && /^(?:and\s|&|et al|[*†‡,;]|\\\*)/.test(a.title);
@@ -202,7 +245,7 @@ function readOld(md) {
   const chicago = /^[^“"(]{3,200}?\.\s+((?:19|20)\d\d[a-z]?|Forthcoming|In press)\.\s/i.test(t);
   // Marks among the authors ("Li, P. H.\*, Soter, L.K. \***,") go before APA is read.
   const ay = /^([^“"(]{3,300}?)(\((?:19|20)\d\d|\((?:forthcoming|in press))/i.exec(t);
-  const apa = chicago ? null : parsePub(ay ? ay[1].replace(/\\\*|\*+|[†‡°]/g, '').replace(/\s+,/g, ',').replace(/\s{2,}/g, ' ') + t.slice(ay[1].length) : t);
+  const apa = chicago ? null : parsePub(ay ? ay[1].replace(/\\\*|\*+|[†‡°]|(?<=[.,*†‡])#/g, '').replace(/\s+,/g, ',').replace(/\s{2,}/g, ' ') + t.slice(ay[1].length) : t);
   if (apa && apa.title) {
     // A quoted title runs on into its venue: "“Title.” *Journal* 59(1)".
     const q = /^[“"](.+?)[.,]?[”"][.,]?\s*(.*)$/.exec(apa.title);
@@ -388,7 +431,7 @@ export function findCv(lines, fix = {}) {
     if (contactSec !== sec.key && F.head[i] == null && (l.page || 1) <= 2 && CONTACT_ONLY.test(l.p) && !header.some((h) => EMAIL.test(L[h].p))) contactSec = sec.key;
     if (contactSec === sec.key && F.head[i] == null) { header.push(i); return; }
     // "(* = refereed)" right under a heading: the section's note.
-    if (!sec.lines.length && !sec.note && /^\(.{2,80}\)$/.test(l.p) && F.head[i] == null) { sec.note = l.p.slice(1, -1); info[i].as = 'heading'; info[i].sec = sec.key; return; }
+    if (!sec.lines.length && !sec.note && /^\(.{2,80}\)$/.test(l.p) && F.head[i] == null) { sec.note = noteOf(l); info[i].as = 'heading'; info[i].sec = sec.key; return; }
     // A key right under it, "† = recipient of an award", "* = refereed": its note too.
     if (!sec.lines.length && !sec.note && /^[†‡*§]+\s*(=|:)\s*\S.{2,90}$/.test(l.p) && F.head[i] == null) { sec.note = l.p.replace(/\s+/g, ' '); info[i].as = 'heading'; info[i].sec = sec.key; return; }
     // The lines of one Word paragraph (broken with ⇧↵) are one entry; its date may be on any of them.
@@ -436,6 +479,8 @@ export function findCv(lines, fix = {}) {
   }
 
   // ---- sections ----
+  // What marks after authors' names mean in this CV, where it says.
+  const key = marksKey(L.map((l) => l.text));
   const sections = [];
   const out = [];
   for (const s of secs) {
@@ -443,7 +488,7 @@ export function findCv(lines, fix = {}) {
     const auto = knownKind(s.title);
     markPoints(s.lines);
     const kind = F.kind[s.key] || (auto === 'list' && datesSetOut(s.lines) ? 'entries' : auto && auto !== 'header' ? auto : guessKind(s.lines));
-    const items = build(s, kind, info, F);
+    const items = build(s, kind, info, F, key);
     const entry = { key: s.key, title: s.title, note: s.note, kind, auto: auto && auto !== 'header' ? auto : null, n: count(items, kind), out: !!F.out[s.key], items };
     sections.push(entry);
     if (!entry.out) out.push(entry);
@@ -509,7 +554,7 @@ function guessKind(lines) {
 const PUB_GROUP = /^(?:\([a-z]\)\s*|[a-z][.)]\s*)?(?:selected\s+|other\s+|recent\s+)?(?:(?:peer[- ]reviewed|refereed|non[- ]refereed|invited|edited|scholarly|academic)\s+)*(?:books?|monographs?|journal\s+articles?|articles?(?:\s+in\s+(?:journals?|edited\s+(?:volumes?|collections?)))?|(?:book\s+)?chapters?(?:\s+in\s+(?:books?|edited\s+(?:volumes?|collections?)))?|edited\s+(?:volumes?|collections?|books?)|(?:book\s+)?reviews?|encyclopedia\s+(?:entries|articles?)|commentaries|proceedings|conference\s+proceedings|special\s+issues?|translations?|textbooks?|preprints?|works?\s+in\s+progress|papers?\s+under\s+review|under\s+review|in\s+preparation|public\s+writing|other\s+publications|publications)\s*:?$/i;
 
 // A section's lines -> items of its kind.
-function build(s, kind, info, F) {
+function build(s, kind, info, F, key = {}) {
   const items = [];
   let group = '', subgroup = '', last = null, lastLine = null, talkTitle = null;
   const listDate = new Map();   // a list entry's date, put at its end
@@ -622,6 +667,10 @@ function build(s, kind, info, F) {
     lastLine = l;
   }
   for (const x of pending) { items.push(kind === 'list' ? { text: x.text } : { date: '', text: x.text }); mark(x.i, 'entry'); }
+  // The marks after names, by what the CV says they mean; its own note then has the CV's mark for it.
+  let marked = 0;
+  for (const [it, md] of raws) marked += keepMarks(it, md, key);
+  if (marked && s.note) for (const [from, to] of Object.entries(key)) if (from !== to) s.note = s.note.replace(from === '∗' ? /\\?\*(?=\s*[=:]?\s*\p{L})/u : from, (x, at, all) => (MEANS.find(([c]) => c === to)[1].test(all.slice(at).split(/[;,]/)[0]) ? to : x));
   for (const [it, d] of listDate) it.text = it.text.replace(/[\s,;.]+$/, '') + ', ' + d;
   return items;
 }

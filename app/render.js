@@ -2,10 +2,10 @@
 // original CV's layout: section names in a left margin column (small caps), name and rule
 // on top, "Lande CV (date), N of M" at the foot of each printed page.
 
-import { toHtml, toBlockHtml, splitLead } from './text.js?v=2026-12-22.13';
-import { grouped, visibleSections, today, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex, secTitle } from './model.js?v=2026-12-22.13';
-import { pronounsOf, addressesOf, addressLines, linksOf } from './details.js?v=2026-12-22.13';
-import { resolveStyle, metrics, fitHeads, withSection, formatPubStyled, refMark, aosSections, showNote, runningOf, slotParts, fieldText, sectionOf, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-22.13';
+import { toHtml, toBlockHtml, splitLead } from './text.js?v=2026-12-23.01';
+import { grouped, visibleSections, today, isLit, eventsByDate, talkTitle, sortNewestFirst, inlineSep, hlHex, secTitle } from './model.js?v=2026-12-23.01';
+import { pronounsOf, addressesOf, addressLines, linksOf } from './details.js?v=2026-12-23.01';
+import { resolveStyle, metrics, fitHeads, withSection, formatPubStyled, refMark, aosSections, showNote, pubNumber, numberWidth, runningOf, slotParts, fieldText, sectionOf, FONTS, ACCENTS } from './cvstyle.js?v=2026-12-23.01';
 
 const h = toHtml, hb = toBlockHtml;   // (hb: an entry's text, with any bullets)
 
@@ -29,11 +29,14 @@ function sectionBody(s, cv, o) {
   if (s.kind === 'text') return s.items.map((it) => '<p class="para">' + hb(it.text) + '</p>').join('');
   if (s.inline) return '<p class="para inline">' + inlineItems(s, cv) + '</p>';
   if (s.kind === 'publications') {
-    const ref = (it) => '<p class="ref' + lit(it) + '" data-id="' + it.id + '">' + h(formatPubStyled(it, cv.person.citeName, o)) + '</p>';
-    if (!s.items.some((it) => it.group || it.subgroup)) return '<div class="refs">' + s.items.map(ref).join('') + '</div>';
+    // (Numbered, if the style does: through the whole section, its groups and all.)
+    const m = metrics(o), on = m.number !== 'none', n = s.items.length, at = new Map(on ? s.items.map((it, i) => [it, i]) : []);
+    const refs = on ? '<div class="refs numd" style="--nw:' + numberWidth(m, n) + 'pt">' : '<div class="refs">';
+    const ref = (it) => '<p class="ref' + lit(it) + '" data-id="' + it.id + '">' + (on ? '<span class="num">' + pubNumber(m, at.get(it), n) + '</span> ' : '') + h(formatPubStyled(it, cv.person.citeName, o)) + '</p>';
+    if (!s.items.some((it) => it.group || it.subgroup)) return refs + s.items.map(ref).join('') + '</div>';
     // Groups ("Journal articles") and subgroups ("Refereed"): a heading over each run of references.
     return grouped(s.items).map((g) => '<div class="grp">' + (g.group ? '<div class="ghead">' + h(g.group) + '</div>' : '') +
-      g.subs.map((sg) => (sg.subgroup ? '<div class="sghead">' + h(sg.subgroup) + ':</div>' : '') + '<div class="refs">' + sg.items.map(ref).join('') + '</div>').join('') + '</div>').join('');
+      g.subs.map((sg) => (sg.subgroup ? '<div class="sghead">' + h(sg.subgroup) + ':</div>' : '') + refs + sg.items.map(ref).join('') + '</div>').join('') + '</div>').join('');
   }
   if (s.kind === 'talks') {
     if (s.order === 'talk') {
@@ -136,7 +139,7 @@ export function renderCv(cv, opts = {}) {
   }
   for (const s of visibleSections(cv)) {
     if (!s.items.length || (top.aos && s.id === top.aos.id) || (top.aoc && s.id === top.aoc.id)) continue;
-    const note = showNote(s, o);
+    const note = showNote(s, o, p.citeName);
     const title = '<span class="tt">' + h(secTitle(s)) + '</span>' + (note ? '<span class="note">(' + h(note) + ')</span>' : '');
     // A section's own changes: its date column, the space before it and between its entries, a new page.
     const sx = sectionOf(o, s.id);
