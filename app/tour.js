@@ -2,8 +2,8 @@
 // spotlight on one part of Vita at a time). Both open from the foot of the sidebar.
 // Keep FEATURES and TOUR_STEPS up to date as features come and go.
 
-import { icon } from './icons.js?v=2026-12-23.04';
-import { say } from './place.js?v=2026-12-23.04';
+import { icon } from './icons.js?v=2026-12-23.05';
+import { say } from './place.js?v=2026-12-23.05';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -58,7 +58,7 @@ export const FEATURES = [
     ['Print or PDF', 'Print the CV, or save it as a PDF, as it shows in the page view.', 'Export › Print or save as PDF', 'page', 'pdf print'],
     ['Word', 'A Word file laid out like the page, with real heading styles, downloaded or saved in Google Drive.', 'Export › Download Word, or Save Word to Drive', 'download', 'docx word microsoft'],
     ['LaTeX', 'A .tex file in the same style, to compile or change yourself.', 'Export › Download LaTeX, or Save LaTeX to Drive', 'download', 'tex latex pdflatex'],
-    ['Website', 'Your CV as a web page: a version of its own, with its own entries and style, previewed as it will look. Publish it with GitHub, or download it as one file for any site.', 'Website, beside the version tabs', 'sync', 'web page online github pages publish sidebar navigation preview embed frame menu footer'],
+    ['Website', 'Your CV as a web page: a version of its own, with its own entries and style, previewed as it will look. Publish it with GitHub, show it inside any website, or download it as a file.', 'Website, beside the version tabs', 'sync', 'web page online github pages publish sidebar navigation preview embed frame iframe menu footer wordpress squarespace google sites wix'],
     ['Publish a PDF', 'A link to the latest PDF of a version, which never changes; each version can have one of its own.', 'Export › Publish online', 'sync', 'publish online link share drive'],
     ['Share', 'A PDF of the open version in the share sheet (Mail, Messages, AirDrop), or its online link.', 'Export › Share…', 'sync', 'send airdrop mail message'],
     ['Your data', 'The whole CV as a .json file, to keep or to open in Vita elsewhere.', 'Export › Download data', 'download', 'json backup'],

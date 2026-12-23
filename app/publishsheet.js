@@ -1,14 +1,14 @@
 // The Publish online sheet, for the open version: a link to its PDF (made, updated, stopped), and the way
 // to the Website. The work is in publish.js; main.js publishes after saves.
 
-import { pdfLink, contentKey } from './publish.js?v=2026-12-23.04';
-import { say, placeNow } from './place.js?v=2026-12-23.04';
-import { currentVersion, webVersions } from './versions.js?v=2026-12-23.04';
+import { pdfLink, pdfFrame, frameCode, contentKey } from './publish.js?v=2026-12-23.05';
+import { say, placeNow } from './place.js?v=2026-12-23.05';
+import { currentVersion, webVersions } from './versions.js?v=2026-12-23.05';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 export function makePublishSheet(root, { getCv, change, announce, toast, getDrive, publishNow, openWeb, forget, working, finished, restStatus }) {
-  let back = null, copied = 0, doing = '';   // (doing: the button whose work is under way)
+  let back = null, copied = 0, emb = false, doing = '';   // (doing: the button whose work is under way)
   // A button doing its work: a spinner, its words for what's happening, and not pressable again.
   const btn = (k, cls, label, now) => '<button type="button" class="b ' + cls + '" data-p="' + k + '"' + (doing === k ? ' aria-busy="true" disabled' : doing ? ' disabled' : '') + '>' + (doing === k ? now : label) + '</button>';
   const v = () => currentVersion(getCv());
@@ -28,6 +28,8 @@ export function makePublishSheet(root, { getCv, change, announce, toast, getDriv
       (on ? '<p class="pubnow" role="status"><b>' + (old ? 'Online, with changes not yet published' : 'Online and up to date') + '</b>' + (last ? '<small>Last published ' + esc(new Date(last).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })) + '</small>' : '') + '</p>' +
         '<div class="publink"><input type="text" readonly value="' + esc(pdfLink(pdf)) + '" aria-label="Link to the PDF"><button type="button" class="b' + (old ? '' : ' pri') + '" data-p="copy" data-url="' + esc(pdfLink(pdf)) + '">Copy link</button></div>' +
         '<p class="hint">The link stays the same when you update the PDF. Anyone who has it can see the PDF, which is kept in your ' + say('Google Drive') + '.</p>' +
+        (pdfFrame(pdf) ? '<details class="pubemb"' + (emb ? ' open' : '') + '><summary>Show it inside a page of your website</summary><p class="hint">Paste this where your site takes HTML or “embed code”: a Custom HTML block in WordPress, a Code block in Squarespace, Insert › Embed in Google Sites. You do this once; it shows the latest PDF from then on. For a taller or shorter box, change 800.</p>' +
+          '<div class="pubcode"><textarea readonly rows="3" spellcheck="false" aria-label="Code for your website">' + esc(frameCode(pdfFrame(pdf), 'Curriculum vitae (PDF)')) + '</textarea><button type="button" class="b" data-p="copycode">Copy code</button></div></details>' : '') +
         '<label class="chk pubauto"><input type="checkbox" data-p="auto"' + (p.auto === true ? ' checked' : '') + '> Update the PDF automatically when the CV changes</label>' +
         (drive ? '<div class="pubdown">' + btn('now', old ? 'pri' : '', 'Update the PDF', 'Updating…') + btn('private', 'ghost', 'Stop sharing', 'Making it private…') + btn('delpdf', 'ghost danger', 'Delete the PDF', 'Deleting…') + '</div>' : '<p class="hint">' + say('Sign in with Google') + ' to update it or stop sharing it.</p>')
       : '<p class="hint">For an e-mail signature, your department’s page, or any website. The link stays the same when you update the PDF. Anyone who has the link can see it.</p>' +
@@ -55,6 +57,7 @@ export function makePublishSheet(root, { getCv, change, announce, toast, getDriv
     const k = b.dataset.p;
     if (k === 'close' && b.tagName === 'BUTTON') { close(); return; }
     if (k === 'copy') { try { await navigator.clipboard.writeText(b.dataset.url); announce('Link copied'); clearTimeout(copied); copied = setTimeout(() => { if (b.isConnected) b.textContent = 'Copy link'; }, 2500); b.textContent = 'Copied'; } catch { root.querySelector('.publink input').select(); } return; }
+    if (k === 'copycode') { const x = b.closest('.pubcode').querySelector('textarea'); try { await navigator.clipboard.writeText(x.value); announce('Code copied'); b.textContent = 'Copied'; } catch { x.focus(); x.select(); } return; }
     if (k === 'web') { close(); openWeb(); return; }
     // Taking things down: the PDF private (kept), or to Drive's trash.
     if (k === 'private' || k === 'delpdf') {
@@ -86,6 +89,7 @@ export function makePublishSheet(root, { getCv, change, announce, toast, getDriv
     change();
     draw('[data-p="' + k + '"]');
   });
+  root.addEventListener('toggle', (e) => { if (e.target.matches('.pubemb')) emb = e.target.open; }, true);
   root.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } });
 
   return {

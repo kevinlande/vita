@@ -2,8 +2,8 @@
 // In Vita's folder (Apps › Vita): cv.json and "<title>.vita.json", "Vita backups", "Vita snapshots",
 // the exports, and vita-index.json: each CV's title and which CV each snapshot is of (Drive keeps
 // those with the files). If the index is lost, both are read again from the files themselves.
-import { today } from './model.js?v=2026-12-23.04';
-import { FILE, FIRST_TITLE, SNAPS, BACKUPS, KEEP, cvFileName, snapFile, snapInfo, newestFirst } from './storage.js?v=2026-12-23.04';
+import { today } from './model.js?v=2026-12-23.05';
+import { FILE, FIRST_TITLE, SNAPS, BACKUPS, KEEP, cvFileName, snapFile, snapInfo, newestFirst } from './storage.js?v=2026-12-23.05';
 
 export const INDEX = 'vita-index.json';
 const isCv = (f) => !f.folder && (f.name === FILE || /\.vita\.json$/i.test(f.name));

@@ -2,7 +2,7 @@
 // folder (Apps › Vita), and every path here is inside it ('' is the folder itself).
 // Sign-in is OAuth with PKCE, no secret: it leaves for Dropbox's page and comes back here with a
 // code; from then on a refresh token, kept in this browser, renews it with no tap needed.
-import { store } from './store.js?v=2026-12-23.04';
+import { store } from './store.js?v=2026-12-23.05';
 
 const API = 'https://api.dropboxapi.com/2/', CONTENT = 'https://content.dropboxapi.com/2/';
 const TOKEN_URL = 'https://api.dropboxapi.com/oauth2/token';

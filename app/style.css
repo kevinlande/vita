@@ -1581,7 +1581,10 @@ body:has(.ws.web[data-view="page"]:not(.has-sel)) #inspBtn { visibility: hidden;
 .wset [aria-invalid="true"] { border-color: var(--danger); }
 .wset code { font: 12px ui-monospace, Menlo, monospace; overflow-wrap: anywhere; }
 .wsteps { margin: 0; padding-left: 22px; font-size: 13px; line-height: 1.5; display: flex; flex-direction: column; gap: 8px; } .wsteps i { font-style: italic; }
-.wsetup summary { cursor: pointer; font-size: 13.5px; font-weight: 600; margin-bottom: 8px; } @media (pointer: coarse) { .wsetup summary { padding: 11px 0; margin: 0; } }
+.wsteps ul { margin: 4px 0 0; padding-left: 16px; } .wsteps .pubcode { margin-top: 6px; }
+.wframe { border-top: 1px solid var(--line); padding-top: 14px; display: flex; flex-direction: column; gap: 10px; } .wframe h3 { margin: 0; font-size: 13.5px; font-weight: 600; }
+.pubemb summary { cursor: pointer; font-size: 13.5px; font-weight: 500; } .pubemb .hint { margin: 8px 0; }
+.wsetup summary { cursor: pointer; font-size: 13.5px; font-weight: 600; margin-bottom: 8px; } @media (pointer: coarse) { .pubemb summary { padding: 12px 0; } .wsetup summary { padding: 13px 0; margin: 0; } }
 .publay .lbl { font-size: 12px; font-weight: 500; color: var(--muted); }
 @media (max-width: 599px) { #pubBtn span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   /* (beside it the tab leaves out its own globe, so everything fits) */

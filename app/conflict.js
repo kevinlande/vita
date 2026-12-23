@@ -1,8 +1,8 @@
 // When saving finds the CV changed elsewhere (another device or tab): a sheet that says what
 // differs and offers Keep mine, Use the copy in Drive, or Keep both (mine as a CV of its own).
 
-import { stylesOf } from './versions.js?v=2026-12-23.04';
-import { say } from './place.js?v=2026-12-23.04';
+import { stylesOf } from './versions.js?v=2026-12-23.05';
+import { say } from './place.js?v=2026-12-23.05';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
