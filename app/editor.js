@@ -5,20 +5,20 @@
 //   inspector - the fields of whatever is selected, or a form (add a presentation, settings)
 // The same selection drives click-to-edit on the page view (main.js).
 
-import { citeForm, splitVenue, dashDate, KINDS, formatPub, blankItem, newId, slug, sortNewestFirst, sortInGroups, eventsByDate, sinceOut, isLit, lastKey, today, inlineSep, splitInlineSection, secTitle } from './model.js?v=2026-12-23.02';
-import { toPlain, toBlockHtml, hasBullets, blocks } from './text.js?v=2026-12-23.02';
-import { parseRef, keepMarks } from './importfind.js?v=2026-12-23.02';
-import { cleanOrcid, crossrefWork, crossrefFind, toRef, normDoi, authorList } from './orcid.js?v=2026-12-23.02';
-import { knownKind } from './importfind.js?v=2026-12-23.02';
-import { icon, KIND_ICON } from './icons.js?v=2026-12-23.02';
-import { currentVersion, inVersion, setIn, talkIn, counts, isFirst } from './versions.js?v=2026-12-23.02';
-import { runAt, places, moveTo, stepItem, stepRun, drop } from './groups.js?v=2026-12-23.02';
-import { headMode, setHeads, placeByType, placeByStage, typeFromHead, headRenamed } from './bytype.js?v=2026-12-23.02';
-import { FIELDSETS, MORE, SECTION_TYPES, typeOfName, partsOf, guessFields, fieldsetOf, applyParts, splitEntry } from './parts.js?v=2026-12-23.02';
-import { notShown } from './details.js?v=2026-12-23.02';
-import { addedText, setAdded } from './history.js?v=2026-12-23.02';
-import { pubLine, matchText, countOf, eventsFound, foundIn, marked, badgesHtml } from './rows.js?v=2026-12-23.02';
-import { MARKS, PUB_TYPES, inBook, isBook, isWork, authorMatches, formatPubStyled, CONTACT, resolveStyle, metrics, setStyleValue } from './cvstyle.js?v=2026-12-23.02';
+import { citeForm, splitVenue, dashDate, KINDS, formatPub, blankItem, newId, slug, sortNewestFirst, sortInGroups, eventsByDate, sinceOut, isLit, lastKey, today, inlineSep, splitInlineSection, secTitle } from './model.js?v=2026-12-23.03';
+import { toPlain, toBlockHtml, hasBullets, blocks } from './text.js?v=2026-12-23.03';
+import { parseRef, keepMarks } from './importfind.js?v=2026-12-23.03';
+import { cleanOrcid, crossrefWork, crossrefFind, toRef, normDoi, authorList } from './orcid.js?v=2026-12-23.03';
+import { knownKind } from './importfind.js?v=2026-12-23.03';
+import { icon, KIND_ICON } from './icons.js?v=2026-12-23.03';
+import { currentVersion, inVersion, setIn, talkIn, counts, isFirst } from './versions.js?v=2026-12-23.03';
+import { runAt, places, moveTo, stepItem, stepRun, drop } from './groups.js?v=2026-12-23.03';
+import { headMode, setHeads, placeByType, placeByStage, typeFromHead, headRenamed } from './bytype.js?v=2026-12-23.03';
+import { FIELDSETS, MORE, SECTION_TYPES, typeOfName, partsOf, guessFields, fieldsetOf, applyParts, splitEntry } from './parts.js?v=2026-12-23.03';
+import { notShown } from './details.js?v=2026-12-23.03';
+import { addedText, setAdded } from './history.js?v=2026-12-23.03';
+import { pubLine, matchText, countOf, eventsFound, foundIn, marked, badgesHtml } from './rows.js?v=2026-12-23.03';
+import { MARKS, PUB_TYPES, inBook, isBook, isWork, authorMatches, formatPubStyled, CONTACT, resolveStyle, metrics, setStyleValue } from './cvstyle.js?v=2026-12-23.03';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const LABELS = {
@@ -507,9 +507,11 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
   }, { passive: true });
 
   /* ------------------------------------------------------------ inspector */
-  const ihead = (kind, title) => '<div class="ihead"><button type="button" class="b icon ghost back" data-act="back-main" aria-label="Back to the list">' + icon('back') + '</button>' +
+  // (Everything here is kept as it's typed, so the button says Done; the one form that waits for its own Add has an x.)
+  const ihead = (kind, title, waits) => '<div class="ihead"><button type="button" class="b icon ghost back" data-act="back-main" aria-label="Back to the list">' + icon('back') + '</button>' +
     '<div class="ihwrap"><h2 class="ititle">' + esc(title) + '</h2><span class="ikind">' + esc(kind) + '</span></div>' +
-    '<button type="button" class="b icon ghost" data-act="deselect" aria-label="Close" title="Close (Esc)">' + icon('x') + '</button></div>';
+    (waits ? '<button type="button" class="b icon ghost" data-act="deselect" aria-label="Close" title="Close (Esc)">' + icon('x') + '</button>'
+      : '<button type="button" class="b pri idone" data-act="deselect" title="Done (Esc). Changes are saved as you type.">' + icon('check') + '<span>Done</span></button>') + '</div>';
 
   // An entry's: what it is until it has a title, then the title; the section under it.
   const NEW = { publications: 'New publication', list: 'New item', text: 'New paragraph' };
@@ -640,7 +642,7 @@ export function makeEditor(ws, { getCv, change, announce, onSelect, sideExtra, s
         '<p class="hint" id="pOrcidHint" aria-live="polite">' + (p.orcid ? 'Vita checks ORCID once a day for publications to add or update; you choose what goes in.' : 'With it, Vita checks ORCID once a day for new publications and updates to yours.') + '</p></div>' + leftOut('orcid') + '</div>';
     }
     const s = r.s;
-    if (sel && s && sel.t === 'add') return ihead(toPlain(s.title), 'Add a presentation') + addForm(s, sel.title);
+    if (sel && s && sel.t === 'add') return ihead(toPlain(s.title), 'Add a presentation', true) + addForm(s, sel.title);
     if (sel && s && sel.t === 'settings') return ihead('Section settings', toPlain(secTitle(s))) + settingsForm(s);
     if (r.item) {
       const it = r.item;

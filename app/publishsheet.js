@@ -1,9 +1,9 @@
 // The Publish online sheet, for the open version: a PDF link, a GitHub Pages page, publishing
 // again after each save, and Publish now. The work is in publish.js; main.js publishes after saves.
 
-import { pdfLink } from './publish.js?v=2026-12-23.02';
-import { say, placeNow } from './place.js?v=2026-12-23.02';
-import { currentVersion, webVersions } from './versions.js?v=2026-12-23.02';
+import { pdfLink } from './publish.js?v=2026-12-23.03';
+import { say, placeNow } from './place.js?v=2026-12-23.03';
+import { currentVersion, webVersions } from './versions.js?v=2026-12-23.03';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 

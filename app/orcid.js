@@ -1,5 +1,5 @@
 // Publications from ORCID: what's there that the CV doesn't have yet, and what has moved on
-// (an online-first paper now in an issue, a forthcoming one out, a DOI that's missing).
+// (an online-first paper now in an issue, a forthcoming one out, a DOI that's missing, a wrong year).
 // ORCID's public API lists the works; Crossref fills in authors, volume, issue and pages for
 // those with a DOI; ORCID's full records do for the others. Nothing here touches the page:
 // orcidsheet.js shows what was found and applies what you tick.
@@ -7,7 +7,7 @@
 // cv.person.orcid = '0000-0002-1825-0097'
 // cv.orcid = { checked: 'YYYY-MM-DD', ignore: [key, ...] }   (key: 'doi:…' or 'orcid:<put-code>')
 
-import { pubVenue } from './model.js?v=2026-12-23.02';
+import { pubVenue } from './model.js?v=2026-12-23.03';
 
 const ORCID = 'https://pub.orcid.org/v3.0/';
 const CROSSREF = 'https://api.crossref.org/works/';
@@ -68,6 +68,16 @@ export async function orcidWorks(id, fetchFn = fetch) {
 export async function crossrefWork(doi, fetchFn = fetch) {
   return metaOf((await getJson(CROSSREF + encodeURIComponent(doi), fetchFn)).message || {});
 }
+// Several DOIs -> Map(doi -> its dates, as crossrefWork's), 50 to a request.
+export async function crossrefDates(dois, fetchFn = fetch) {
+  const out = new Map(), all = [...new Set(dois)].filter((d) => /^10\.[^\s,]+$/.test(d));   // (a comma would end it)
+  for (let i = 0; i < all.length; i += 50) {
+    const l = all.slice(i, i + 50);
+    const d = await getJson(CROSSREF.replace(/\/$/, '') + '?rows=' + l.length + '&select=DOI,type,volume,page,article-number,issued,published,published-print,published-online&filter=' + l.map((x) => 'doi:' + encodeURIComponent(x)).join(','), fetchFn);
+    for (const m of (d.message || {}).items || []) out.set(normDoi(m.DOI), metaOf(m));
+  }
+  return out;
+}
 // A title (and its first author's surname) -> Crossref's record with that very title, or null.
 // For entries ORCID doesn't list: a forthcoming paper that's now out (as Linden checks).
 export async function crossrefSearch(title, author, fetchFn = fetch) {
@@ -89,11 +99,13 @@ export async function crossrefFind(text, fetchFn = fetch) {
   return m ? { ...metaOf(m), doi: normDoi(m.DOI) } : null;
 }
 function metaOf(m) {
-  const year = ((m.issued || m.published || {})['date-parts'] || [[]])[0][0];
+  const yearOf = (d) => ((d || {})['date-parts'] || [[]])[0][0], first = yearOf(m.issued) || yearOf(m.published);
+  // (issued is the first of the dates, often online. In an issue, the paper is cited by the issue's year.)
+  const print = m.volume || m['article-number'] || m.page ? yearOf(m['published-print']) : 0, year = print || first;
   const people = (a) => (a || []).filter((p) => p.family || p.name).map((p) => ({ given: p.given || '', family: p.family || p.name }));
   return {
     authors: people(m.author), editors: people(m.editor),
-    year: year ? String(year) : '',
+    year: year ? String(year) : '', print: print ? String(print) : '', onlineDate: !!m['published-online'],
     title: [(m.title || [])[0], (m.subtitle || [])[0]].filter(Boolean).join(': '),
     container: (m['container-title'] || [])[0] || '',
     volume: m.volume || '', issue: m.issue || '', page: m.page || '', number: m['article-number'] || '',
@@ -208,6 +220,19 @@ export function changesFor(it0, ref) {
   return c;
 }
 
+// The year an entry should have, where that isn't the one it has ('' if it may stay). meta: Crossref's
+// record of its DOI; there: ORCID's year for it. The issue's year settles it. Without one, the dates may
+// be only the online ones, so a later year on the CV (its issue's, likely) isn't taken back.
+export function yearFix(it, meta, there) {
+  const now = String(it.year || '').trim(); if (!/^\d{4}$/.test(now)) return '';
+  if (meta && meta.print) return meta.print !== now ? meta.print : '';
+  const years = [meta && meta.year, there].filter((y) => /^\d{4}$/.test(y || '')); if (!years.length || years.includes(now)) return years.some((y) => y > now) ? years.sort().pop() : '';
+  const y = years.sort().pop();
+  return y > now || (meta && !meta.onlineDate) || !it.doi ? y : '';
+}
+// A work without a DOI is the entry's own only in the same journal (a talk or a preprint may share its title).
+const sameJournal = (it, w) => { const j = plain(w.journal).replace(/\band\b/g, '').replace(/ +/g, ' '); return !!j && (' ' + plain(pubVenue(it)).replace(/\band\b/g, '').replace(/ +/g, ' ') + ' ').includes(' ' + j + ' '); };
+
 // Everything: { works, added: [{ w, ref }], changed: [{ w, ref, s, it, changes }], same, ignored }.
 // onProgress(n, total) while Crossref is asked.
 export async function checkOrcid(cv, { fetchFn = fetch, onProgress } = {}) {
@@ -219,12 +244,21 @@ export async function checkOrcid(cv, { fetchFn = fetch, onProgress } = {}) {
   const ignore = new Set((cv.orcid && cv.orcid.ignore) || []);
   const out = { works, added: [], changed: [], same: 0, ignored: 0 };
   // Only works that are new, or matched with something that could still change, need details.
-  const todo = [];
+  const todo = [], whole = [];   // (whole: nothing missing, but the year may be wrong)
   for (const w of works) {
     if (ignore.has(w.key)) { out.ignored++; continue; }
     const hit = findInCv(cv, w);
-    if (hit && normDoi(hit.it.doi) && !unpub(hit.it.year) && !/advance(d)? online|online first|in press/i.test(pubVenue(hit.it)) && /\d/.test(pubVenue(hit.it))) { out.same++; continue; }
+    if (hit && normDoi(hit.it.doi) && !unpub(hit.it.year) && !/advance(d)? online|online first|in press/i.test(pubVenue(hit.it)) && /\d/.test(pubVenue(hit.it))) { whole.push({ w, hit }); continue; }
     todo.push({ w, hit });
+  }
+  let dates = new Map();
+  if (whole.length) { try { dates = await crossrefDates(whole.map((x) => normDoi(x.hit.it.doi)), fetchFn); } catch { /* ORCID's years */ } }
+  const fixed = new Set();
+  for (const { w, hit } of whole) {
+    const doi = normDoi(hit.it.doi), y = yearFix(hit.it, dates.get(doi), w.doi === doi ? w.year : '');
+    if (!y || fixed.has(hit.it)) { out.same++; continue; }
+    fixed.add(hit.it);
+    out.changed.push({ w, ref: { ...hit.it, year: y }, s: hit.s, it: hit.it, changes: { year: [hit.it.year, y] } });
   }
   const noDoi = todo.filter((x) => !x.w.doi).map((x) => x.w.putCode);
   let details = new Map();
@@ -237,7 +271,10 @@ export async function checkOrcid(cv, { fetchFn = fetch, onProgress } = {}) {
     if (onProgress) onProgress(++n, todo.length);
     const ref = toRef(w, meta);
     if (!hit) { out.added.push({ w, ref }); continue; }
-    const changes = changesFor(hit.it, ref);
+    const changes = changesFor(hit.it, ref), doi = normDoi(hit.it.doi);
+    if (!changes.year && !fixed.has(hit.it) && (doi ? doi === w.doi : !w.doi && sameJournal(hit.it, w))) {
+      const y = yearFix(hit.it, w.doi ? meta : null, w.year); if (y) changes.year = [hit.it.year, y];
+    }
     if (Object.keys(changes).length) out.changed.push({ w, ref, s: hit.s, it: hit.it, changes }); else out.same++;
   }
   // Entries ORCID didn't list, still forthcoming or online first: Crossref, by title and first author.

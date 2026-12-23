@@ -1,7 +1,7 @@
 // The panel beside an open snapshot: what has changed on the CV since, and what the snapshot holds
 // (worked out in snapdiff.js), with Put back beside what can go back as it was (putback.js).
 
-import { compareSnap, wordDiff } from './snapdiff.js?v=2026-12-23.02';
+import { compareSnap, wordDiff } from './snapdiff.js?v=2026-12-23.03';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const n = (k, one, many = one + 's') => k + ' ' + (k === 1 ? one : many);

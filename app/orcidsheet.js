@@ -2,11 +2,11 @@
 // CV (tick); "Not mine" hides a work for good. Add and update applies the ticked ones as one
 // change (Undo takes it back). The checking itself is in orcid.js.
 
-import { checkOrcid, guessSection, orcidOk } from './orcid.js?v=2026-12-23.02';
-import { newId, today, splitVenue } from './model.js?v=2026-12-23.02';
-import { placeByType, placeByStage, hasHeads } from './bytype.js?v=2026-12-23.02';
-import { formatPubStyled, resolveStyle } from './cvstyle.js?v=2026-12-23.02';
-import { toHtml, toPlain } from './text.js?v=2026-12-23.02';
+import { checkOrcid, guessSection, orcidOk } from './orcid.js?v=2026-12-23.03';
+import { newId, today, splitVenue, sortInGroups } from './model.js?v=2026-12-23.03';
+import { placeByType, placeByStage, hasHeads } from './bytype.js?v=2026-12-23.03';
+import { formatPubStyled, resolveStyle } from './cvstyle.js?v=2026-12-23.03';
+import { toHtml, toPlain } from './text.js?v=2026-12-23.03';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const LABEL = { doi: 'DOI', year: 'Year', venue: 'Venue', status: 'Status' };
@@ -81,7 +81,8 @@ export function makeOrcidSheet(root, { getCv, change, announce, render, toDetail
         if (k === 'venue') { delete c.it.journal; Object.assign(c.it, splitVenue({ venue: now })); continue; }
         if (now) c.it[k] = now; else delete c.it[k];
       }
-      placeByStage(c.s, c.it); updated++;
+      placeByStage(c.s, c.it); if (c.changes.year && c.s.keepDate) c.s.items = sortInGroups(c.s.items);
+      updated++;
     });
     if (!added && !updated) { announce('Nothing is ticked.'); return; }
     change([added && 'Added ' + added + ' from ORCID', updated && 'Updated ' + updated].filter(Boolean).join('; '));

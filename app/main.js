@@ -1,46 +1,46 @@
 // Vita: open the CV (Drive, or ?local for a test copy in this browser), edit it,
 // preview it, save it, and export it.
-import { renderCv, printCss } from './render.js?v=2026-12-23.02';
-import { layPages, clearPages } from './pages.js?v=2026-12-23.02';
-import { toTexFile } from './tex.js?v=2026-12-23.02';
-import { importTex } from './importtex.js?v=2026-12-23.02';
-import { today, upgrade, citeForm, rangePresets, isLit, HL_COLORS, hlHex } from './model.js?v=2026-12-23.02';
-import { store } from './store.js?v=2026-12-23.02';
-import { placeNow, setPlace, placeName, say, dropboxOffered } from './place.js?v=2026-12-23.02';
-import { makeAuth, makeDrive } from './google.js?v=2026-12-23.02';
-import { makeDropboxAuth, makeDropbox, makeChooser } from './dropbox.js?v=2026-12-23.02';
-import { makeDropboxStorage } from './storage-dropbox.js?v=2026-12-23.02';
-import { makeDriveStorage, makeLocalStorage, decode, FIRST_TITLE } from './storage.js?v=2026-12-23.02';
-import { toDocx } from './docx.js?v=2026-12-23.02';
-import { defaultStyle } from './importtex.js?v=2026-12-23.02';
-import { makeEditor } from './editor.js?v=2026-12-23.02';
-import { makeAddMenu } from './addmenu.js?v=2026-12-23.02';
-import { makeStylePanel } from './stylepanel.js?v=2026-12-23.02';
-import { resolveStyle, metrics, styleUpdate, updateStyle } from './cvstyle.js?v=2026-12-23.02';
-import { makeTimeline } from './timeline.js?v=2026-12-23.02';
-import { record, begin, backfill, takeBackfill } from './history.js?v=2026-12-23.02';
-import { ensureVersions, syncIn, currentVersion, isFirst, addVersion, removeVersion, setMode, forSave, exportName, versionFromSnapshot, snapshotOf, ownStyle, setOwnStyle, addWebsite, printVersions, webVersions } from './versions.js?v=2026-12-23.02';
-import { icon } from './icons.js?v=2026-12-23.02';
-import { docxLines } from './importdocx.js?v=2026-12-23.02';
-import { pdfLines } from './importpdf.js?v=2026-12-23.02';
-import { checkOrcid, suggestOrcid, orcidOk } from './orcid.js?v=2026-12-23.02';
-import { makeOrcidSheet } from './orcidsheet.js?v=2026-12-23.02';
-import { makeTidySheet, things } from './tidysheet.js?v=2026-12-23.02';
-import { makeYearSheet } from './yearsheet.js?v=2026-12-23.02';
-import { makeSnapside } from './snapside.js?v=2026-12-23.02';
-import { putBack } from './putback.js?v=2026-12-23.02';
-import { makeHelp } from './tour.js?v=2026-12-23.02';
-import { makeRail } from './rail.js?v=2026-12-23.02';
-import { makeSettings } from './settings.js?v=2026-12-23.02';
-import { makeSplash, remember, recent } from './splash.js?v=2026-12-23.02';
-import { texLines, isVitaTex } from './importtexlines.js?v=2026-12-23.02';
-import { makeReview } from './importreview.js?v=2026-12-23.02';
-import { mergeInto } from './importfind.js?v=2026-12-23.02';
-import { publishVersion, cvCss, isPublished, isLive, contentKey, pageAddress, pdfLink, pageHtml, versionCv, pagePdf, splitWebsite, ghToken } from './publish.js?v=2026-12-23.02';
-import { makeWebPane } from './webpane.js?v=2026-12-23.02';
-import { makePublishSheet } from './publishsheet.js?v=2026-12-23.02';
-import { askConflict } from './conflict.js?v=2026-12-23.02';
-import { makeFitSheet, fitSummary, noYear, noYearSays, PURPOSES, yearOptions, limitOptions, fitTo } from './fitsheet.js?v=2026-12-23.02';
+import { renderCv, printCss } from './render.js?v=2026-12-23.03';
+import { layPages, clearPages } from './pages.js?v=2026-12-23.03';
+import { toTexFile } from './tex.js?v=2026-12-23.03';
+import { importTex } from './importtex.js?v=2026-12-23.03';
+import { today, upgrade, citeForm, rangePresets, isLit, HL_COLORS, hlHex } from './model.js?v=2026-12-23.03';
+import { store } from './store.js?v=2026-12-23.03';
+import { placeNow, setPlace, placeName, say, dropboxOffered } from './place.js?v=2026-12-23.03';
+import { makeAuth, makeDrive } from './google.js?v=2026-12-23.03';
+import { makeDropboxAuth, makeDropbox, makeChooser } from './dropbox.js?v=2026-12-23.03';
+import { makeDropboxStorage } from './storage-dropbox.js?v=2026-12-23.03';
+import { makeDriveStorage, makeLocalStorage, decode, FIRST_TITLE } from './storage.js?v=2026-12-23.03';
+import { toDocx } from './docx.js?v=2026-12-23.03';
+import { defaultStyle } from './importtex.js?v=2026-12-23.03';
+import { makeEditor } from './editor.js?v=2026-12-23.03';
+import { makeAddMenu } from './addmenu.js?v=2026-12-23.03';
+import { makeStylePanel } from './stylepanel.js?v=2026-12-23.03';
+import { resolveStyle, metrics, styleUpdate, updateStyle } from './cvstyle.js?v=2026-12-23.03';
+import { makeTimeline } from './timeline.js?v=2026-12-23.03';
+import { record, begin, backfill, takeBackfill } from './history.js?v=2026-12-23.03';
+import { ensureVersions, syncIn, currentVersion, isFirst, addVersion, removeVersion, setMode, forSave, exportName, versionFromSnapshot, snapshotOf, ownStyle, setOwnStyle, addWebsite, printVersions, webVersions } from './versions.js?v=2026-12-23.03';
+import { icon } from './icons.js?v=2026-12-23.03';
+import { docxLines } from './importdocx.js?v=2026-12-23.03';
+import { pdfLines } from './importpdf.js?v=2026-12-23.03';
+import { checkOrcid, suggestOrcid, orcidOk } from './orcid.js?v=2026-12-23.03';
+import { makeOrcidSheet } from './orcidsheet.js?v=2026-12-23.03';
+import { makeTidySheet, things } from './tidysheet.js?v=2026-12-23.03';
+import { makeYearSheet } from './yearsheet.js?v=2026-12-23.03';
+import { makeSnapside } from './snapside.js?v=2026-12-23.03';
+import { putBack } from './putback.js?v=2026-12-23.03';
+import { makeHelp } from './tour.js?v=2026-12-23.03';
+import { makeRail } from './rail.js?v=2026-12-23.03';
+import { makeSettings } from './settings.js?v=2026-12-23.03';
+import { makeSplash, remember, recent } from './splash.js?v=2026-12-23.03';
+import { texLines, isVitaTex } from './importtexlines.js?v=2026-12-23.03';
+import { makeReview } from './importreview.js?v=2026-12-23.03';
+import { mergeInto } from './importfind.js?v=2026-12-23.03';
+import { publishVersion, cvCss, isPublished, isLive, contentKey, pageAddress, pdfLink, pageHtml, versionCv, pagePdf, splitWebsite, ghToken } from './publish.js?v=2026-12-23.03';
+import { makeWebPane } from './webpane.js?v=2026-12-23.03';
+import { makePublishSheet } from './publishsheet.js?v=2026-12-23.03';
+import { askConflict } from './conflict.js?v=2026-12-23.03';
+import { makeFitSheet, fitSummary, noYear, noYearSays, PURPOSES, yearOptions, limitOptions, fitTo } from './fitsheet.js?v=2026-12-23.03';
 
 const $ = (id) => document.getElementById(id);
 // ?local: a test copy in this browser; ?sample: the made-up sample CV, kept in this browser apart from it.
@@ -104,7 +104,20 @@ function step(from, to) {
 // A CV as Vita keeps it: brought up to date, with its versions, and its Website one of its own.
 const readied = (x) => splitWebsite(ensureVersions(upgrade(x)));
 let previewTimer, pageOf = null;   // what markPages lays the pages out with
+// The page is drawn afresh as you type, and its pages laid out again: what you're looking at (the
+// entry being edited, if it's in view, or the first line in view) is held where it is meanwhile.
+function held() {
+  const wrap = $('pagewrap'), w = wrap.getBoundingClientRect(); if (!w.height || !wrap.offsetParent) return () => {};
+  const all = [...$('paper').querySelectorAll('.cv [data-id]')], sel = editor.selInfo(), at = (el) => el.getBoundingClientRect();
+  const seen = (el) => { const r = at(el); return r.height > 0 && r.bottom > w.top && r.top < w.bottom; };
+  let el = !viewing && sel && all.find((x) => x.dataset.id === sel.id); if (el && !seen(el)) el = null;
+  if (!el && wrap.scrollTop > 0) el = all.find((x) => seen(x) && at(x).top >= w.top) || null;
+  if (!el) return () => {};
+  const id = el.dataset.id, y = at(el).top;
+  return () => { const now = [...$('paper').querySelectorAll('.cv [data-id]')].find((x) => x.dataset.id === id); if (now && now.offsetHeight) wrap.scrollTop += at(now).top - y; };
+}
 function preview() {
+  const hold = held();
   const date = viewing ? viewing.snapshot.date : today(), shown = viewing ? viewing.cv : cv;
   $('paper').innerHTML = renderCv(shown, { date });
   if (!viewing) for (const el of $('paper').querySelectorAll('[data-id]')) { el.tabIndex = 0; el.setAttribute('role', 'button'); el.title = 'Select to edit'; }
@@ -115,7 +128,7 @@ function preview() {
   pp.setProperty('--pw', m.page.w + 'pt'); pp.setProperty('--pad', m.margins.top + 'pt ' + m.margins.right + 'pt ' + m.margins.bottom + 'pt ' + m.margins.left + 'pt');
   const pv = shown.versions && currentVersion(shown);
   pageOf = { cv: shown, o, m, date, limit: (pv && pv.pageLimit) || 0 };
-  markWeb(); markPages(); markSel();
+  markWeb(); markPages(); hold(); markSel();
   if (styling()) stylePanel.render(); else if ($('ws').dataset.view !== 'list') showFresh();
 }
 // An entry just added is brought into view on the page and glows, once: as it's written in Page or
@@ -125,7 +138,9 @@ function showFresh(focus) {
   if (onWeb()) { const id = fresh; if (id) setTimeout(() => { if (webPane.reveal(id)) fresh = null; }, 300); return !!id; }
   const el = fresh && !viewing && [...$('paper').querySelectorAll('.cv [data-id]')].find((x) => x.dataset.id === fresh);
   if (!el || !el.textContent.trim()) return false;
-  fresh = null; el.scrollIntoView({ block: 'center', behavior: LESS_MOTION.matches ? 'auto' : 'smooth' }); el.classList.add('tlnew');
+  // (At once, not gliding: the page is drawn again at the next key.)
+  fresh = null; { const r = el.getBoundingClientRect(), w = $('pagewrap').getBoundingClientRect(); if (r.top < w.top + 40 || r.bottom > w.bottom - 40) el.scrollIntoView({ block: 'center' }); }
+  el.classList.add('tlnew');
   if (focus) el.focus({ preventScroll: true });
   return true;
 }
@@ -163,6 +178,25 @@ $('paper').addEventListener('keydown', (e) => {
     e.preventDefault(); editor.select(e.target.dataset.id);
     const b = $('ptools').querySelector('button:not([hidden])'); if (!$('ptools').hidden && b) b.focus();
   }
+});
+// A click outside the details closes them: on empty space in the list, the page, the sidebar or the
+// bar, or on a section in the sidebar. A button does its own work and leaves them open, another entry
+// takes their place, and a drag, selected words or a click that closes a menu doesn't count.
+// (Judged as the pointer goes down: leaving a field may redraw the list before the click arrives.)
+let outside = null;
+document.addEventListener('pointerdown', (e) => {
+  const t = e.target; outside = null;
+  if (e.button || !$('ws').classList.contains('has-sel') || styling() || viewing || document.querySelector('.pop:not([hidden])')) return;
+  if (!t.closest('.bar, #side, .main') || t.closest('.ptools, .snapbar')) return;
+  if (t.closest('a, button, input, select, textarea, label, summary, [role="button"], [data-id]') && !t.closest('#side [data-act="pick"]')) return;
+  // (A scrollbar isn't empty space.)
+  if (t.clientWidth && (e.clientX - t.getBoundingClientRect().left > t.clientWidth + t.clientLeft) && t.scrollHeight > t.clientHeight) return;
+  outside = { x: e.clientX, y: e.clientY };
+}, true);
+document.addEventListener('click', (e) => {
+  const o = outside; outside = null;
+  if (!o || Math.hypot(e.clientX - o.x, e.clientY - o.y) > 6 || String(getSelection()) || !$('ws').classList.contains('has-sel')) return;
+  editor.deselect();
 });
 // In Both, the selected row is kept above the details panel that rose under it.
 function aboveSheet(id) {
